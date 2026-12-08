@@ -16,6 +16,8 @@ function child(parent: HTMLElement, className: string, text?: string): HTMLEleme
 
 /** Remplace le bloc des pastilles, en tête du panneau ; `null` le retire. */
 export function renderPips(panel: HTMLElement, view: PipsView | null): void {
+  // Le gabarit d'Argon dessine une pastille même sans `maxActions` : la sienne est vidée.
+  panel.querySelector('.actions-uses-container')?.replaceChildren();
   panel.querySelector('.cosmere-turn-pips')?.remove();
   if (!view) return;
   const localize = (name: string) => game.i18n!.localize(`${MODULE_ID}.${name}`);

@@ -71,6 +71,8 @@ test('le joueur choisit sa vitesse, commence, dépense et finit son tour', async
   // En tour lent, le boss doit d'abord jouer son tour rapide.
   await expect(button(toFast!)).toBeVisible();
   await expect(buttons).toHaveCount(1);
+  // Pas de pastille parasite d'Argon à côté des nôtres.
+  await expect(panel.locator('.actions-uses-container .action-pip')).toHaveCount(0);
   expect(await pips(panel, 'action')).toBe('3/3');
   expect(await pips(panel, 'reaction')).toBe('1/1');
 
