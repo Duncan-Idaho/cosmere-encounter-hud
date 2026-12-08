@@ -35,5 +35,9 @@
   "cosmere-encounter-hud.pips.action": "Actions",
   "cosmere-encounter-hud.pips.reaction": "Réaction",
   "cosmere-encounter-hud.turn.endFast": "Finir le tour rapide",
-  "cosmere-encounter-hud.turn.endSlow": "Finir le tour lent"
+  "cosmere-encounter-hud.turn.endSlow": "Finir le tour lent",
+  "cosmere-encounter-hud.skills.surges": "Flux",
+  "cosmere-encounter-hud.skills.rank": "Rang",
+  "cosmere-encounter-hud.skills.bonus": "Bonus",
+  "cosmere-encounter-hud.skills.override": "Valeur forcée"
 }

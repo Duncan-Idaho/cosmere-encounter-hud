@@ -2,6 +2,7 @@ import { ACTOR_TYPES, MODULE_ID, SYSTEM_ID } from '../constants';
 import { formatPortrait, type Translator } from '../portrait/format';
 import { canRest, restButtons, type CombatLike } from '../portrait/rest';
 import type { ArgonCoreHud } from '../types/argon';
+import { createDrawerPanel } from './drawer';
 import { defineTurnPanel, watchTurn } from './turn-panel';
 import { defineStrikePanel, defineWeaponSetsClass } from './weapons';
 import type { CosmereActor, CosmereInjuryTypes } from '../types/cosmere';
@@ -77,16 +78,6 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     }
   }
 
-  class CosmereDrawerPanel extends DRAWER.DrawerPanel {
-    get title() {
-      return `${MODULE_ID}.drawer.title`;
-    }
-
-    get categories() {
-      return [];
-    }
-  }
-
   class CosmereActionPanel extends MAIN.ActionPanel {
     get label() {
       return `${MODULE_ID}.panel.actions`;
@@ -100,7 +91,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   const CosmereTurnPanel = defineTurnPanel(coreHud);
 
   coreHud.definePortraitPanel(CosmerePortraitPanel);
-  coreHud.defineDrawerPanel(CosmereDrawerPanel);
+  coreHud.defineDrawerPanel(createDrawerPanel(DRAWER));
   coreHud.defineMainPanels([defineStrikePanel(coreHud), CosmereActionPanel, CosmereTurnPanel]);
   coreHud.defineWeaponSets(defineWeaponSetsClass(coreHud));
   coreHud.defineMovementHud(null);

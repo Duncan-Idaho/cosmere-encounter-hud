@@ -52,13 +52,12 @@ describe('registerArgon', () => {
     expect(panels).toHaveLength(3);
   });
 
-  it('déclare un tiroir et un panneau vides', async () => {
+  it('titre le tiroir et déclare un panneau vide', async () => {
     const coreHud = fakeCoreHud();
 
     registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
 
     const drawer = new (declared(coreHud.defineDrawerPanel))();
-    expect(drawer.categories).toEqual([]);
     expect(drawer.title).toBe('cosmere-encounter-hud.drawer.title');
     const [, Panel] = coreHud.defineMainPanels.mock.calls[0]?.[0] as (new () => {
       label: string;

@@ -16,6 +16,45 @@ export interface EquippableData {
   };
 }
 
+type Labels = Record<string, { label: string } | undefined>;
+
+/** Les listes de `CONFIG.COSMERE`, que le système et les modules complètent. */
+export interface CosmereConfig {
+  attributeGroups: Record<string, { label: string; attributes: string[] }>;
+  attributes: Record<string, { label: string }>;
+  skills: Record<
+    string,
+    { label: string; attribute: string; core?: boolean; hiddenUntilAcquired?: boolean }
+  >;
+}
+
+/** Ce que l'infobulle d'une frappe lit en plus. */
+export interface CosmereWeaponConfig {
+  skills: Labels;
+  damageTypes: Labels;
+  attack: { types: Labels };
+  items: { equip: { hold: Labels; hand: Labels } };
+  traits: { weaponTraits: Labels };
+}
+
+/** `actor.system.skills.<id>`. */
+export interface CosmereSkill {
+  rank: number;
+  mod: { value: number; bonus?: number; useOverride?: boolean; override?: number };
+  /** Compétences hors tronc seulement. */
+  unlocked?: boolean;
+}
+
+/** Ce que le tiroir lit d'un acteur. */
+export interface CosmereSkillActor {
+  system: {
+    attributes: Record<string, { value: number; bonus: number }>;
+    skills: Record<string, CosmereSkill>;
+  };
+  powers?: { system: { skill?: string | null }; img?: string | null }[];
+  rollSkill?(skillId: string): Promise<unknown>;
+}
+
 export interface CosmereResource {
   value: number;
   /** Valeur dérivée du système : `value` tient compte du remplacement et du bonus. */
@@ -76,17 +115,6 @@ export interface ArmedActor {
   /** Les actions de l'acteur et celles que portent ses objets. */
   actions: Iterable<HeldItem>;
   updateEmbeddedDocuments(type: 'Item', updates: ItemUpdate[]): Promise<unknown>;
-}
-
-type Labels = Record<string, { label: string } | undefined>;
-
-/** Les libellés de `CONFIG.COSMERE` que le module lit. */
-export interface CosmereConfig {
-  skills: Labels;
-  damageTypes: Labels;
-  attack: { types: Labels };
-  items: { equip: { hold: Labels; hand: Labels } };
-  traits: { weaponTraits: Labels };
 }
 
 export interface ItemUpdate {

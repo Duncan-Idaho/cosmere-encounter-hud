@@ -110,12 +110,16 @@ Hooks.on('quenchReady', (quench) => {
             .filter((i) => i.type === 'weapon')
             .map((i) => ({ _id: i.id, ...stored(i) }));
           flags = foundry.utils.deepClone(actor.flags[ARGON] ?? {});
-          [sword, knife, twin, pike] = await actor.createEmbeddedDocuments('Item', [
+          const created = await actor.createEmbeddedDocuments('Item', [
             weapon('essai-epee'),
             weapon('essai-couteau'),
             weapon('essai-jumeau'),
             weapon('essai-pique', true),
           ]);
+          // L'ordre rendu n'est pas toujours celui de la demande : retrouver chacune par son nom.
+          [sword, knife, twin, pike] = ['epee', 'couteau', 'jumeau', 'pique'].map((name) =>
+            created.find((item) => item.name === `essai-${name}`),
+          );
           await ui.ARGON.bind(actor);
           await waitFor('le HUD', () => hud('.weapon-sets .set'));
         });
@@ -164,8 +168,7 @@ Hooks.on('quenchReady', (quench) => {
             actor.sheet.element.querySelector(
               `[data-item-id="${twin.id}"] [data-action="cycle-equip"]`,
             );
-          // La première ouverture d'une fiche est lente sur un client chargé.
-          await waitFor('le bouton de la fiche', button, 30_000);
+          await waitFor('le bouton de la fiche', button);
           button().click();
           await waitFor('la fiche', () => twin.system.equipped);
 

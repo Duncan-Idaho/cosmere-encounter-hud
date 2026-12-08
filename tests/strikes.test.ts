@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../src/weapons/strikes';
-import type { ArmedActor, HeldItem } from '../src/types/cosmere';
+import type { ArmedActor, CosmereWeaponConfig, HeldItem } from '../src/types/cosmere';
 import { fakeWeapon } from './fake-items';
 
 const action = (id: string, systemId: string, system: object = {}) =>
@@ -67,7 +67,7 @@ describe('strikeTooltip', () => {
     traits: { weaponTraits: { loaded: { label: 'trait.loaded' }, deadly: { label: 'deadly' } } },
   };
   const options = {
-    config,
+    config: config as unknown as CosmereWeaponConfig,
     localize: (key: string) => `[${key}]`,
     resolveFormula: (formula: string) => formula.replace('@die', '1d4'),
     description: '<p>Longue portée</p>',

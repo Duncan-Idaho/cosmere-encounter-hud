@@ -31,6 +31,7 @@ npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
 npm run test:e2e   # dans Foundry, voir plus bas
+npm run test:release   # installe une release publiée (MANIFEST_URL) ; procédure dans le README
 ```
 
 - Vite, une entrée (`src/main.ts`), sans minification : Argon déduit gabarits et hooks des noms de classes. Une classe

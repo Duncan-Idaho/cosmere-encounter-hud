@@ -1,7 +1,7 @@
 /** Ce que montre le panneau de frappe : armes équipées dans la fiche et attaque à mains nues. */
 import { MODULE_ID } from '../constants';
 import type { ArgonTooltipData } from '../types/argon';
-import type { ArmedActor, CosmereConfig, HeldItem } from '../types/cosmere';
+import type { ArmedActor, CosmereWeaponConfig, HeldItem } from '../types/cosmere';
 
 /** `system.id` de l'action de base, indépendant de la langue et du nom. */
 export const UNARMED_ID = 'unarmed-attack';
@@ -34,7 +34,7 @@ const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export interface TooltipOptions {
-  config: CosmereConfig;
+  config: CosmereWeaponConfig;
   localize: (key: string) => string;
   /** Remplace les `@…` d'une formule par les valeurs de l'acteur. */
   resolveFormula: (formula: string) => string;
