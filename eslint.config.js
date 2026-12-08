@@ -2,7 +2,16 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/'] },
+  { ignores: ['dist/', '.cache/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    // Les bancs pilotent Foundry depuis la page : ses globales ne sont pas typées.
+    files: ['tests/e2e/**'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
+    files: ['tests/e2e/quench-module/*.js'],
+    languageOptions: { globals: { game: 'readonly', Hooks: 'readonly', CONFIG: 'readonly' } },
+  },
 );
