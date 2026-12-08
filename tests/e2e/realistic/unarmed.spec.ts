@@ -2,7 +2,7 @@
 // dans le panneau des frappes, et là seulement. Rien des modules n'est écrit ici que des noms.
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openHud, panel } from '../hud';
+import { openHud, packButton, panel } from '../hud';
 import { UNIVERSE } from './demo';
 
 const ACTOR = 'Mains nues';
@@ -71,8 +71,54 @@ test('packs du Handbook', async ({ gm }) => {
   ]);
 });
 
-// Ce que fait le bouton pack du HUD (packs du système) sur un personnage équipé par le Handbook.
-test('packs du système après ceux du Handbook', async ({ gm }, info) => {
+// Le bouton pack, sur un personnage équipé par le Handbook à qui manque une action (sans quoi il est
+// caché) : ceux du Handbook sont proposés, et l'attaque à mains nues reste seule.
+for (const name of PACKS) {
+  test(`bouton pack après ceux du Handbook : ${name}`, async ({ gm }, info) => {
+    await gm.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
+    await grant(gm, HANDBOOK);
+    const owned = () =>
+      gm.evaluate(
+        (actor) =>
+          game.actors
+            .getName(actor)
+            .actions.map((a: any) => a.system.id as string)
+            .sort(),
+        ACTOR,
+      );
+    const before = await owned();
+    await gm.evaluate(async (actor) => {
+      await game.actors
+        .getName(actor)
+        .actions.find((a: any) => a.system.id === 'dodge')
+        .delete();
+    }, ACTOR);
+
+    const hud = await openHud(gm, ACTOR);
+    await packButton(hud).click();
+    await expect(gm.locator('dialog button[data-action$="-actions-pack"]')).toHaveText(PACKS);
+    await gm.screenshot({ path: info.outputPath('choix.png') });
+    await gm.locator('dialog button', { hasText: name }).click();
+
+    // L'action retirée revient, sans doublon, et le pack ne reste pas parmi les objets.
+    await expect.poll(owned).toEqual(before);
+    await expect
+      .poll(() =>
+        gm.evaluate(
+          ({ actor, pack }) =>
+            game.actors.getName(actor).items.filter((i: any) => i.name === pack).length as number,
+          { actor: ACTOR, pack: name },
+        ),
+      )
+      .toBe(0);
+    expect(await unarmedInStrikesOnly(gm)).toEqual([
+      UNIVERSE === 'stormlight' ? 'unarmed' : 'unarmed-attack',
+    ]);
+  });
+}
+
+// Déposé à la main sur la fiche, un pack du système n'est pas couvert (#40).
+test('packs du système après ceux du Handbook, déposés sur la fiche', async ({ gm }, info) => {
   await grant(gm, HANDBOOK);
   await grant(gm, SYSTEM);
   const ids = await unarmedInStrikesOnly(gm);

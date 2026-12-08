@@ -1,10 +1,10 @@
 import {
-  ACTION_PACKS,
+  actionPackChoices,
   grantActionPack,
   hasActionPack,
   PACK_SETTING,
   packTargets,
-  type ActionPackId,
+  type ActionPackChoice,
 } from '../actions/pack';
 import { MODULE_ID } from '../constants';
 import type { ArgonButton } from '../types/argon';
@@ -21,29 +21,30 @@ function targetsFor(displayed: CosmereActionActor): CosmereActionActor[] {
 }
 
 /** La confirmation, où se choisit le pack ; `null` si elle est fermée ou annulée. */
-async function choosePack(actors: string): Promise<ActionPackId | null> {
+async function choosePack(actors: string): Promise<ActionPackChoice | null> {
+  // Les compendiums d'un module inactif n'existent pas.
+  const choices = actionPackChoices((compendium) => !!game.packs!.get(compendium)?.visible);
   const choice: unknown = await foundry.applications.api.DialogV2.wait({
     window: { title: `${MODULE_ID}.pack.title` },
     content: `<p>${game.i18n!.format(`${MODULE_ID}.pack.content`, { actors })}</p>`,
     buttons: [
-      ...ACTION_PACKS.map(({ id, name }) => ({ action: id, label: name })),
+      ...choices.map(({ key, label }) => ({ action: key, label })),
       { action: 'cancel', label: `${MODULE_ID}.pack.cancel`, default: true },
     ],
     rejectClose: false,
   });
-  return ACTION_PACKS.find(({ id }) => id === choice)?.id ?? null;
+  return choices.find(({ key }) => key === choice) ?? null;
 }
 
 async function offerActionPack(displayed: CosmereActionActor): Promise<void> {
   const targets = targetsFor(displayed);
   if (!targets.length) return;
   const names = targets.map((actor) => actor.name).join(', ');
-  const id = await choosePack(foundry.utils.escapeHTML(names));
-  if (!id) return;
-  await grantActionPack(id, targets);
-  const pack = ACTION_PACKS.find((p) => p.id === id)!.name;
+  const choice = await choosePack(foundry.utils.escapeHTML(names));
+  if (!choice) return;
+  await grantActionPack(choice, targets);
   (ui as unknown as { notifications: { info(message: string): void } }).notifications.info(
-    game.i18n!.format(`${MODULE_ID}.pack.done`, { pack, actors: names }),
+    game.i18n!.format(`${MODULE_ID}.pack.done`, { pack: choice.label, actors: names }),
   );
 }
 

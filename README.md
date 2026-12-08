@@ -20,9 +20,12 @@ it. The bar stops before the chat input or the sidebar: the columns are shared b
 opens from a **+N** button (on a small screen with a large manual HUD scale, the bar can still be too wide). Argon's
 macro panel is there too.
 
-A small button next to the sheet button adds the system's Basic or Common Actions Pack to the displayed actor, or to all
-selected tokens: always for the GM, and for players on their own actors unless the world setting forbids it. It is hidden
-once the displayed actor has a pack (its actions, or a pack left among its items).
+A small button next to the sheet button adds a Basic or Common Actions Pack to the displayed actor, or to all selected
+tokens: always for the GM, and for players on their own actors unless the world setting forbids it. It is hidden once the
+displayed actor has a pack (its actions, or a pack left among its items). When the Stormlight or Mistborn Handbook module
+is active, it offers that Handbook's packs instead of the system's. The Stormlight Handbook and the system do not give
+their unarmed attack the same identifier, so an actor equipped from one and then given the other's pack (by dropping it
+on the sheet, or with the button on a multiple selection) gets two: delete one on the sheet.
 
 On the actor of an unlinked token (the default for imported adversaries), the Cosmere system (3.1.2) leaves an action
 pack closed. While this module is active it completes it, whether the pack was dropped on the sheet or added with the
