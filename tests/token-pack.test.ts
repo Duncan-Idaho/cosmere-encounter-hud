@@ -12,6 +12,7 @@ const documents: Record<string, ReturnType<typeof doc>> = {
   aid: doc('action', 'Aid', 'aid'),
   dodge: doc('action', 'Dodge', 'dodge'),
   rope: doc('equipment', 'Rope'),
+  fist: doc('weapon', 'Fist', 'unarmed'),
 };
 
 function grant(uuids: string[], extra: object = {}): PackRule {
@@ -63,6 +64,18 @@ describe('completeActionPack : pack que le système laisse fermé', () => {
     expect(item.delete).toHaveBeenCalled();
   });
 
+  it('accorde aussi l’arme livrée avec les actions', async () => {
+    const { actor, item } = setup([grant(['aid', 'fist']), remove('self')]);
+
+    await completeActionPack(item, skipped, resolve);
+
+    expect(actor.createEmbeddedDocuments).toHaveBeenCalledWith('Item', [
+      { name: 'Aid' },
+      { name: 'Fist' },
+    ]);
+    expect(item.delete).toHaveBeenCalled();
+  });
+
   it('ne recrée pas une action déjà là, reconnue par son `system.id`', async () => {
     const { actor, item } = setup(
       [grant(['aid', 'dodge']), remove('self')],
@@ -87,7 +100,8 @@ describe('completeActionPack : pack que le système laisse fermé', () => {
   it.each([
     ['sans retrait de lui-même', [grant(['aid'])]],
     ['qui retire autre chose', [grant(['aid']), remove('rope')]],
-    ['qui accorde autre chose que des actions', [grant(['aid', 'rope']), remove('self')]],
+    ['qui accorde aussi de l’équipement', [grant(['aid', 'rope']), remove('self')]],
+    ['qui n’accorde qu’une arme', [grant(['fist']), remove('self')]],
     ['qui demande un choix', [grant(['aid'], { pickOne: true }), remove('self')]],
     ['désactivé', [{ ...grant(['aid']), disabled: true }, remove('self')]],
     ['dont rien n’est trouvé', [grant(['missing']), remove('self')]],

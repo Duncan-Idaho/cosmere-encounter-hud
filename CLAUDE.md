@@ -87,8 +87,12 @@ Dans `tests/e2e/` :
 | `demo.ts`, `seed.ts` | monde de démonstration : personnage (deux armes, pack d'actions de base), adversaire, boss, joueur propriétaire du personnage, scène, combat Advanced Encounters démarré |
 | `fixtures.ts`, `foundry.ts` | pages `gm` et `player` (sessions séparées, sans canvas) ; `gmSession.errors` : erreurs de console |
 | `*.spec.ts` | essais Playwright |
+| `rules/` | essais avec les modules de règles du poste, à part (voir ci-dessous) |
 | `quench-module/` | tests d'intégration Mocha / Chai, dans un module de test lié à l'instance seulement, jamais publié |
 
+- Modules de règles (Stormlight, sous licence) : `npm run build`, puis
+  `npx playwright test --config playwright.rules.config.ts`. Ils sont copiés hors du dépôt depuis
+  `COSMERE_MODULES_DIR` ; aucun de leurs contenus n'entre dans le dépôt, et `test-results/` ne se partage pas.
 - Ajouter un test Quench : un lot `cosmere-encounter-hud-tests.<nom>` dans `quench-module/tests.js` ; il tourne en MJ
   **et** en joueur et remet le monde comme il l'a trouvé. Rapports : `test-results/…/quench-<qui>.json`.
 - Les essais partagent le monde et passent un par un : un essai qui le modifie le restaure.

@@ -11,9 +11,8 @@ const CASES = [
 
 for (const { singer, pack } of CASES) {
   test(`${pack} du Handbook sur le jeton d'un ${singer}`, async ({ gm }) => {
-    // Les notes de version du système couvrent le HUD à la première connexion.
-    const notes = gm.locator('.application.release-notes');
-    await gm.addLocatorHandler(notes, () => notes.locator('[data-action="close"]').click());
+    // Les notes de version (système, Advanced Encounters) couvrent le HUD à la première connexion.
+    await gm.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
     const { uuid, before, granted } = await gm.evaluate(
       async ({ singer, pack, handbook, worldguide }) => {
         const bestiary = game.packs.get(
@@ -47,6 +46,7 @@ for (const { singer, pack } of CASES) {
         };
       }, uuid);
 
+    // Chaque entrée accordée apporte une action : elle-même, ou la frappe de l'arme.
     await expect.poll(state).toEqual({ actions: before + granted, packs: 0 });
 
     // Toutes les actions de l'acteur ont leur bouton : par coût, ou dans le panneau de frappe.
@@ -55,7 +55,10 @@ for (const { singer, pack } of CASES) {
     await expect(panel(hud, '1 action')).toBeVisible();
     await expect(panel(hud, 'Reaction')).toBeVisible();
     const names = await gm.evaluate(
-      async (id) => (await fromUuid(id)).actions.map((a: any) => a.name as string),
+      async (id) =>
+        (await fromUuid(id)).actions
+          .filter((a: any) => !a.isStrikeAction)
+          .map((a: any) => a.name as string),
       uuid,
     );
     const shown = new Set<string>();
@@ -63,7 +66,7 @@ for (const { singer, pack } of CASES) {
       '1 action',
       '2 actions',
       '3 actions',
-      'Free action',
+      'Free Action',
       'Reaction',
       'Special',
     ]) {
@@ -77,8 +80,8 @@ for (const { singer, pack } of CASES) {
     const hidden = names.filter(
       (name: string) => ![...shown].some((s) => s.includes(name.toLowerCase())),
     );
-    // Seule l'attaque à mains nues manque aux panneaux de coût : elle est au panneau de frappe.
-    expect(hidden).toEqual(['Unarmed Attack']);
-    await expect(hud).toContainText(/Unarmed Attack/i);
+    expect(hidden).toEqual([]);
+    // L'arme « à mains nues » du pack est au panneau de frappe.
+    await expect(hud).toContainText(/Unarmed Strike/i);
   });
 }

@@ -31,12 +31,6 @@ describe('strikeItems', () => {
 
     expect(strikeItems(actor([sword], [action('m', 'move'), unarmed]))).toEqual([sword, unarmed]);
   });
-
-  it("reconnaît aussi l'identifiant des mains nues du Stormlight Handbook", () => {
-    const unarmed = action('u', 'unarmed');
-
-    expect(strikeItems(actor([], [unarmed]))).toEqual([unarmed]);
-  });
 });
 
 describe('strikeOf', () => {

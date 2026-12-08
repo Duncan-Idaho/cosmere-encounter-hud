@@ -7,6 +7,5 @@ export default defineConfig({
   testDir: 'tests/e2e/rules',
   testIgnore: [],
   globalSetup: './tests/e2e/rules/global-setup.ts',
-  // Les traces montreraient du contenu sous licence ; elles restent locales (test-results/ est ignoré).
-  use: { ...base.use },
+  // Les traces montrent du contenu sous licence : elles restent sur le poste (test-results/ est ignoré).
 });

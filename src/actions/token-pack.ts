@@ -44,9 +44,12 @@ const same = (a: Reference, b: Reference) =>
   a.type === b.type &&
   (a.system.id && b.system.id ? a.system.id === b.system.id : a.name === b.name);
 
+/** Ce qu'un pack d'actions accorde : des actions, et au plus l'arme « à mains nues » avec elles. */
+const PACK_CONTENT = ['action', 'weapon'];
+
 /**
- * Termine un pack d'actions : un objet qui, à son ajout, accorde seulement des actions, sans choix,
- * et se retire lui-même. Tout autre objet est laissé tel quel.
+ * Termine un pack d'actions : un objet qui, à son ajout, accorde des actions (et des armes), sans
+ * choix, et se retire lui-même. Tout autre objet est laissé tel quel.
  */
 export async function completeActionPack(
   item: PackItem,
@@ -73,7 +76,8 @@ export async function completeActionPack(
 
   if (!(await referenced(removals)).some((removed) => same(removed, item))) return;
   const granted = await referenced(grants);
-  if (!granted.length || granted.some((document) => document.type !== 'action')) return;
+  if (!granted.some((document) => document.type === 'action')) return;
+  if (granted.some((document) => !PACK_CONTENT.includes(document.type))) return;
 
   const owned = [...actor.items];
   const missing = granted.filter(

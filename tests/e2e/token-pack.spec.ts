@@ -1,23 +1,21 @@
 // Jeton non lié (réglage des adversaires importés) : le système n'y ouvre pas les packs d'actions.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { DEMO, MODULE_ID } from './demo';
+import { MODULE_ID } from './demo';
 import { panel } from './hud';
 
 const NAME = 'Adversaire non lié';
 
-/** Un adversaire neuf et son jeton non lié ; rend l'uuid de l'acteur du jeton. */
+/** Un adversaire neuf et son jeton non lié, sur une scène à part ; rend l'uuid de son acteur. */
 function createToken(gm: Page): Promise<string> {
-  return gm.evaluate(
-    async ({ name, scene }) => {
-      const actor = await Actor.create({ name, type: 'adversary' });
-      const [token] = await game.scenes
-        .getName(scene)
-        .createEmbeddedDocuments('Token', [{ name, actorId: actor.id, actorLink: false }]);
-      return token.actor.uuid as string;
-    },
-    { name: NAME, scene: DEMO.scene },
-  );
+  return gm.evaluate(async (name) => {
+    const actor = await Actor.create({ name, type: 'adversary' });
+    const scene = await Scene.create({ name, width: 1000, height: 1000 });
+    const [token] = await scene.createEmbeddedDocuments('Token', [
+      { name, actorId: actor.id, actorLink: false },
+    ]);
+    return token.actor.uuid as string;
+  }, NAME);
 }
 
 const items = (gm: Page, uuid: string) =>
@@ -26,18 +24,12 @@ const items = (gm: Page, uuid: string) =>
     uuid,
   );
 
+// La scène entière : sans canvas, Foundry échoue à supprimer un jeton seul.
 test.afterEach(async ({ gm }) => {
-  await gm.evaluate(
-    async ({ name, scene }) => {
-      const tokens = game.scenes.getName(scene).tokens.filter((t: any) => t.name === name);
-      await game.scenes.getName(scene).deleteEmbeddedDocuments(
-        'Token',
-        tokens.map((t: any) => t.id),
-      );
-      await game.actors.getName(name)?.delete();
-    },
-    { name: NAME, scene: DEMO.scene },
-  );
+  await gm.evaluate(async (name) => {
+    await game.scenes.getName(name)?.delete();
+    await game.actors.getName(name)?.delete();
+  }, NAME);
 });
 
 test('un pack ajouté à un jeton non lié accorde ses actions et se retire', async ({
