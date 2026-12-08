@@ -11,7 +11,31 @@ export interface ArgonComponent {
 
 export type ArgonComponentClass<T extends ArgonComponent = ArgonComponent> = new () => T;
 
-export type ArgonPortraitPanel = ArgonComponent;
+export interface ArgonButton {
+  id?: string;
+  icon: string;
+  label: string;
+  onClick(): void;
+}
+
+export interface ArgonPortraitPanel extends ArgonComponent {
+  get template(): string;
+  get effectClass(): ArgonComponentClass<ArgonEffect>;
+  getData(): Promise<object>;
+  /** Boutons sous le portrait ; `label` est affiché tel quel. */
+  _getButtons(): Promise<ArgonButton[]>;
+}
+
+export interface ArgonEffect extends ArgonComponent {
+  _onLeftClick(): Promise<void>;
+}
+
+/** Colonne de boutons à côté du portrait. */
+export interface ArgonButtonHud extends ArgonComponent {
+  get visible(): boolean;
+  /** `label` est une clé de traduction. */
+  _getButtons(): Promise<ArgonButton[]>;
+}
 
 export interface ArgonDrawerPanel extends ArgonComponent {
   /** Clé de traduction. */
@@ -31,10 +55,14 @@ export interface ArgonWeaponSets extends ArgonComponent {
 
 export interface ArgonClasses {
   CORE: { CoreHud: ArgonCoreHud };
-  PORTRAIT: { PortraitPanel: ArgonComponentClass<ArgonPortraitPanel> };
+  PORTRAIT: {
+    PortraitPanel: ArgonComponentClass<ArgonPortraitPanel>;
+    Effect: ArgonComponentClass<ArgonEffect>;
+  };
   DRAWER: { DrawerPanel: ArgonComponentClass<ArgonDrawerPanel> };
   MAIN: { ActionPanel: ArgonComponentClass<ArgonActionPanel> };
   WeaponSets: ArgonComponentClass<ArgonWeaponSets>;
+  ButtonHud: ArgonComponentClass<ArgonButtonHud>;
 }
 
 /** La classe `CoreHud`, argument du hook `argonInit`. */
@@ -49,5 +77,6 @@ export interface ArgonCoreHud {
   defineWeaponSets(weaponSets: ArgonComponentClass<ArgonWeaponSets>): void;
   /** `null` retire le suivi du déplacement. */
   defineMovementHud(movementHud: ArgonComponentClass | null): void;
+  defineButtonHud(buttonHud: ArgonComponentClass<ArgonButtonHud>): void;
   defineSupportedActorTypes(types: string[]): void;
 }

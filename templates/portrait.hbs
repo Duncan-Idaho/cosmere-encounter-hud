@@ -1,0 +1,32 @@
+{{!-- Les classes `death-*`, `effects-container`, `player-*` et `portrait-*` sont attendues par Argon. --}}
+<div>
+  <div class="death-saves"><div class="death-save-btn"><i class="{{deathIcon}}"></i></div></div>
+  <div class="portrait-hud-image" style='background-image: url("{{image}}");'></div>
+  <div class="portrait-stat-block player-details{{#if playerDetailsBottom}} player-details-bottom{{/if}}">
+    <div class="ceh-details">
+      <span class="player-name">{{name}}</span>
+      {{#if paths}}<span class="player-detail ceh-paths">{{paths}}</span>{{/if}}
+      <dl class="ceh-resources">
+        {{#each resources}}
+          <div class="ceh-resource" data-resource="{{id}}">
+            <dt>{{label}}</dt>
+            <dd>{{text}}</dd>
+          </div>
+        {{/each}}
+      </dl>
+      {{#if injuries.length}}
+        <ul class="ceh-injuries" aria-label="{{localize 'cosmere-encounter-hud.portrait.injuries'}}">
+          {{#each injuries}}
+            <li class="ceh-injury" data-item-id="{{id}}">
+              <img src="{{img}}" alt="" />
+              <span class="ceh-injury-name">{{name}}</span>
+              <span class="ceh-injury-detail">{{detail}}</span>
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
+      <div class="effects-container"></div>
+    </div>
+  </div>
+  <div class="player-buttons"></div>
+</div>
