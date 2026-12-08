@@ -1,5 +1,6 @@
 import { ACTOR_TYPES, MODULE_ID, SYSTEM_ID } from '../constants';
 import type { ArgonCoreHud } from '../types/argon';
+import { createDrawerPanel } from './drawer';
 
 /**
  * Déclare à Argon les composants du système. Les classes sont définies ici : leurs parentes
@@ -11,16 +12,6 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   const { PORTRAIT, DRAWER, MAIN, WeaponSets } = coreHud.ARGON;
 
   class CosmerePortraitPanel extends PORTRAIT.PortraitPanel {}
-
-  class CosmereDrawerPanel extends DRAWER.DrawerPanel {
-    get title() {
-      return `${MODULE_ID}.drawer.title`;
-    }
-
-    get categories() {
-      return [];
-    }
-  }
 
   class CosmereActionPanel extends MAIN.ActionPanel {
     get label() {
@@ -38,7 +29,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   }
 
   coreHud.definePortraitPanel(CosmerePortraitPanel);
-  coreHud.defineDrawerPanel(CosmereDrawerPanel);
+  coreHud.defineDrawerPanel(createDrawerPanel(DRAWER));
   coreHud.defineMainPanels([CosmereActionPanel]);
   coreHud.defineWeaponSets(CosmereWeaponSets);
   coreHud.defineMovementHud(null);

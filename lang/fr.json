@@ -1,4 +1,8 @@
 {
   "cosmere-encounter-hud.drawer.title": "Compétences",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.panel.actions": "Actions",
+  "cosmere-encounter-hud.skills.surges": "Flux",
+  "cosmere-encounter-hud.skills.rank": "Rang",
+  "cosmere-encounter-hud.skills.bonus": "Bonus",
+  "cosmere-encounter-hud.skills.override": "Valeur forcée"
 }

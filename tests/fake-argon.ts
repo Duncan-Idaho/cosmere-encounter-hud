@@ -8,6 +8,9 @@ export const asCoreHud = (coreHud: object) => coreHud as unknown as ArgonCoreHud
 export function fakeCoreHud() {
   class PortraitPanel {}
   class DrawerPanel {}
+  class DrawerButton {
+    constructor(readonly cells: unknown[]) {}
+  }
   class ActionPanel {}
   class WeaponSets {}
   class PassTurnPanel {}
@@ -18,7 +21,7 @@ export function fakeCoreHud() {
     ARGON: {
       CORE: { CoreHud },
       PORTRAIT: { PortraitPanel },
-      DRAWER: { DrawerPanel },
+      DRAWER: { DrawerPanel, DrawerButton },
       MAIN: { ActionPanel },
       WeaponSets,
       PREFAB: { PassTurnPanel },

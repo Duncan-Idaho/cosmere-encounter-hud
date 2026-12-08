@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDrawerPanel, watchDrawer } from '../src/argon/drawer';
+import { asCoreHud, fakeCoreHud } from './fake-argon';
+import { fakeActor, fakeConfig, localize } from './fake-cosmere';
+
+interface Cell {
+  label: string;
+  onClick: () => unknown;
+}
+interface Category {
+  gridCols: string;
+  captions: { label: string }[];
+  buttons: { cells: Cell[]; interceptDialogs: boolean }[];
+}
+
+beforeEach(() => {
+  vi.stubGlobal('CONFIG', { COSMERE: fakeConfig() });
+  vi.stubGlobal('game', { i18n: { localize } });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function drawer(actor: object) {
+  const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
+  const panel = new Panel();
+  Object.defineProperty(panel, 'actor', { value: actor });
+  return panel.categories as Category[];
+}
+
+describe('tiroir des compétences', () => {
+  it('a une catégorie par groupe et des rangées de six au plus', () => {
+    const categories = drawer(fakeActor({ unlocked: ['grv'] }));
+
+    expect(categories.map((category) => category.captions[0]?.label)).toEqual([
+      'GROUP.phy',
+      'GROUP.cog',
+      'GROUP.spi',
+      'cosmere-encounter-hud.skills.surges',
+    ]);
+    expect(categories[0]?.gridCols).toBe('repeat(6, 1fr)');
+    expect(categories[0]?.buttons).toHaveLength(1);
+    expect(categories[0]?.buttons[0]?.cells).toHaveLength(2);
+  });
+
+  it('affiche icône, modificateur et calcul, rang 0 grisé', () => {
+    const [agility, athletics] = drawer(fakeActor())[0]!.buttons[0]!.cells;
+
+    expect(agility?.label).toContain('ceh-untrained');
+    expect(athletics?.label).not.toContain('ceh-untrained');
+    expect(athletics?.label).toContain('data-skill="ath"');
+    expect(athletics?.label).toContain('+5');
+    expect(athletics?.label).toContain('data-tooltip-text="SKILL.ath : ATTR.str 2');
+    expect(athletics?.label).toContain('aria-label="SKILL.ath : ');
+  });
+
+  it('échappe les textes placés dans le HTML', () => {
+    const actor = fakeActor();
+    vi.stubGlobal('game', { i18n: { localize: (key: string) => `"<${key}>"` } });
+
+    const [cell] = drawer(actor)[0]!.buttons[0]!.cells;
+
+    expect(cell?.label).not.toContain('"<');
+    expect(cell?.label).toContain('&quot;&lt;SKILL.');
+  });
+
+  it('lance le jet de la compétence au clic, sans déplacer de fenêtre', () => {
+    const rollSkill = vi.fn();
+    const actor = Object.assign(fakeActor(), { rollSkill });
+
+    const button = drawer(actor)[0]!.buttons[0]!;
+    button.cells[1]!.onClick();
+
+    expect(rollSkill).toHaveBeenCalledWith('ath');
+    expect(button.interceptDialogs).toBe(false);
+  });
+});
+
+describe('watchDrawer', () => {
+  function setup() {
+    vi.useFakeTimers();
+    const hooks = new Map<string, (document: object) => void>();
+    vi.stubGlobal('Hooks', {
+      on: (name: string, callback: (document: object) => void) => hooks.set(name, callback),
+    });
+    const actor = {};
+    const render = vi.fn();
+    const argon = { _actor: actor as object | null, components: { drawer: { render } } };
+    vi.stubGlobal('ui', { ARGON: argon });
+    watchDrawer();
+    const emit = (name: string, document: object) => {
+      hooks.get(name)!(document);
+      vi.runAllTimers();
+    };
+    return { hooks, actor, render, argon, emit };
+  }
+
+  it('redessine le tiroir quand l’acteur affiché change', () => {
+    const { actor, render, emit } = setup();
+
+    emit('updateActor', {});
+    expect(render).not.toHaveBeenCalled();
+    emit('updateActor', actor);
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it('suit ses objets et ses effets, y compris ceux d’un objet', () => {
+    const { actor, render, emit } = setup();
+
+    for (const kind of ['Item', 'ActiveEffect']) {
+      for (const verb of ['create', 'update', 'delete']) emit(`${verb}${kind}`, { parent: actor });
+    }
+    emit('updateActiveEffect', { parent: { parent: actor } });
+    expect(render).toHaveBeenCalledTimes(7);
+
+    emit('updateItem', { parent: {} });
+    emit('updateItem', { parent: null });
+    expect(render).toHaveBeenCalledTimes(7);
+  });
+
+  it('regroupe des changements rapprochés', () => {
+    const { hooks, actor, render } = setup();
+
+    hooks.get('updateActor')!(actor);
+    hooks.get('updateActor')!(actor);
+    vi.runAllTimers();
+
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne fait rien sans HUD ouvert', () => {
+    const { render, argon, emit } = setup();
+    argon._actor = null;
+
+    emit('updateItem', { parent: null });
+
+    expect(render).not.toHaveBeenCalled();
+  });
+});

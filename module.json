@@ -14,6 +14,7 @@
     "conflicts": [{ "id": "enhancedcombathud-cosmere-rpg", "type": "module" }]
   },
   "esmodules": ["cosmere-encounter-hud.js"],
+  "styles": ["styles/drawer.css"],
   "languages": [
     { "lang": "en", "name": "English", "path": "lang/en.json" },
     { "lang": "fr", "name": "Français", "path": "lang/fr.json" }

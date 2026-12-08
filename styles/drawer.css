@@ -1,0 +1,44 @@
+/* Tiroir des compétences, dans celui d'Argon (`.ability-menu`). */
+.ceh-skills ul > li.ability {
+  padding: 2px 8px;
+}
+
+.ceh-skills ul > li.ability-title {
+  padding: 4px 8px 2px;
+}
+
+/* Le titre d'un groupe occupe toute la largeur de la grille. */
+.ceh-skills .collapsible-panel > li.ability-title > span {
+  grid-column: 1 / -1;
+}
+
+.ceh-skills .ceh-skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+}
+
+.ceh-skills .ceh-skill i,
+.ceh-skills .ceh-skill img {
+  width: 24px;
+  height: 24px;
+  border: none;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.ceh-skills .ceh-skill-mod {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ceh-skills .ceh-untrained {
+  opacity: 0.45;
+}
+
+.ceh-skills span:hover > .ceh-skill {
+  text-shadow: 0 0 8px currentcolor;
+}

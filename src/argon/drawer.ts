@@ -1,0 +1,101 @@
+// Le tiroir des compétences : une grille d'icônes par groupe, dans le tiroir d'Argon.
+import { MODULE_ID } from '../constants';
+import { calculation, formatModifier, rows, skillGroups, type SkillEntry } from '../skills/model';
+import type { ArgonClasses, ArgonDrawerPanel, ArgonComponentClass } from '../types/argon';
+import type { CosmereSkillActor } from '../types/cosmere';
+
+/** Six par rangée : chaque groupe du système tient sur une ligne, sans défilement à 758 px. */
+const COLUMNS = 6;
+
+const localize = (key: string) => game.i18n!.localize(key);
+
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escape = (text: string) => text.replace(/[&<>"]/g, (character) => ENTITIES[character]!);
+
+function cellLabel(skill: SkillEntry): string {
+  const text = escape(calculation(skill, localize));
+  const icon = skill.img
+    ? `<img src="${escape(skill.img)}" alt="">`
+    : `<i class="fa-solid ${skill.icon}" inert></i>`;
+  const untrained = skill.untrained ? ' ceh-untrained' : '';
+  return (
+    `<div class="ceh-skill${untrained}" data-skill="${escape(skill.id)}" ` +
+    `data-tooltip-text="${text}" aria-label="${text}">${icon}` +
+    `<span class="ceh-skill-mod">${formatModifier(skill.modifier)}</span></div>`
+  );
+}
+
+export function createDrawerPanel({
+  DrawerPanel,
+  DrawerButton,
+}: ArgonClasses['DRAWER']): ArgonComponentClass<ArgonDrawerPanel> {
+  class CosmereDrawerButton extends DrawerButton {
+    // La fenêtre de jet du système est une ApplicationV2 : Argon ne sait pas la placer.
+    get interceptDialogs() {
+      return false;
+    }
+  }
+
+  class CosmereDrawerPanel extends DrawerPanel {
+    get classes() {
+      return ['ability-menu', 'ceh-skills'];
+    }
+
+    get title() {
+      return `${MODULE_ID}.drawer.title`;
+    }
+
+    // Relu à chaque rendu : les valeurs suivent l'acteur.
+    get categories() {
+      const actor = this.actor as unknown as CosmereSkillActor;
+      return skillGroups(actor, CONFIG.COSMERE, localize).map((group) => ({
+        gridCols: `repeat(${COLUMNS}, 1fr)`,
+        captions: [{ label: group.label, align: 'left' }],
+        buttons: rows(group.skills, COLUMNS).map(
+          (row) =>
+            new CosmereDrawerButton(
+              row.map((skill) => ({
+                label: cellLabel(skill),
+                onClick: () => void actor.rollSkill?.(skill.id),
+              })),
+            ),
+        ),
+      }));
+    }
+  }
+
+  return CosmereDrawerPanel;
+}
+
+/**
+ * Argon ne redessine pas le tiroir en V13 : le faire quand l'acteur affiché, un de ses objets (un
+ * pouvoir débloque une surge) ou un de ses effets change.
+ */
+export function watchDrawer(): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const refresh = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void ui.ARGON?.components?.drawer?.render(), 20);
+  };
+
+  const concerns = (document: { parent?: { parent?: unknown } | null }) => {
+    const actor = ui.ARGON?._actor;
+    return !!actor && (document.parent === actor || document.parent?.parent === actor);
+  };
+
+  Hooks.on('updateActor', (actor) => {
+    if (actor === ui.ARGON?._actor) refresh();
+  });
+  for (const hook of [
+    'createItem',
+    'updateItem',
+    'deleteItem',
+    'createActiveEffect',
+    'updateActiveEffect',
+    'deleteActiveEffect',
+  ] as const) {
+    Hooks.on(hook, (document: object) => {
+      if (concerns(document as { parent?: { parent?: unknown } | null })) refresh();
+    });
+  }
+}

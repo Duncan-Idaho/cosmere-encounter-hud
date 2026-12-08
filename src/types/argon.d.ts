@@ -16,7 +16,19 @@ export type ArgonPortraitPanel = ArgonComponent;
 export interface ArgonDrawerPanel extends ArgonComponent {
   /** Clé de traduction. */
   get title(): string;
+  get classes(): string[];
   get categories(): object[];
+}
+
+export interface ArgonDrawerCell {
+  /** HTML. */
+  label: string;
+  onClick?: (event: Event) => void;
+}
+
+/** Une ligne du tiroir. */
+export interface ArgonDrawerButton extends ArgonComponent {
+  get interceptDialogs(): boolean;
 }
 
 export interface ArgonActionPanel extends ArgonComponent {
@@ -32,7 +44,10 @@ export interface ArgonWeaponSets extends ArgonComponent {
 export interface ArgonClasses {
   CORE: { CoreHud: ArgonCoreHud };
   PORTRAIT: { PortraitPanel: ArgonComponentClass<ArgonPortraitPanel> };
-  DRAWER: { DrawerPanel: ArgonComponentClass<ArgonDrawerPanel> };
+  DRAWER: {
+    DrawerPanel: ArgonComponentClass<ArgonDrawerPanel>;
+    DrawerButton: new (cells: ArgonDrawerCell[]) => ArgonDrawerButton;
+  };
   MAIN: { ActionPanel: ArgonComponentClass<ArgonActionPanel> };
   WeaponSets: ArgonComponentClass<ArgonWeaponSets>;
 }
