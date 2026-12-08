@@ -9,5 +9,18 @@
   "cosmere-encounter-hud.portrait.sheet": "Ouvrir la fiche",
   "cosmere-encounter-hud.portrait.minimize": "Réduire",
   "cosmere-encounter-hud.rest.short": "Repos court",
-  "cosmere-encounter-hud.rest.long": "Repos long"
+  "cosmere-encounter-hud.rest.long": "Repos long",
+  "cosmere-encounter-hud.panel.turn": "Tour",
+  "cosmere-encounter-hud.turn.start": "Commencer le tour",
+  "cosmere-encounter-hud.turn.startFast": "Commencer le tour rapide",
+  "cosmere-encounter-hud.turn.startSlow": "Commencer le tour lent",
+  "cosmere-encounter-hud.turn.end": "Finir le tour",
+  "cosmere-encounter-hud.turn.toFast": "Passer en rapide",
+  "cosmere-encounter-hud.turn.toSlow": "Passer en lent",
+  "cosmere-encounter-hud.turn.fast": "Tour rapide",
+  "cosmere-encounter-hud.turn.slow": "Tour lent",
+  "cosmere-encounter-hud.pips.action": "Actions",
+  "cosmere-encounter-hud.pips.reaction": "Réaction",
+  "cosmere-encounter-hud.turn.endFast": "Finir le tour rapide",
+  "cosmere-encounter-hud.turn.endSlow": "Finir le tour lent"
 }

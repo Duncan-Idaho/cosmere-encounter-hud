@@ -6,6 +6,8 @@
 export interface ArgonComponent {
   readonly element: HTMLElement;
   readonly actor: Actor;
+  /** Jeton affiché par le HUD ; absent sans canvas. */
+  readonly token?: { id: string | null } | null;
   render(): Promise<HTMLElement>;
 }
 
@@ -47,6 +49,23 @@ export interface ArgonActionPanel extends ArgonComponent {
   /** Clé de traduction. */
   get label(): string;
   _getButtons(): Promise<ArgonComponent[]>;
+  /** Les boutons du dernier rendu. */
+  get buttons(): ArgonComponent[];
+  get classes(): string[];
+  /** Dessine les pastilles. */
+  updateActionUse(): void;
+  /** Masque le panneau sans bouton visible. */
+  updateVisibility(): void;
+}
+
+export interface ArgonActionButton extends ArgonComponent {
+  /** Clé de traduction. */
+  get label(): string;
+  get icon(): string;
+  get visible(): boolean;
+  /** 4 : fin de tour. */
+  get colorScheme(): number;
+  _onLeftClick(event?: MouseEvent): Promise<void>;
 }
 
 export interface ArgonWeaponSets extends ArgonComponent {
@@ -60,7 +79,10 @@ export interface ArgonClasses {
     Effect: ArgonComponentClass<ArgonEffect>;
   };
   DRAWER: { DrawerPanel: ArgonComponentClass<ArgonDrawerPanel> };
-  MAIN: { ActionPanel: ArgonComponentClass<ArgonActionPanel> };
+  MAIN: {
+    ActionPanel: ArgonComponentClass<ArgonActionPanel>;
+    BUTTONS: { ActionButton: ArgonComponentClass<ArgonActionButton> };
+  };
   WeaponSets: ArgonComponentClass<ArgonWeaponSets>;
   ButtonHud: ArgonComponentClass<ArgonButtonHud>;
 }
