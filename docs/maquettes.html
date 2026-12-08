@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maquettes de la barre</title>
+    <meta
+      name="claude:search"
+      content="Maquettes de la barre d'un HUD de combat pour Foundry VTT, aux proportions réelles d'Argon. On choisit une taille d'écran, l'échelle et l'état de la barre latérale, et la barre se range d'elle-même : petits boutons directs, deux par colonne, et un bouton +N au-delà de la place mesurée. Détails de la colonne de gauche (actions restantes, réaction, grille de déplacement) et variantes à valider."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Signika:wght@400;600;700&family=Inter:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* VOICE  : note d'étude, précise et calme : on valide des tailles, pas une affiche.
+   IDEA   : une planche de maquettiste posée sur l'écran de jeu, à l'échelle réelle.
+   PICTURE: l'écran Foundry en miniature, barre rangée en direct selon la place mesurée.
+   COLOUR and TYPE : fond ardoise d'Argon pour l'écran ; page claire, encre bleu nuit ; Signika (Foundry) + Inter.
+   LAYOUT : titre et constat, l'écran pleine largeur avec ses réglages, puis les détails en planches. */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f4f6f8, #0f1419);
+        --ink: light-dark(#13202d, #dfe7ee);
+        --mute: light-dark(#566574, #93a3b2);
+        --card: light-dark(#ffffff, #18202a);
+        --line: light-dark(#d5dde5, #2a3542);
+        --acc: light-dark(#1f6fb2, #5abef5);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding: clamp(24px, 3.5vw, 48px) max(4vw, 16px);
+      }
+      h1 {
+        font:
+          600 clamp(30px, 4vw, 44px)/1.08 Signika,
+          sans-serif;
+        margin: 0 0 12px;
+        text-wrap: balance;
+      }
+      h2 {
+        font:
+          600 26px/1.15 Signika,
+          sans-serif;
+        margin: 0 0 10px;
+      }
+      h3 {
+        font:
+          600 18px/1.2 Signika,
+          sans-serif;
+        margin: 0 0 6px;
+      }
+      p {
+        max-width: 72ch;
+        margin: 0 0 10px;
+      }
+      .mute {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        margin: 14px 0;
+      }
+      .ctl fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .ctl legend {
+        float: left;
+        margin-right: 6px;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .ctl label {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .ctl input {
+        position: absolute;
+        opacity: 0;
+      }
+      .ctl label:has(input:checked) {
+        border-color: var(--acc);
+        box-shadow: inset 0 0 0 1px var(--acc);
+        font-weight: 600;
+      }
+      .ctl label:has(input:focus-visible) {
+        outline: 2px solid var(--acc);
+        outline-offset: 2px;
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 28px;
+        margin: 6px 0 12px;
+        font-size: 15px;
+      }
+      .facts b {
+        font:
+          600 22px Signika,
+          sans-serif;
+        display: block;
+      }
+      .stage {
+        width: 100%;
+        overflow: hidden;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #2d3237;
+      }
+      .stage.real {
+        overflow-x: auto;
+      }
+      .screen {
+        position: relative;
+        transform-origin: top left;
+        background: #5d6166;
+        background-image:
+          linear-gradient(#0000001f 1px, transparent 1px),
+          linear-gradient(90deg, #0000001f 1px, transparent 1px);
+        background-size: 100px 100px;
+        overflow: hidden;
+        font-family: Signika, sans-serif;
+      }
+      .ob {
+        position: absolute;
+        color: #cfd6dd;
+        font:
+          14px Signika,
+          sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .ob.chat {
+        background: #0b0d12e6;
+        border: 1px solid #6d7781;
+        border-radius: 6px;
+        color: #8a929b;
+        font-style: italic;
+      }
+      .ob.note {
+        border: 2px dashed #ffffff55;
+        color: #ffffffaa;
+        align-items: flex-end;
+        padding-bottom: 90px;
+      }
+      .ob.side {
+        background: #1c2026f0;
+        border-left: 1px solid #000;
+      }
+      .ob.tabs {
+        background: #1c2026f0;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 10px;
+        padding-top: 16px;
+      }
+      .ob.tabs i,
+      .ob.ctrls i {
+        display: block;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        background: #2f353c;
+        border: 1px solid #4a525a;
+      }
+      .ob.ctrls {
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 8px;
+      }
+      .limit {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-left: 3px solid #ff5a4f;
+        z-index: 5;
+      }
+      .limit span {
+        position: absolute;
+        top: 8px;
+        left: 6px;
+        background: #ff5a4f;
+        color: #fff;
+        font:
+          600 14px Inter,
+          sans-serif;
+        padding: 2px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      /* HUD : unités d'Argon (px CSS avant l'échelle). */
+      .hud {
+        position: absolute;
+        left: 15px;
+        bottom: 15px;
+        transform-origin: bottom left;
+        display: flex;
+        align-items: flex-end;
+        color: #b4d2dc;
+        z-index: 3;
+      }
+      .left {
+        display: flex;
+        position: relative;
+      }
+      .portrait {
+        width: 375px;
+        height: 375px;
+        background: #414b55e6;
+        border: 1px solid #757f89;
+        position: relative;
+        overflow: hidden;
+      }
+      .portrait svg {
+        position: absolute;
+        left: 62px;
+        top: 70px;
+        width: 250px;
+        height: 300px;
+        fill: #e6ecef;
+      }
+      .pname {
+        position: absolute;
+        left: 18px;
+        top: 14px;
+        font: 700 34px Signika;
+        color: #fff;
+      }
+      .pstat {
+        position: absolute;
+        left: 18px;
+        width: 220px;
+        height: 34px;
+        background: #0009;
+        color: #fff;
+        font: 600 24px Signika;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 10px;
+        align-items: center;
+      }
+      .wsets {
+        position: absolute;
+        top: -103px;
+        left: 0;
+        display: flex;
+        gap: 13px;
+      }
+      .wsets i {
+        width: 102px;
+        height: 52px;
+        background: #0008;
+        border: 1px solid #757f89;
+        display: block;
+      }
+      .pbtn {
+        position: absolute;
+        top: -103px;
+        left: 388px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .pbtn .b {
+        width: 52px;
+        height: 52px;
+        background: #0009;
+        border: 1px solid #757f89;
+        display: grid;
+        place-items: center;
+      }
+      .pbtn .b.tiny {
+        width: 34px;
+        height: 34px;
+        outline: 3px solid #ffd54a;
+        outline-offset: 3px;
+      }
+      .pbtn svg {
+        width: 70%;
+        height: 70%;
+        fill: #e8e8e8;
+      }
+      .mcol {
+        height: 375px;
+        background: #414b55e6;
+        border: 1px solid #757f89;
+        border-left: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 8px 8px;
+      }
+      .acts {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 50px;
+        flex-wrap: wrap;
+      }
+      .acts svg {
+        width: 42px;
+        height: 42px;
+        fill: #e8e8e8;
+      }
+      .narrow .acts {
+        flex-wrap: nowrap;
+        gap: 2px;
+      }
+      .narrow .acts svg {
+        width: 26px;
+        height: 26px;
+      }
+      .acts .used {
+        opacity: 0.22;
+      }
+      .acts .re {
+        margin-left: auto;
+      }
+      .acts .grp {
+        font: 600 18px Signika;
+        color: #c9b8ff;
+        margin-right: 4px;
+      }
+      .acts.bonus svg {
+        fill: #c9b8ff;
+      }
+      .modes {
+        display: flex;
+        flex: 1;
+        gap: 6px;
+        min-height: 0;
+        border-top: 1px solid #757f89;
+        padding-top: 6px;
+        margin-top: 4px;
+      }
+      .mode {
+        flex: 0 0 105px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+      .mode .lab {
+        font: 600 19px Signika;
+        text-transform: uppercase;
+        text-align: center;
+        border-bottom: 3px solid #5abef5;
+      }
+      .mode.off {
+        opacity: 0.6;
+      }
+      .mode.off .lab {
+        border-color: transparent;
+      }
+      .cnt {
+        display: flex;
+        justify-content: space-around;
+        font: 700 24px Signika;
+      }
+      .grid {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        flex: 1;
+        min-height: 0;
+      }
+      .gc {
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 3px;
+        width: 26px;
+      }
+      .cell {
+        height: 22px;
+        border-radius: 3px;
+      }
+      .bar {
+        display: flex;
+        align-items: flex-end;
+      }
+      .panel {
+        padding: 0 8px;
+        position: relative;
+        margin-bottom: 55px;
+        display: flex;
+      }
+      .panel > .t {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: -55px;
+        height: 55px;
+        background: #0000004d;
+        border: 1px solid #757f89;
+        display: grid;
+        place-items: center;
+        font: 700 19px Signika;
+        color: #c8c8c8;
+        text-transform: uppercase;
+      }
+      .panel > .t svg {
+        height: 34px;
+        width: auto;
+        fill: #c8c8c8;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        width: 105px;
+        height: 200px;
+      }
+      .btn {
+        position: relative;
+        border: 1px solid #757f89;
+        background: #414b55e6;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .btn.s {
+        height: 100px;
+      }
+      .btn.tall {
+        height: 200px;
+      }
+      .btn.full {
+        width: 175px;
+        height: 200px;
+      }
+      .btn svg {
+        width: 56%;
+        height: 56%;
+        fill: #dfe6ea;
+        opacity: 0.9;
+      }
+      .btn.full svg {
+        width: 60%;
+        height: 60%;
+      }
+      .btn em {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 30px;
+        background: #0000004d;
+        font: 600 17px Signika;
+        font-style: normal;
+        color: #c8c8c8;
+        display: grid;
+        place-items: center;
+        text-transform: lowercase;
+        white-space: nowrap;
+      }
+      .btn.free {
+        background: #3b5875e6;
+      }
+      .btn.rea {
+        background: #753b3be6;
+      }
+      .btn.end {
+        background: #374b3ce6;
+      }
+      .btn.wpn {
+        background: linear-gradient(160deg, #5c4a3a, #2c2621);
+      }
+      .btn.more {
+        background: #20262c;
+        color: #fff;
+        font: 700 40px Signika;
+      }
+      .btn.more small {
+        font-size: 18px;
+        display: block;
+        font-weight: 600;
+        color: #b4d2dc;
+      }
+      .hl {
+        outline: 4px solid #ffd54a;
+        outline-offset: -4px;
+      }
+      /* Planches de détail. */
+      .plates {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 18px;
+      }
+      .plate {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .plate .art {
+        background: #5d6166;
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+        margin: 8px 0;
+      }
+      .plate .art > div {
+        transform-origin: top left;
+        position: absolute;
+        left: 10px;
+        top: 10px;
+      }
+      .swatch {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        vertical-align: -2px;
+        margin-right: 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        font-weight: 600;
+        color: var(--mute);
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      ol.q li {
+        margin-bottom: 8px;
+        max-width: 75ch;
+      }
+      @media (max-width: 600px) {
+        .facts b {
+          font-size: 19px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .hud {
+          transition: transform 0.25s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="act1" viewBox="0 0 64 64"><path d="M22 18l22 12-22 12z" /></symbol>
+      <symbol id="act2" viewBox="0 0 64 64">
+        <path d="M12 18l18 12-18 12z" />
+        <path d="M34 18l18 12-18 12z" />
+      </symbol>
+      <symbol id="act3" viewBox="0 0 64 64">
+        <path d="M6 18l16 12-16 12z" />
+        <path d="M24 18l16 12-16 12z" />
+        <path d="M42 18l16 12-16 12z" />
+      </symbol>
+      <symbol id="free" viewBox="0 0 64 64">
+        <path d="M22 18l22 12-22 12z" fill="none" stroke="currentColor" stroke-width="4" />
+      </symbol>
+      <symbol id="reaction" viewBox="0 0 64 64">
+        <path d="M24 10L8 24l16 14V29c14 0 22 5 24 18 8-18-4-32-24-30z" />
+      </symbol>
+      <symbol id="special" viewBox="0 0 64 64">
+        <path d="M32 8l6 16h17l-14 11 5 17-14-10-14 10 5-17L9 24h17z" />
+      </symbol>
+      <symbol id="knife" viewBox="0 0 64 64">
+        <g transform="rotate(45 32 32)">
+          <path d="M26 39V16C26 9 29 4 36 0c4 7 4 12 4 20v19z" />
+          <rect x="20" y="40" width="26" height="6" rx="2" />
+          <rect x="27" y="47" width="11" height="17" rx="4" />
+        </g>
+      </symbol>
+      <symbol id="pack" viewBox="0 0 64 64">
+        <path d="M12 22h40v30H12z" />
+        <path d="M24 22v-8h16v8h-5v-3h-6v3z" />
+        <path d="M29 29h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#222" />
+      </symbol>
+      <symbol id="case" viewBox="0 0 64 64">
+        <rect x="8" y="20" width="48" height="34" rx="4" />
+        <path d="M24 20v-8h16v8h-4v-4h-8v4z" />
+      </symbol>
+      <symbol id="caret" viewBox="0 0 64 64"><path d="M16 24h32L32 44z" /></symbol>
+      <symbol id="dice" viewBox="0 0 64 64">
+        <path
+          d="M32 6l24 13v26L32 58 8 45V19z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="4"
+        />
+        <circle cx="32" cy="22" r="4" />
+        <circle cx="22" cy="36" r="4" />
+        <circle cx="42" cy="36" r="4" />
+        <circle cx="32" cy="46" r="4" />
+      </symbol>
+      <symbol id="glass" viewBox="0 0 64 64">
+        <path
+          d="M18 8h28v4c0 10-8 14-10 20 2 6 10 10 10 20v4H18v-4c0-10 8-14 10-20-2-6-10-10-10-20z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="4"
+        />
+        <path d="M24 50c2-6 6-8 8-10 2 2 6 4 8 10z" />
+      </symbol>
+      <symbol id="speed" viewBox="0 0 64 64">
+        <path d="M8 44a24 24 0 0 1 48 0" fill="none" stroke="currentColor" stroke-width="5" />
+        <path d="M32 44l14-16 3 3-14 16z" />
+      </symbol>
+      <symbol id="hood" viewBox="0 0 100 120">
+        <path
+          d="M50 4C22 4 8 30 8 62v54h84V62C92 30 78 4 50 4zm0 28c16 0 26 14 26 30S66 96 50 96 24 78 24 62s10-30 26-30z"
+        />
+        <path d="M34 62c6-4 12-4 14 0-4 4-10 4-14 0zm18 0c2-4 8-4 14 0-4 4-10 4-14 0z" />
+      </symbol>
+    </svg>
+
+    <section class="band">
+      <h1>La barre tient en petits boutons, mais pas tout entière : au-delà, un bouton +N</h1>
+      <p>
+        Maquettes de l'issue #26, aux proportions d'Argon (un petit bouton fait 105 × 100 px avant
+        l'échelle, un bouton plein 175 × 200). Choisissez un écran : la barre se range selon la
+        place <b>mesurée dans Foundry</b> avec les personnages réalistes, jusqu'à la saisie de
+        conversation (barre latérale repliée) ou la barre latérale (dépliée).
+      </p>
+      <div class="ctl" id="ctl">
+        <fieldset>
+          <legend>Écran</legend>
+          <label><input type="radio" name="scr" value="1366" checked />1366 × 768</label
+          ><label><input type="radio" name="scr" value="1920" />1920 × 1080</label
+          ><label><input type="radio" name="scr" value="2560" />2560 × 1440</label>
+        </fieldset>
+        <fieldset>
+          <legend>Échelle</legend>
+          <label><input type="radio" name="sc" value="auto" checked />auto</label
+          ><label><input type="radio" name="sc" value="0.5" />0,5</label
+          ><label><input type="radio" name="sc" value="0.75" />0,75</label>
+        </fieldset>
+        <fieldset>
+          <legend>Barre latérale</legend>
+          <label><input type="radio" name="sb" value="0" checked />repliée</label
+          ><label><input type="radio" name="sb" value="1" />dépliée</label>
+        </fieldset>
+        <fieldset>
+          <legend>Personnage</legend>
+          <label><input type="radio" name="ch" value="radiant" checked />Radieux</label
+          ><label><input type="radio" name="ch" value="hero" />Guerrier complet</label
+          ><label><input type="radio" name="ch" value="adv" />Adversaire</label>
+        </fieldset>
+        <fieldset>
+          <legend>Impair</legend>
+          <label><input type="radio" name="odd" value="last" checked />grand en dernier</label
+          ><label><input type="radio" name="odd" value="first" />en premier</label>
+        </fieldset>
+        <fieldset>
+          <legend>Tour</legend>
+          <label><input type="radio" name="turn" value="small" checked />une colonne</label
+          ><label><input type="radio" name="turn" value="full" />deux boutons pleins</label>
+        </fieldset>
+        <fieldset>
+          <legend>Affichage</legend>
+          <label><input type="radio" name="zoom" value="fit" checked />ajusté</label
+          ><label><input type="radio" name="zoom" value="real" />taille réelle</label>
+        </fieldset>
+      </div>
+      <div class="facts" id="facts"></div>
+      <div class="stage" id="stage"><div class="screen" id="screen"></div></div>
+      <p class="mute" id="legend">
+        Trait rouge : la limite (saisie de conversation ou barre latérale). Cadre pointillé : la
+        colonne où surgissent les nouveaux messages, passagers. Nombres d'actions : ceux des acteurs
+        du monde réaliste ; libellés et images génériques.
+      </p>
+    </section>
+
+    <section class="band" style="padding-top: 0">
+      <h2>Règle proposée : boutons directs d'abord, tiroir seulement au-delà</h2>
+      <ol class="q">
+        <li>
+          <b>Toujours en boutons directs</b> : le tour (en début de barre), les frappes, et chaque
+          panneau de coût, au moins une colonne. Les actions à 1 et 2 actions, la réaction, l'action
+          libre et l'action spéciale sont de petits boutons, deux par colonne ; un nombre impair
+          donne une colonne d'un seul grand bouton. Les actions à 3 actions restent en boutons
+          pleins (une ou deux par personnage).
+        </li>
+        <li>
+          <b>Le HUD mesure la place au rendu</b> : du début de la barre au premier obstacle fixe
+          (saisie de conversation, barre latérale), divisée par l'échelle d'Argon. Il ne tient pas
+          compte des messages passagers.
+        </li>
+        <li>
+          <b
+            >Les colonnes vont d'abord aux actions à 1 action, puis à 2, puis réaction, libre,
+            spéciale, 3 actions.</b
+          >
+          Un panneau qui n'a pas toute sa place montre ce qui tient et finit par un bouton
+          <b>+N</b>, qui ouvre la liste du reste (le tiroir d'Argon). Rien ne passe sous la saisie.
+        </li>
+        <li>
+          <b>Tiroirs gardés</b> : les macros (un seul bouton, comme aujourd'hui) et les compétences
+          (tiroir du portrait). Le pack d'actions devient un très petit bouton à côté de la valise.
+        </li>
+      </ol>
+    </section>
+
+    <section class="band" style="padding-top: 0">
+      <h2>Colonne de gauche : actions restantes en haut, grille sur le bleu du portrait</h2>
+      <p>
+        Glyphes du système (1, 2, 3 flèches) : une flèche par action du tour, la part consommée
+        grisée ; la réaction à droite. Chiffres en gras : parcouru, ouvert, potentiel. Planches
+        agrandies (taille d'un écran de 1440 px de haut, × 1,4).
+      </p>
+      <div class="plates" id="plates"></div>
+    </section>
+
+    <section class="band" style="padding-top: 0">
+      <h2>Mesures dans Foundry</h2>
+      <p>
+        Banc <code>tests/e2e/realistic/layout.spec.ts</code> : Radieux (deux modes de déplacement)
+        et guerrier complet du monde réaliste. Petit bouton : largeur affichée d'une colonne de
+        deux. Colonnes : petits boutons, deux par colonne, dans la place restante après le panneau
+        de tour <b>actuel</b> (deux boutons pleins), les macros et les frappes de l'acteur telles
+        qu'aujourd'hui (le Radieux en a 2, le guerrier 5). Le tour en une colonne rend 2 colonnes de
+        plus ; la maquette ci-dessus en tient compte.
+      </p>
+      <div class="scroll"><table id="tab"></table></div>
+      <p class="mute">
+        Barre latérale dépliée : la limite recule de 16 px seulement (la saisie passe dans la barre
+        latérale, au même bord). Échelle 0,75 sur 1366 × 768 : rien ne tient, réglage à déconseiller
+        sur un petit écran.
+      </p>
+    </section>
+
+    <script>
+      {
+        const $ = (s) => document.querySelector(s);
+        const ic = (k, c = '') => `<svg class="${c}"><use href="#${k}"/></svg>`;
+        // Acteurs mesurés : nombres d'actions par coût, frappes, modes de déplacement.
+        const CH = {
+          radiant: {
+            name: 'Radieux',
+            strikes: 2,
+            modes: ['Marche', 'Vol'],
+            counts: { act1: 15, act2: 5, free: 3, reaction: 4, special: 4 },
+          },
+          hero: {
+            name: 'Guerrier',
+            strikes: 5,
+            modes: ['Marche'],
+            counts: { act1: 18, act2: 7, free: 3, reaction: 7, special: 4 },
+          },
+          adv: {
+            name: 'Adversaire',
+            strikes: 1,
+            modes: ['Marche'],
+            counts: { act1: 2, act2: 1, reaction: 1 },
+          },
+        };
+        const ORDER = ['act1', 'act2', 'act3', 'free', 'reaction', 'special'],
+          PRIO = ['act1', 'act2', 'reaction', 'free', 'special', 'act3'];
+        const TINT = { free: 'free', reaction: 'rea' };
+        // Mesures (px affichés) : [écran][échelle][barre latérale] -> place pour le Radieux ; obstacles relatifs au bord droit.
+        const SCR = { 1366: [1366, 768], 1920: [1920, 1080], 2560: [2560, 1440] };
+        const val = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+
+        function cost(c, i, cls = '') {
+          return `<div class="btn ${cls} ${TINT[c] || ''}">${ic(c)}<em>action ${i}</em></div>`;
+        }
+        function panel(c, n, cols, odd) {
+          const full = c === 'act3',
+            need = full ? n : Math.ceil(n / 2),
+            shown = cols < need;
+          let cells = [];
+          if (full) {
+            for (let i = 1; i <= cols; i++)
+              cells.push(
+                shown && i === cols
+                  ? `<div class="btn full more">+${n - cols + 1}<small>de plus</small></div>`
+                  : cost(c, i, 'full'),
+              );
+            return wrap(c, cells.join(''));
+          }
+          const slots = cols * 2,
+            vis = shown ? slots - 1 : n,
+            items = [];
+          for (let i = 1; i <= vis; i++) items.push(cost(c, i, 's'));
+          if (shown) items.push(`<div class="btn s more">+${n - vis}<small>de plus</small></div>`);
+          const colsHtml = [];
+          let k = 0;
+          const single = !shown && n % 2 === 1;
+          for (let j = 0; j < cols; j++) {
+            const isTall =
+              single && ((odd === 'first' && j === 0) || (odd === 'last' && j === cols - 1));
+            if (isTall) {
+              colsHtml.push(`<div class="col">${items[k++].replace('btn s', 'btn tall')}</div>`);
+            } else colsHtml.push(`<div class="col">${items[k++] || ''}${items[k++] || ''}</div>`);
+          }
+          return wrap(c, colsHtml.join(''));
+        }
+        const wrap = (c, inner, label) =>
+          `<div class="panel">${inner}<div class="t">${label || ic(c)}</div></div>`;
+
+        function layout(ch, avail, turnW) {
+          const strikesW = ch.strikes * 175 + 16,
+            macroW = 121;
+          let rest = avail - turnW - strikesW - macroW;
+          const ps = ORDER.filter((c) => ch.counts[c]).map((c) => {
+            const full = c === 'act3';
+            return {
+              c,
+              n: ch.counts[c],
+              unit: full ? 175 : 105,
+              need: full ? ch.counts[c] : Math.ceil(ch.counts[c] / 2),
+              cols: 1,
+            };
+          });
+          ps.forEach((p) => (rest -= 16 + p.unit));
+          for (const c of PRIO) {
+            const p = ps.find((x) => x.c === c);
+            if (!p) continue;
+            while (p.cols < p.need && rest >= p.unit) {
+              p.cols++;
+              rest -= p.unit;
+            }
+          }
+          return { ps, rest };
+        }
+
+        function leftCol(modes, o = {}) {
+          const a = o.actions ?? [0, 0],
+            rate = o.rate ?? [5, 8],
+            w = modes.length * 111 + 16;
+          const arrows = a.map((u) => ic('act1', u ? 'used' : '')).join('');
+          const bonus = (o.groups || [])
+            .map(
+              (g) =>
+                `<div class="acts bonus"><span class="grp">${g.name}</span>${g.used.map((u) => ic('act1', u ? 'used' : '')).join('')}</div>`,
+            )
+            .join('');
+          const P = o.pal || PAL.A;
+          const mode = (m, i) => {
+            const cells = rate[i] || 5,
+              cols = a.filter((u) => !u).length || 1,
+              trav = i === 0 ? (o.trav ?? 2) : 0,
+              open = i === 0 ? (o.open ?? 3) : 0;
+            let gc = '';
+            for (let c = 0; c < cols; c++) {
+              let cs = '';
+              for (let r = 0; r < cells; r++) {
+                const idx = c * cells + r;
+                const k = idx < trav ? 't' : idx < trav + open ? 'o' : 'p';
+                cs += `<div class="cell" style="${k === 't' ? `background:${P.t}` : k === 'o' ? `background:${P.o}` : `border:3px solid ${P.p}`}"></div>`;
+              }
+              gc += `<div class="gc">${cs}</div>`;
+            }
+            return `<div class="mode ${i && !o.allActive ? 'off' : ''}"><div class="lab">${m}</div><div class="cnt"><span style="color:${P.t}">${trav * 5}</span><span style="color:${P.o}">${open * 5}</span><span style="color:${P.p}">${cols * cells * 5}</span></div><div class="grid">${gc}</div></div>`;
+          };
+          return `<div class="mcol${modes.length < 2 ? ' narrow' : ''}" style="width:${w}px"><div class="acts">${arrows}${ic('reaction', 're' + (o.reaction === false ? ' used' : ''))}</div>${bonus}<div class="modes">${modes.map(mode).join('')}</div></div>`;
+        }
+        const PAL = {
+          A: { t: '#f2f2f2', o: '#9fdcff', p: '#4aa8ec' },
+          B: { t: '#f2f2f2', o: '#5abef5', p: '#2f6fd0' },
+          C: { t: '#aeb7c0', o: '#9fdcff', p: '#4aa8ec' },
+        };
+
+        function hud(ch, { turn, odd, avail, hlPack = true }) {
+          const turnW = turn === 'small' ? 121 : 382,
+            { ps, rest } = layout(ch, avail, turnW);
+          const turnHtml =
+            turn === 'small'
+              ? wrap(
+                  '',
+                  `<div class="col"><div class="btn s">${ic('speed')}<em>vitesse</em></div><div class="btn s end">${ic('glass')}<em>commencer</em></div></div>`,
+                  'tour',
+                )
+              : wrap(
+                  '',
+                  `<div class="btn full">${ic('speed')}<em>tour lent</em></div><div class="btn full end">${ic('glass')}<em>commencer</em></div>`,
+                  'tour',
+                );
+          const strikes = wrap(
+            '',
+            Array.from(
+              { length: ch.strikes },
+              (_, i) => `<div class="btn full wpn">${ic('knife')}<em>arme ${i + 1}</em></div>`,
+            ).join(''),
+            'frappes',
+          );
+          const macro = wrap(
+            '',
+            `<div class="col"><div class="btn tall">${ic('dice')}<em>macros</em></div></div>`,
+            'macros',
+          );
+          const left = `<div class="left"><div class="wsets"><i></i><i></i><i></i></div><div class="pbtn"><div class="b">${ic('case')}</div><div class="b tiny${hlPack ? '' : ''}">${ic('pack')}</div><div class="b">${ic('caret')}</div></div>
+  <div class="portrait"><svg><use href="#hood"/></svg><div class="pname">Personnage</div><div class="pstat" style="top:62px"><span>Santé</span><span>38 / 38</span></div><div class="pstat" style="top:100px"><span>Focalisation</span><span>5 / 5</span></div></div>${leftCol(ch.modes, { actions: [1, 0, 0], allActive: false })}</div>`;
+          return {
+            html: `${left}<div class="bar">${turnHtml}${strikes}${ps.map((p) => panel(p.c, p.n, p.cols, odd)).join('')}${macro}</div>`,
+            rest,
+            ps,
+          };
+        }
+
+        function render() {
+          const [W, H] = SCR[val('scr')],
+            sc = val('sc'),
+            s = sc === 'auto' ? Math.min(1, H / 2000) : +sc,
+            side = val('sb') === '1',
+            ch = CH[val('ch')];
+          const movW = ch.modes.length * 111 + 16 + 2,
+            start = 15 + (375 + movW) * s;
+          // Limites mesurées : saisie à W−364 (repliée), barre latérale à W−348 (dépliée).
+          const limit = side ? W - 348 : W - 364,
+            avail = (limit - start) / s;
+          const h = hud(ch, { turn: val('turn'), odd: val('odd'), avail });
+          const scr = $('#screen');
+          scr.style.width = W + 'px';
+          scr.style.height = H + 'px';
+          const obs = side
+            ? `<div class="ob side" style="left:${W - 300}px;top:0;width:300px;height:${H}px">barre latérale<br>(conversation)</div><div class="ob tabs" style="left:${W - 348}px;top:0;width:48px;height:${H}px">${'<i></i>'.repeat(12)}</div><div class="ob chat" style="left:${W - 292}px;top:${H - 76}px;width:284px;height:60px">Saisir un message</div><div class="ob note" style="left:${W - 664}px;top:16px;width:300px;height:${H - 32}px">messages passagers<br>(onglet autre que la conversation)</div>`
+            : `<div class="ob tabs" style="left:${W - 48}px;top:0;width:48px;height:${H}px">${'<i></i>'.repeat(12)}</div><div class="ob chat" style="left:${W - 364}px;top:${H - 76}px;width:300px;height:60px">Saisir un message</div><div class="ob note" style="left:${W - 364}px;top:16px;width:300px;height:${H - 100}px">messages passagers</div>`;
+          scr.innerHTML = `<div class="ob ctrls" style="left:16px;top:16px;width:72px">${'<i></i>'.repeat(8)}</div>${obs}<div class="limit" style="left:${limit}px"><span>limite ${limit} px</span></div><div class="hud" style="transform:scale(${s})">${h.html}</div>`;
+          const stage = $('#stage'),
+            real = val('zoom') === 'real';
+          stage.classList.toggle('real', real);
+          const k = real ? 1 : Math.min(1, stage.clientWidth / W);
+          scr.style.transform = `scale(${k})`;
+          stage.style.height = H * k + (real ? 16 : 0) + 'px';
+          const over = h.rest < 0,
+            cut = h.ps.filter((p) => p.cols < p.need).length;
+          $('#facts').innerHTML =
+            `<span><b>${Math.round(105 * s)} px</b>petit bouton affiché</span><span><b>${Math.round(limit - start)} px</b>place pour la barre</span><span><b>${h.ps.reduce((a, p) => a + p.cols, 0)} colonnes</b>d'actions directes</span><span><b>${over ? 'déborde' : cut ? cut + ' panneau' + (cut > 1 ? 'x' : '') + ' avec +N' : 'tout tient'}</b>${over ? 'même au minimum' : 'au-delà de la place'}</span>`;
+        }
+
+        function plates() {
+          const S = 0.72 * 1.4,
+            mk = (title, body, html, w, hgt, s = S) =>
+              `<div class="plate"><h3>${title}</h3><p class="mute">${body}</p><div class="art" style="height:${hgt * s + 20}px"><div style="transform:scale(${s})">${html}</div></div></div>`;
+          const L = (o, m = ['Marche', 'Vol']) =>
+            `<div style="display:flex">${leftCol(m, o)}</div>`;
+          $('#plates').innerHTML = [
+            mk(
+              'Tour rapide, 1 action faite',
+              'Deux flèches, la première grisée ; réaction disponible. Une colonne de grille par action restante.',
+              L({ actions: [1, 0] }),
+              250,
+              375,
+            ),
+            mk(
+              'Tour lent, réaction prise',
+              'Trois flèches, deux faites ; la réaction grisée. Il reste une colonne de grille.',
+              L({ actions: [1, 1, 0], reaction: false, trav: 0, open: 0 }),
+              250,
+              375,
+            ),
+            mk(
+              'Groupe supplémentaire (Advanced Encounters)',
+              "Chaque groupe d'actions en plus (flag actionsAvailableGroups) a sa ligne, nommée, teinte « action bonus » d'Argon. Exemple : un groupe d'une action.",
+              L({ actions: [0, 0], groups: [{ name: 'Bonus', used: [0] }] }),
+              250,
+              375,
+            ),
+            mk(
+              'Boss',
+              'Deux tours par round : la ligne suit le tour en cours (rapide : 2 flèches, lent : 3), la réaction est commune aux deux.',
+              L({ actions: [0, 0, 0], trav: 0, open: 5 }, ['Marche']),
+              140,
+              375,
+            ),
+            mk(
+              'Couleurs A (proposée)',
+              '<span class="swatch" style="background:#f2f2f2"></span>parcouru plein blanc · <span class="swatch" style="background:#9fdcff"></span>ouvert plein bleu clair · <span class="swatch" style="border:3px solid #4aa8ec"></span>potentiel contour bleu.',
+              L({ actions: [0, 0], pal: PAL.A, allActive: true }),
+              250,
+              375,
+            ),
+            mk(
+              'Couleurs B',
+              "Ouvert au bleu d'Argon (plus saturé), potentiel en bleu plus foncé : plus de contraste entre ouvert et potentiel, moins avec le fond.",
+              L({ actions: [0, 0], pal: PAL.B, allActive: true }),
+              250,
+              375,
+            ),
+            mk(
+              'Couleurs C',
+              "Parcouru gris clair plutôt que blanc : ce qui est fait s'efface, l'ouvert ressort.",
+              L({ actions: [0, 0], pal: PAL.C, allActive: true }),
+              250,
+              375,
+            ),
+            mk(
+              'Nombre impair : le grand en dernier, ou en premier',
+              "5 actions : deux colonnes de deux, puis une colonne d'un seul grand bouton (ou l'inverse, réglage « Impair » plus haut).",
+              `<div class="bar">${panel('act1', 5, 3, 'last')}${panel('act1', 5, 3, 'first')}</div>`,
+              700,
+              260,
+              0.38,
+            ),
+            mk(
+              "Pack d'actions à côté de la valise",
+              'Très petit bouton (cadre jaune) entre la valise et la flèche de réduction, au-dessus du portrait. Le panneau « pack » disparaît de la barre.',
+              `<div style="position:relative;top:110px;width:600px;height:160px"><div class="wsets"><i></i><i></i><i></i></div><div class="pbtn"><div class="b">${ic('case')}</div><div class="b tiny">${ic('pack')}</div><div class="b">${ic('caret')}</div></div></div>`,
+              600,
+              170,
+              0.5,
+            ),
+          ].join('');
+        }
+
+        // Tableau : mesures du banc (Radieux | guerrier), barre latérale repliée.
+        const M = [
+          ['1366 × 768', 'auto', 40, 755, 18, 9, 11, 17, 799, 19, 5, 13, 21],
+          ['1366 × 768', '0,5', 53, 686, 12, 3, 11, 17, 742, 13, 0, 13, 21],
+          ['1366 × 768', '0,75', 79, 535, 6, 0, 11, 17, 620, 7, 0, 13, 21],
+          ['1920 × 1080', 'auto', 57, 1215, 21, 11, 11, 17, 1276, 22, 7, 13, 21],
+          ['1920 × 1080', '0,5', 53, 1240, 23, 13, 11, 17, 1296, 24, 10, 13, 21],
+          ['1920 × 1080', '0,75', 79, 1089, 13, 4, 11, 17, 1174, 14, 0, 13, 21],
+          ['2560 × 1440', 'auto', 76, 1747, 22, 13, 11, 17, 1828, 24, 9, 13, 21],
+          ['2560 × 1440', '0,5', 53, 1880, 35, 26, 11, 17, 1936, 36, 22, 13, 21],
+          ['2560 × 1440', '0,75', 79, 1729, 21, 12, 11, 17, 1814, 22, 8, 13, 21],
+        ];
+        $('#tab').innerHTML =
+          '<tr><th>Écran</th><th>Échelle</th><th>Petit bouton</th><th>Place (Radieux)</th><th>Colonnes à vide</th><th>Après tour, frappes, macros</th><th>Voulu 1-2 / tout</th><th>Place (guerrier)</th><th>Colonnes à vide</th><th>Après tour, 5 frappes, macros</th><th>Voulu 1-2 / tout</th></tr>' +
+          M.map(
+            (r) =>
+              `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]} px</td><td>${r[3]} px</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]} / ${r[7]}</td><td>${r[8]} px</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[11]} / ${r[12]}</td></tr>`,
+          ).join('');
+
+        $('#ctl').addEventListener('change', render);
+        const ro = new ResizeObserver(render);
+        ro.observe($('#stage'));
+        plates();
+        render();
+      }
+    </script>
+  </body>
+</html>

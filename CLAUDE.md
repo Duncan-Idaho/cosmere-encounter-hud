@@ -128,6 +128,9 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
   démo » propriétaire des deux personnages. Les objets des personnages viennent du Handbook ; la vitesse de vol est fixée
   par le script.
 - `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, puis arrêt.
+- Étude de mise en page (#26) : `realistic/layout.spec.ts` mesure, par écran, échelle et barre latérale, la place de la
+  barre avant la saisie de conversation ou la barre latérale, et ce qui y tient en petits boutons (calculs dans
+  `tests/e2e/layout/capacity.ts`). Rapport chiffré `test-results/…/mesures.md` ; maquettes dans `docs/maquettes.html`.
 - `npm run demo` : crée l'instance `hud-demo` (`E2E_INSTANCE` pour un autre nom), vérifie le monde et la **laisse en
   marche** ; l'adresse est affichée, utilisateurs `Gamemaster` et `Joueur démo` sans mot de passe (navigateur de ce
   poste ; `Espace` lève la pause). La relancer l'efface et la recrée. Le module lié est le `dist/` du dossier d'où la
