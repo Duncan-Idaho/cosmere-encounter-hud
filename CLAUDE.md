@@ -31,6 +31,7 @@ npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
 npm run test:e2e   # dans Foundry, voir plus bas
+npm run demo       # monde réaliste laissé en marche, voir plus bas
 npm run test:release   # installe une release publiée (MANIFEST_URL) ; procédure dans le README
 ```
 
@@ -95,6 +96,31 @@ Dans `tests/e2e/` :
 - Le monde de démonstration donne au rôle joueur le droit de parcourir les fichiers : Quench l'exige.
 - Sans canvas par défaut : `ui.ARGON.bind(acteur)` ouvre le HUD, sans zone de déplacement (Argon ne la crée qu'avec un
   jeton). `join(…, { canvas: true })` charge la scène (`movement.spec.ts`) ; le ciblage n'est pas couvert.
+
+### Monde réaliste (`npm run demo`, `npm run test:e2e:stormlight`)
+
+Demande les modules de règles du poste, sous licence : `C:\Users\edoua\gw\cache\cosmere-modules\`, un dossier par module
+(`COSMERE_MODULES` pour un autre chemin). Ce dépôt est public : rien d'eux n'y entre, ni fichier, ni texte, ni image, ni
+capture (celles des essais vont dans `test-results/`, ignoré). Sans eux, ces deux commandes échouent en disant ce qui
+manque ; `npm run test:e2e` n'en dépend pas.
+
+- Les modules sont recopiés à chaque lancement dans `%LOCALAPPDATA%\foundry-atelier\hud\modules\<instance>` (Foundry
+  écrit dans les compendiums), puis liés. Une copie que Foundry ne chargerait pas (sans `module.json`, script ou
+  compendium manquant) est écartée avec un avertissement. Copier un module Foundry **arrêté**.
+- Stormlight exige le World Guide ; le Handbook est lié s'il est complet.
+- Le monde : « Héros démo » (ascendance, culture, voie du guerrier et ses talents, armes, packs d'actions), « Radieux
+  démo » (Gravitation, marche et vol), un chanteur en forme de guerre, un en forme agile et un boss importés tels quels
+  du bestiaire, combat Advanced Encounters démarré, « Joueur démo » propriétaire des deux personnages. Voies et talents
+  viennent des compendiums du système ; le pouvoir de surge du Radieux est créé par le script (sans voie radieuse).
+- `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, puis arrêt.
+- `npm run demo` : crée l'instance `hud-demo` (`E2E_INSTANCE` pour un autre nom), vérifie le monde et la **laisse en
+  marche** ; l'adresse est affichée, utilisateurs `Gamemaster` et `Joueur démo` sans mot de passe (navigateur de ce
+  poste ; `Espace` lève la pause). La relancer l'efface et la recrée. Le module lié est le `dist/` du dossier d'où la
+  commande part : le garder. `hud-recette` est refusée.
+- Arrêter `hud-demo` : extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
+  `instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
+- Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` lie les modules dont le dossier contient `mistborn` (Handbook exigé) et
+  crée le monde de base ; son peuplement reste à écrire (`realistic/global-setup.ts`), les essais sont ignorés.
 
 ### Essai à la main dans Foundry
 
