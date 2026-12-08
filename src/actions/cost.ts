@@ -37,7 +37,8 @@ export function actionCost(action: CosmereAction): ActionCost | null {
 /**
  * Les actions de l'acteur à montrer, par panneau puis par nom : sans les frappes des armes ni
  * l'attaque à mains nues (panneau de frappe), ni, comme la fiche, les actions d'un objet à équiper
- * qui ne l'est pas.
+ * qui ne l'est pas (elles ne sont pas utilisables : l'équiper les fait paraître). `actor.actions`
+ * suffit : seuls des actions se rangent dans un objet, et rien ne se range dans une action.
  */
 export function groupActionsByCost(
   actions: Iterable<CosmereAction>,

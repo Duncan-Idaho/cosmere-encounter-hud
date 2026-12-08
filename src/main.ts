@@ -1,3 +1,4 @@
+import { registerTokenPackHook } from './actions/token-pack';
 import { watchDrawer } from './argon/drawer';
 import { replaceModuleCheck } from './argon/module-check';
 import { registerRefreshHooks } from './argon/refresh';
@@ -11,6 +12,8 @@ Hooks.once('init', () => {
   replaceModuleCheck(CONFIG.ARGON?.CORE.CoreHud);
   registerSettings();
   registerRefreshHooks();
+  // Sans attendre Argon : un pack peut être ajouté avant que le HUD soit prêt.
+  if (game.system!.id === SYSTEM_ID) registerTokenPackHook();
 });
 
 // Émis par Argon à `ready`.

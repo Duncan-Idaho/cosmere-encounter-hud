@@ -19,6 +19,12 @@ click uses the action through the system, so Advanced Encounters counts it. Argo
 "Action pack" button adds the system's Basic or Common Actions Pack to the displayed actor, or to all selected tokens:
 always for the GM, and for players on their own actors unless the world setting forbids it.
 
+On the actor of an unlinked token (the default for imported adversaries), the Cosmere system (3.1.2) leaves an action
+pack closed. While this module is active it completes it, whether the pack was dropped on the sheet or added with the
+button: the actions are granted and the pack removed. A pack already stuck there stays: delete it and add it again.
+
+Actions of an item that must be equipped and is not are hidden, as on the sheet.
+
 The strikes panel shows the weapons equipped on the sheet, plus the unarmed attack: a click uses the weapon's strike
 (action cost, test, damage, ammunition). Argon's three weapon sets are shortcuts: choosing one changes the equipment on
 the sheet and puts away the weapons it does not contain. A set the hands cannot hold is refused with a message, and
