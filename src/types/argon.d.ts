@@ -61,6 +61,7 @@ export declare class ArgonItemButton extends ArgonActionButton {
   constructor(options: { item: CosmereAction });
   get item(): CosmereAction;
   get quantity(): number | null;
+  _onMouseLeave(event?: MouseEvent): Promise<void>;
 }
 
 export declare class ArgonButtonPanelButton extends ArgonComponent {

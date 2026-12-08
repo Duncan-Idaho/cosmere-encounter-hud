@@ -17,8 +17,8 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
   const { ActionPanel, BUTTONS, BUTTON_PANELS } = MAIN;
 
   class CosmereActionButton extends BUTTONS.ItemButton {
-    /** Compte les clics : une infobulle préparée avant un clic ne s'affiche plus. */
-    _clicks = 0;
+    /** Change au clic et au départ de la souris : une infobulle préparée avant ne s'affiche plus. */
+    _dismissals = 0;
 
     get hasTooltip() {
       return true;
@@ -41,11 +41,12 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
       });
     }
 
-    // Celle d'Argon afficherait l'infobulle même après un clic survenu pendant sa préparation.
+    // Celle d'Argon afficherait l'infobulle même après un clic ou un départ survenu pendant sa
+    // préparation, et rien ne la retirerait plus.
     async _onTooltipMouseEnter() {
-      const clicks = this._clicks;
+      const seen = this._dismissals;
       const data = await this.getTooltipData();
-      if (!data || clicks !== this._clicks) return;
+      if (!data || seen !== this._dismissals) return;
       const tooltip: ArgonTooltip = new this.tooltipCls(
         data,
         this.element,
@@ -53,7 +54,12 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
       );
       this._tooltip = tooltip;
       await tooltip.render();
-      if (clicks !== this._clicks) this._dismissTooltip();
+      if (seen !== this._dismissals) this._dismissTooltip();
+    }
+
+    async _onMouseLeave(event?: MouseEvent) {
+      this._dismissals += 1;
+      await super._onMouseLeave(event);
     }
 
     _dismissTooltip() {
@@ -64,7 +70,7 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
     }
 
     async _onLeftClick() {
-      this._clicks += 1;
+      this._dismissals += 1;
       this._dismissTooltip();
       // `null` en retour n'est pas une erreur : action sans jet, abandonnée ou bloquée par Advanced
       // Encounters, qui avertit lui-même.

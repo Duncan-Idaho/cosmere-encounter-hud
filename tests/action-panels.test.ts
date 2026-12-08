@@ -12,6 +12,7 @@ interface Component {
   _getButtons(): Promise<Component[]>;
   _getPanel(): Promise<{ options: { id: string; buttons: Component[] } }>;
   _onLeftClick(): Promise<void>;
+  _onMouseLeave(): Promise<void>;
   _onTooltipMouseEnter(): Promise<void>;
   getTooltipData(): Promise<unknown>;
 }
@@ -104,6 +105,27 @@ describe('panneaux d’actions', () => {
 
     const hover = button._onTooltipMouseEnter();
     await button._onLeftClick();
+    prepared({ title: 'x' });
+    await hover;
+
+    expect(rendered).not.toHaveBeenCalled();
+  });
+
+  it('n’affiche pas une infobulle encore en préparation quand la souris est partie', async () => {
+    stubFoundry();
+    const { button } = await actionButton();
+    const rendered = vi.fn();
+    let prepared!: (data: object) => void;
+    button.getTooltipData = () => new Promise((resolve) => (prepared = resolve));
+    Object.defineProperty(button, 'tooltipCls', {
+      value: class {
+        render = rendered;
+        _destroy() {}
+      },
+    });
+
+    const hover = button._onTooltipMouseEnter();
+    await button._onMouseLeave();
     prepared({ title: 'x' });
     await hover;
 

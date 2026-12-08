@@ -11,6 +11,7 @@ export function fakeCoreHud() {
   class ActionPanel {}
   class ActionButton {}
   class ItemButton {
+    async _onMouseLeave() {}
     item: unknown;
     element = {};
     constructor({ item }: { item?: unknown } = {}) {
