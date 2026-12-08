@@ -1,0 +1,96 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineMovementPanel, movementView } from '../src/argon/movement-hud';
+import { asCoreHud, fakeCoreHud } from './fake-argon';
+import { combat, combatant } from './fake-combat';
+
+const AE = {
+  actionsAvailableGroups: [{ max: 3, remaining: 2, name: 'base' }],
+  remainingMovementFromLastAction: { walk: 10, swim: 0, fly: 0, blink: 0 },
+};
+
+const actor = {
+  id: 'a',
+  system: {
+    movement: {
+      walk: { rate: { value: 25 } },
+      swim: { rate: { value: 0 } },
+      fly: { rate: { value: 40 } },
+    },
+  },
+};
+const token = { id: 't', document: { movementAction: 'fly', parent: { grid: { distance: 5 } } } };
+
+const game: { combat: ReturnType<typeof combat> | null } = { combat: null };
+
+beforeEach(() => {
+  vi.stubGlobal('game', {
+    get combat() {
+      return game.combat;
+    },
+    i18n: { localize: (key: string) => `[${key}]` },
+  });
+  vi.stubGlobal('CONFIG', {
+    COSMERE: { movement: { types: { walk: { label: 'Walk' }, fly: { label: 'Fly' } } } },
+    Token: { movement: { actions: { blink: { label: 'Blink' } } } },
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** Un composant posé sur l'acteur « a » (Argon donne `actor` et `token`). */
+function panel() {
+  const Panel = defineMovementPanel(asCoreHud(fakeCoreHud()));
+  const component = new Panel();
+  Object.defineProperties(component, { actor: { value: actor }, token: { value: token } });
+  return component;
+}
+
+describe('zone de déplacement', () => {
+  it('n’est visible que dans un combat démarré où l’acteur est', () => {
+    game.combat = null;
+    expect(panel().visible).toBe(false);
+    game.combat = combat([combatant({ actorId: 'a' })], { started: false });
+    expect(panel().visible).toBe(false);
+    game.combat = combat([combatant({ actorId: 'b' })]);
+    expect(panel().visible).toBe(false);
+    game.combat = combat([combatant({ actorId: 'a' })]);
+    expect(panel().visible).toBe(true);
+  });
+
+  it('rassemble vitesses, budget, parcours et actions, le mode du jeton mis en avant', () => {
+    const me = combatant({ actorId: 'a', flags: AE });
+    const getFlag = me.getFlag;
+    me.getFlag = (scope: string, key: string) =>
+      scope === 'cosmere-encounter-hud' && key === 'travel'
+        ? [{ id: 'm', mode: 'walk', distance: 15 }]
+        : getFlag(scope, key);
+    game.combat = combat([me]);
+
+    const view = movementView(panel())!;
+
+    expect(
+      view.map(({ mode, label, active, grid }) => ({
+        mode,
+        label,
+        active,
+        cells: [grid.traveled, grid.open, grid.potential],
+      })),
+    ).toEqual([
+      { mode: 'walk', label: '[Walk]', active: false, cells: [3, 2, 10] },
+      { mode: 'fly', label: '[Fly]', active: true, cells: [0, 0, 16] },
+    ]);
+  });
+
+  it('nomme par Foundry un mode que le système ignore', () => {
+    game.combat = combat([
+      combatant({
+        actorId: 'a',
+        flags: { remainingMovementFromLastAction: { blink: 10 } },
+      }),
+    ]);
+
+    const blink = movementView(panel())!.find(({ mode }) => mode === 'blink')!;
+
+    expect(blink.label).toBe('[Blink]');
+    expect(blink.grid.open).toBe(2);
+  });
+});

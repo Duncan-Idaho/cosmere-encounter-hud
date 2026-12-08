@@ -50,6 +50,7 @@ describe('module construit', () => {
       coreHud.defineWeaponSets.mock.calls[0]?.[0],
       ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]),
       coreHud.defineButtonHud.mock.calls[0]?.[0],
+      coreHud.defineMovementHud.mock.calls[0]?.[0],
     ] as { name: string }[];
     expect(classes.map(({ name }) => name)).toEqual([
       'CosmerePortraitPanel',
@@ -58,6 +59,7 @@ describe('module construit', () => {
       'CosmereActionPanel',
       'CosmereTurnPanel',
       'CosmereRestHud',
+      'CosmereMovementHud',
     ]);
   }, 60_000);
 });

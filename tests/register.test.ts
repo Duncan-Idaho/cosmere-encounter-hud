@@ -46,6 +46,7 @@ describe('registerArgon', () => {
       [panels[0], ARGON.MAIN.ActionPanel],
       [panels[1], ARGON.MAIN.ActionPanel],
       [declared(coreHud.defineButtonHud), ARGON.ButtonHud],
+      [declared(coreHud.defineMovementHud), ARGON.MovementHud],
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
     expect(panels).toHaveLength(2);
@@ -83,8 +84,6 @@ describe('registerArgon', () => {
     // La classe de base journalise une erreur à chaque rendu.
     const sets = new (declared(coreHud.defineWeaponSets))();
     await expect((sets._onSetChange as () => Promise<void>)()).resolves.toBeUndefined();
-    // Le déplacement de base affiche « NaN » : retiré tant qu'il n'est pas écrit.
-    expect(coreHud.defineMovementHud).toHaveBeenCalledWith(null);
   });
 
   it('donne au portrait notre gabarit, la fiche et la réduction, sans initiative', async () => {

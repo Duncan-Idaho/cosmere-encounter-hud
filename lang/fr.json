@@ -26,5 +26,8 @@
   "cosmere-encounter-hud.skills.surges": "Flux",
   "cosmere-encounter-hud.skills.rank": "Rang",
   "cosmere-encounter-hud.skills.bonus": "Bonus",
-  "cosmere-encounter-hud.skills.override": "Valeur forcée"
+  "cosmere-encounter-hud.skills.override": "Valeur forcée",
+  "cosmere-encounter-hud.movement.traveled": "Parcouru",
+  "cosmere-encounter-hud.movement.open": "Déplacement ouvert",
+  "cosmere-encounter-hud.movement.potential": "Potentiel"
 }
