@@ -172,3 +172,46 @@ test('la barre suit une action contenue dans un objet', async ({ gm }) => {
   }
   await expect(panel(hud, '3 actions')).toHaveCount(0);
 });
+
+// La disposition que laisse la migration d'un monde 2.x : une action rangée dans chaque objet à
+// activation.
+test('les actions rangées dans les objets d’un adversaire sont dans la barre', async ({ gm }) => {
+  const ids = await gm.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    const items = await actor.createEmbeddedDocuments(
+      'Item',
+      ['trait', 'talent', 'equipment', 'armor'].map((type) => ({ name: `Porteur ${type}`, type })),
+    );
+    for (const item of items) {
+      await Item.create(
+        {
+          name: `Rangée ${item.type}`,
+          type: 'action',
+          system: { activation: { type: 'utility', cost: { type: 'spe' } } },
+        },
+        { parent: item },
+      );
+    }
+    return items.map((item: any) => item.id as string);
+  }, DEMO.adversary);
+  try {
+    const hud = await openHud(gm, DEMO.adversary);
+    await panel(hud, 'Special').locator('.action-element').click();
+    const open = hud.locator('.features-container.show');
+    for (const type of ['trait', 'talent', 'equipment']) {
+      await expect(open).toContainText(`Rangée ${type}`);
+    }
+    // Une armure se porte : non équipée, son action n'est pas utilisable.
+    await expect(open).not.toContainText('Rangée armor');
+    await gm.evaluate(async (name) => {
+      const armor = game.actors.getName(name).items.getName('Porteur armor');
+      await armor.update({ 'system.equipped': true });
+    }, DEMO.adversary);
+    await expect(hud.locator('.feature-element', { hasText: 'Rangée armor' })).toHaveCount(1);
+  } finally {
+    await gm.evaluate(
+      async ({ name, ids }) => game.actors.getName(name).deleteEmbeddedDocuments('Item', ids),
+      { name: DEMO.adversary, ids },
+    );
+  }
+});
