@@ -1,5 +1,5 @@
 import { ACTOR_TYPES, MODULE_ID } from '../constants';
-import type { CosmereActor, CosmereActorType } from '../types/cosmere';
+import type { CosmereActionActor, CosmereActorType } from '../types/cosmere';
 
 /** Les packs d'actions du système, reconnus par leur `system.id`. */
 export const ACTION_PACKS = [
@@ -21,10 +21,10 @@ export interface PackRights {
  * celui affiché, sinon celui-ci ; parmi eux, ceux sur lesquels l'utilisateur a le droit.
  */
 export function packTargets(
-  displayed: CosmereActor,
-  selected: CosmereActor[],
+  displayed: CosmereActionActor,
+  selected: CosmereActionActor[],
   { isGM, playersAllowed }: PackRights,
-): CosmereActor[] {
+): CosmereActionActor[] {
   const unique = new Map(selected.map((actor) => [actor.uuid, actor]));
   const actors = unique.has(displayed.uuid) && unique.size > 1 ? [...unique.values()] : [displayed];
   return actors.filter(
@@ -51,12 +51,12 @@ async function systemActions(): Promise<PackDocument[]> {
  */
 export async function grantActionPack(
   id: ActionPackId,
-  targets: CosmereActor[],
+  targets: CosmereActionActor[],
   documents: () => Promise<PackDocument[]> = systemActions,
 ): Promise<void> {
   const pack = (await documents()).find((document) => document.system.id === id);
   if (!pack) throw new Error(`${MODULE_ID} | ${id} not found in cosmere-rpg.actions`);
   for (const actor of targets) {
-    await actor.createEmbeddedDocuments('Item', [pack.toObject() as never]);
+    await actor.createEmbeddedDocuments('Item', [pack.toObject()]);
   }
 }

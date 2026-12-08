@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { grantActionPack, packTargets } from '../src/actions/pack';
-import type { CosmereActor } from '../src/types/cosmere';
+import type { CosmereActionActor } from '../src/types/cosmere';
 
 function actor(uuid: string, { type = 'character', isOwner = true } = {}) {
   return {
@@ -8,7 +8,7 @@ function actor(uuid: string, { type = 'character', isOwner = true } = {}) {
     type,
     isOwner,
     createEmbeddedDocuments: vi.fn().mockResolvedValue([]),
-  } as unknown as CosmereActor;
+  } as unknown as CosmereActionActor;
 }
 
 const gm = { isGM: true, playersAllowed: false };

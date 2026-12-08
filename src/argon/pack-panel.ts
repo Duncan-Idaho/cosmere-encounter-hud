@@ -7,12 +7,12 @@ import {
 } from '../actions/pack';
 import { MODULE_ID } from '../constants';
 import type { ArgonClasses } from '../types/argon';
-import type { CosmereActor } from '../types/cosmere';
+import type { CosmereActionActor } from '../types/cosmere';
 import { icon } from './icon';
 
-function targetsFor(displayed: CosmereActor): CosmereActor[] {
+function targetsFor(displayed: CosmereActionActor): CosmereActionActor[] {
   // Sans canvas, pas de sélection.
-  const controlled = (canvas?.tokens?.controlled ?? []) as { actor: CosmereActor | null }[];
+  const controlled = (canvas?.tokens?.controlled ?? []) as { actor: CosmereActionActor | null }[];
   const selected = controlled.flatMap((token) => (token.actor ? [token.actor] : []));
   return packTargets(displayed, selected, {
     isGM: game.user!.isGM,
@@ -34,7 +34,7 @@ async function choosePack(actors: string): Promise<ActionPackId | null> {
   return ACTION_PACKS.find(({ id }) => id === choice)?.id ?? null;
 }
 
-async function offerActionPack(displayed: CosmereActor): Promise<void> {
+async function offerActionPack(displayed: CosmereActionActor): Promise<void> {
   const targets = targetsFor(displayed);
   if (!targets.length) return;
   const names = targets.map((actor) => actor.name).join(', ');
@@ -59,7 +59,7 @@ export function definePackPanel({ ActionPanel, BUTTONS }: ArgonClasses['MAIN']) 
     }
 
     async _onLeftClick() {
-      await offerActionPack(this.actor);
+      await offerActionPack(this.actor as unknown as CosmereActionActor);
     }
   }
 
@@ -69,7 +69,9 @@ export function definePackPanel({ ActionPanel, BUTTONS }: ArgonClasses['MAIN']) 
     }
 
     async _getButtons() {
-      return targetsFor(this.actor).length ? [new CosmerePackButton()] : [];
+      return targetsFor(this.actor as unknown as CosmereActionActor).length
+        ? [new CosmerePackButton()]
+        : [];
     }
   }
   return CosmerePackPanel;

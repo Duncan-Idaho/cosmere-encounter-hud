@@ -17,14 +17,17 @@ describe('module construit', () => {
   it('se charge, remplace la vérification et garde les noms de classes', async () => {
     await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true } });
 
-    for (const file of [
+    const files = [
       'module.json',
       'lang/en.json',
       'lang/fr.json',
+      'templates/portrait.hbs',
+      'styles/hud.css',
+      'assets/icons/act1.svg',
       'README.md',
       'LICENSE',
-      'assets/icons/act1.svg',
-    ]) {
+    ];
+    for (const file of files) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
 
@@ -46,7 +49,10 @@ describe('module construit', () => {
       coreHud.definePortraitPanel.mock.calls[0]?.[0],
       coreHud.defineDrawerPanel.mock.calls[0]?.[0],
       coreHud.defineWeaponSets.mock.calls[0]?.[0],
-      ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]).slice(0, -1),
+      ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]).filter(
+        (panel) => panel !== coreHud.ARGON.PREFAB.MacroPanel,
+      ),
+      coreHud.defineButtonHud.mock.calls[0]?.[0],
     ] as { name: string }[];
     expect(classes.map(({ name }) => name)).toEqual([
       'CosmerePortraitPanel',
@@ -59,6 +65,8 @@ describe('module construit', () => {
       'CosmereActionPanelReaction',
       'CosmereActionPanelSpecial',
       'CosmerePackPanel',
+      'CosmereTurnPanel',
+      'CosmereRestHud',
     ]);
   }, 60_000);
 });

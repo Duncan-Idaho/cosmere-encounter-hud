@@ -1,19 +1,60 @@
-import { describe, expect, it } from 'vitest';
-import { belongsTo } from '../src/argon/refresh';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { registerRefreshHooks } from '../src/argon/refresh';
 
-describe('belongsTo : objets dont le changement redessine le HUD', () => {
-  const actor = { documentName: 'Actor', parent: null };
-  const weapon = { documentName: 'Item', parent: actor };
-  const nested = { documentName: 'Item', parent: weapon };
+function setup() {
+  const actor = {};
+  const refresh = vi.fn();
+  const redraw = vi.fn();
+  const updateSidePortraitHuds = vi.fn();
+  const hooks = new Map<string, (document: object) => void>();
+  vi.stubGlobal('Hooks', {
+    on: (name: string, callback: (document: object) => void) => hooks.set(name, callback),
+  });
+  vi.stubGlobal('ui', {
+    ARGON: {
+      _actor: actor,
+      refresh: redraw,
+      components: { portrait: { refresh } },
+      updateSidePortraitHuds,
+    },
+  });
+  registerRefreshHooks();
+  const emit = (name: string, document: object) => hooks.get(name)!(document);
+  return { actor, refresh, redraw, updateSidePortraitHuds, emit };
+}
 
-  it('reconnaît un objet de l’acteur, même contenu dans un autre', () => {
-    expect(belongsTo(weapon, actor)).toBe(true);
-    expect(belongsTo(nested, actor)).toBe(true);
+afterEach(() => vi.unstubAllGlobals());
+
+describe('registerRefreshHooks', () => {
+  it("redessine le HUD quand un objet de l'acteur change, même contenu dans un autre", () => {
+    const { actor, redraw, emit } = setup();
+
+    emit('updateItem', { parent: actor });
+    emit('createItem', { parent: { parent: actor } });
+    emit('deleteItem', { parent: { parent: actor } });
+    emit('updateItem', { parent: {} });
+    emit('updateItem', { parent: null });
+
+    expect(redraw).toHaveBeenCalledTimes(3);
   });
 
-  it('ignore les autres objets et le HUD fermé', () => {
-    expect(belongsTo(nested, { documentName: 'Actor' })).toBe(false);
-    expect(belongsTo({ documentName: 'Item', parent: null }, actor)).toBe(false);
-    expect(belongsTo({ documentName: 'Item', parent: null }, null)).toBe(false);
+  it("redessine le portrait pour un effet porté par un objet de l'acteur", () => {
+    const { actor, refresh, emit } = setup();
+
+    emit('createActiveEffect', { parent: { parent: actor } });
+    emit('deleteActiveEffect', { parent: { parent: {} } });
+    // Effet de l'acteur lui-même : Argon s'en charge.
+    emit('updateActiveEffect', { parent: actor });
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('revoit les repos quand un combattant arrive ou part', () => {
+    const { updateSidePortraitHuds, emit } = setup();
+
+    emit('createCombatant', {});
+    emit('deleteCombatant', {});
+
+    expect(updateSidePortraitHuds).toHaveBeenCalledTimes(2);
   });
 });

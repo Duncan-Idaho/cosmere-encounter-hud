@@ -25,6 +25,10 @@ describe('module.json', () => {
     expect(manifest.description).toContain('github.com/boxfriend/enhancedcombathud-cosmere');
   });
 
+  it('déclare la feuille de style', () => {
+    expect(manifest.styles).toEqual(['styles/hud.css']);
+  });
+
   it('a les mêmes clés de traduction en anglais et en français', () => {
     expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
   });

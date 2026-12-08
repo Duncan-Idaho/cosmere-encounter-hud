@@ -6,9 +6,17 @@ export const asCoreHud = (coreHud: object) => coreHud as unknown as ArgonCoreHud
 
 /** Doublure de la classe `CoreHud` d'Argon : les classes parentes et les déclarations. */
 export function fakeCoreHud() {
-  class PortraitPanel {}
+  class PortraitPanel {
+    async getData() {
+      return { name: 'nom', image: 'image.webp' };
+    }
+  }
+  class Effect {}
+  class ButtonHud {}
   class DrawerPanel {}
   class ActionPanel {}
+  class WeaponSets {}
+  class PassTurnPanel {}
   class ActionButton {}
   class ItemButton {
     async _onMouseLeave() {}
@@ -23,15 +31,13 @@ export function fakeCoreHud() {
     constructor(readonly options: unknown) {}
   }
   class MacroPanel {}
-  class WeaponSets {}
-  class PassTurnPanel {}
   class CoreHud {
     performModuleCheck() {}
   }
   return Object.assign(CoreHud, {
     ARGON: {
       CORE: { CoreHud },
-      PORTRAIT: { PortraitPanel },
+      PORTRAIT: { PortraitPanel, Effect },
       DRAWER: { DrawerPanel },
       MAIN: {
         ActionPanel,
@@ -39,6 +45,7 @@ export function fakeCoreHud() {
         BUTTON_PANELS: { ButtonPanel },
       },
       WeaponSets,
+      ButtonHud,
       PREFAB: { PassTurnPanel, MacroPanel },
     },
     definePortraitPanel: vi.fn(),
@@ -46,6 +53,7 @@ export function fakeCoreHud() {
     defineMainPanels: vi.fn(),
     defineWeaponSets: vi.fn(),
     defineMovementHud: vi.fn(),
+    defineButtonHud: vi.fn(),
     defineSupportedActorTypes: vi.fn(),
   });
 }
