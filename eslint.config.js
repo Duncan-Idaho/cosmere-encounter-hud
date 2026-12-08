@@ -18,6 +18,7 @@ export default tseslint.config(
         Hooks: 'readonly',
         CONFIG: 'readonly',
         ui: 'readonly',
+        foundry: 'readonly',
         document: 'readonly',
         MouseEvent: 'readonly',
         setTimeout: 'readonly',

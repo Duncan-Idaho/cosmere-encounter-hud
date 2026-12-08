@@ -51,9 +51,9 @@ describe('registerArgon', () => {
       [declared(coreHud.defineMovementHud), ARGON.MovementHud],
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
-    // Six coûts, le pack d'actions, les macros d'Argon, puis le tour.
-    expect(panels).toHaveLength(9);
-    expect(panels[7]).toBe(ARGON.PREFAB.MacroPanel);
+    // Les frappes, six coûts, le pack d'actions, les macros d'Argon, puis le tour.
+    expect(panels).toHaveLength(10);
+    expect(panels[8]).toBe(ARGON.PREFAB.MacroPanel);
   });
 
   it('titre le tiroir', () => {

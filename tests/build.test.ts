@@ -59,6 +59,7 @@ describe('module construit', () => {
       'CosmerePortraitPanel',
       'CosmereDrawerPanel',
       'CosmereWeaponSets',
+      'CosmereStrikePanel',
       'CosmereActionPanelAct1',
       'CosmereActionPanelAct2',
       'CosmereActionPanelAct3',

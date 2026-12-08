@@ -2,7 +2,7 @@
  * Ce que le module emploie d'Argon (`enhancedcombathud` 4.1.2). Argon ne publie pas de types :
  * déclarations écrites d'après son code, à compléter à mesure des besoins.
  */
-import type { CosmereAction } from './cosmere';
+import type { CosmereAction, HeldItem } from './cosmere';
 
 export interface ArgonComponent {
   readonly element: HTMLElement;
@@ -20,6 +20,8 @@ export interface ArgonTooltipData {
   description?: string;
   /** `label` est traduit par Argon ; rien n'est échappé. */
   details?: { label: string; value: string }[];
+  propertiesLabel?: string;
+  properties?: { label: string }[];
 }
 
 export interface ArgonTooltip {
@@ -42,6 +44,7 @@ export interface ArgonItemButton extends ArgonComponent {
   _onTooltipMouseEnter(event?: MouseEvent): Promise<void>;
   _onMouseLeave(event?: MouseEvent): Promise<void>;
   _onLeftClick(event?: MouseEvent): Promise<void>;
+  _renderInner(): Promise<void>;
 }
 
 export interface ArgonButtonPanelButton extends ArgonComponent {
@@ -132,7 +135,16 @@ export interface ArgonActionButton extends ArgonComponent {
   _onLeftClick(event?: MouseEvent): Promise<void>;
 }
 
+export interface ArgonWeaponSet {
+  primary: HeldItem | null;
+  secondary: HeldItem | null;
+}
+
 export interface ArgonWeaponSets extends ArgonComponent {
+  /** Les jeux, items résolus, et celui que l'acteur a retenu. */
+  getSetData(): Promise<{ sets: Record<string, ArgonWeaponSet | undefined>; active: string }>;
+  activateListeners(html: HTMLElement): Promise<void>;
+  _onClick(event: Event): Promise<void>;
   _onSetChange(change: { sets: object; active: string }): Promise<void>;
 }
 
@@ -159,7 +171,10 @@ export interface ArgonClasses {
     ActionPanel: ArgonComponentClass<ArgonActionPanel>;
     BUTTONS: {
       ActionButton: ArgonComponentClass<ArgonActionButton>;
-      ItemButton: new (options: { item: CosmereAction }) => ArgonItemButton;
+      ItemButton: new (options: {
+        item: CosmereAction;
+        inActionPanel?: boolean;
+      }) => ArgonItemButton;
       ButtonPanelButton: ArgonComponentClass<ArgonButtonPanelButton>;
     };
     BUTTON_PANELS: {
