@@ -733,11 +733,11 @@
           compte des messages passagers.
         </li>
         <li>
-          <b
-            >Les colonnes vont d'abord aux actions à 1 action, puis à 2, puis réaction, libre,
-            spéciale, 3 actions.</b
-          >
-          Un panneau qui n'a pas toute sa place montre ce qui tient et finit par un bouton
+          <b>Les colonnes se répartissent tour à tour entre les panneaux</b>
+          (choix de l'humain) : une de plus à chaque panneau incomplet, dans l'ordre 1 action, 2,
+          réaction, libre, spéciale, 3 actions, jusqu'à épuiser la place ; les derniers panneaux ne
+          passent pas tous en +N au profit des actions simples. Un panneau qui n'a pas toute sa
+          place montre ce qui tient et finit par un bouton
           <b>+N</b>, qui ouvre la liste du reste (le tiroir d'Argon). Rien ne passe sous la saisie.
         </li>
         <li>
@@ -859,12 +859,16 @@
             };
           });
           ps.forEach((p) => (rest -= 16 + p.unit));
-          for (const c of PRIO) {
-            const p = ps.find((x) => x.c === c);
-            if (!p) continue;
-            while (p.cols < p.need && rest >= p.unit) {
+          // Équilibré (choix de l'humain) : une colonne à chaque panneau incomplet, tour à tour,
+          // dans l'ordre de priorité ; aucun panneau ne prend toute la place au détriment des autres.
+          for (let more = true; more;) {
+            more = false;
+            for (const c of PRIO) {
+              const p = ps.find((x) => x.c === c);
+              if (!p || p.cols >= p.need || rest < p.unit) continue;
               p.cols++;
               rest -= p.unit;
+              more = true;
             }
           }
           return { ps, rest };
@@ -881,7 +885,7 @@
                 `<div class="acts bonus"><span class="grp">${g.name}</span>${g.used.map((u) => ic('act1', u ? 'used' : '')).join('')}</div>`,
             )
             .join('');
-          const P = o.pal || PAL.A;
+          const P = o.pal || PAL.C;
           const mode = (m, i) => {
             const cells = rate[i] || 5,
               cols = a.filter((u) => !u).length || 1,
@@ -1011,7 +1015,7 @@
               375,
             ),
             mk(
-              'Couleurs A (proposée)',
+              'Couleurs A',
               '<span class="swatch" style="background:#f2f2f2"></span>parcouru plein blanc · <span class="swatch" style="background:#9fdcff"></span>ouvert plein bleu clair · <span class="swatch" style="border:3px solid #4aa8ec"></span>potentiel contour bleu.',
               L({ actions: [0, 0], pal: PAL.A, allActive: true }),
               250,
@@ -1025,7 +1029,7 @@
               375,
             ),
             mk(
-              'Couleurs C',
+              'Couleurs C (choisie)',
               "Parcouru gris clair plutôt que blanc : ce qui est fait s'efface, l'ouvert ressort.",
               L({ actions: [0, 0], pal: PAL.C, allActive: true }),
               250,
