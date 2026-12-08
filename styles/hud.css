@@ -445,3 +445,9 @@
   height: 24px;
   background: url('../assets/icons/pack.svg') center / contain no-repeat;
 }
+
+/* Le nom et l'image occupent tout le bouton : les marges d'Argon fausseraient le partage à deux. */
+.extended-combat-hud .action-hud .cosmere-column > .action-element.item-button,
+.extended-combat-hud .action-hud .cosmere-column > .action-element.cosmere-more {
+  padding: 0;
+}

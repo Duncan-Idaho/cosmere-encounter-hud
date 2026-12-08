@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MODULE_ID } from './demo';
-import { openHud, panel } from './hud';
+import { actionButton, openHud } from './hud';
 
 const shown = (page: Page) => page.locator('.ech-tooltip');
 const description = (page: Page) => page.locator('.locked-tooltip .ech-tooltip-description');
@@ -16,13 +16,14 @@ async function showAt(page: Page, height: number, auto: boolean): Promise<void> 
     ui.ARGON.refresh();
   });
   await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
+  // Le reste du HUD se rend, puis la barre se range : le survol attend que les boutons soient en place.
+  await page.waitForTimeout(500);
 }
 
 /** Survole « Brace » et remonte dans son infobulle comme le ferait une souris. */
 async function enterTooltip(page: Page): Promise<{ x: number; y: number }> {
   const hud = page.locator('.extended-combat-hud');
-  const brace = hud.locator('.features-container.show .feature-element', { hasText: 'Brace' });
-  if (!(await brace.isVisible())) await panel(hud, '1 action').locator('.action-element').click();
+  const brace = actionButton(hud, 'Brace');
   await page.mouse.move(800, 100);
   await brace.hover();
   await expect(page.locator('#tooltip .ech-tooltip')).toContainText('Brace');
@@ -98,6 +99,8 @@ test('une infobulle où l’on est entré ne reste pas après un clic', async ({
 
 test('les boutons du HUD ne se voient pas à travers une infobulle', async ({ gm }) => {
   const hud = await openHud(gm);
+  // Sans le panneau de tour, la première frappe est de nouveau sous la valise.
+  await gm.addStyleTag({ content: '.cosmere-turn-panel { display: none !important; }' });
   await hud.locator('.actions-container [data-uuid]').first().hover();
   const tooltip = gm.locator('#tooltip .ech-tooltip');
   await expect(tooltip).toBeVisible();

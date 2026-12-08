@@ -26,3 +26,30 @@ export function actionIds(page: Page, actorName: string): Promise<string[]> {
     actorName,
   );
 }
+
+/** Le bouton d'une action : dans la barre, ou dans le tiroir +N ouvert. */
+export function actionButton(hud: Locator, name: string): Locator {
+  return hud
+    .locator('.cosmere-cost-panel .item-button, .features-container.show .feature-element')
+    .filter({ hasText: name });
+}
+
+/** Le très petit bouton du pack d'actions, à côté de la valise. */
+export function packButton(hud: Locator): Locator {
+  return hud.locator('.player-button:has(.ceh-pack-icon)');
+}
+
+/** Les noms des actions d'un panneau de coût, ceux du +N compris. */
+export async function actionNames(hud: Locator, title: string): Promise<string[]> {
+  const direct = panel(hud, title);
+  const names = await direct.locator('.item-button .action-element-title').allTextContents();
+  const more = direct.locator('.cosmere-more');
+  if (await more.count()) {
+    await more.click();
+    const open = hud.locator('.features-container.show .feature-element-title');
+    await open.first().waitFor();
+    names.push(...(await open.allTextContents()));
+    await more.click();
+  }
+  return names.map((name) => name.trim()).sort();
+}

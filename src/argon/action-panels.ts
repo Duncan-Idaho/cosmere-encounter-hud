@@ -101,6 +101,9 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   const { MoreButton, ActionButton } = defineMoreButton(argon);
 
   function costPanel(cost: ActionCost) {
+    // La dernière largeur calculée : un redessin ne passe pas par la barre entière.
+    let last = Infinity;
+
     class CosmereActionPanel extends ActionPanel {
       private arranged: number | null = null;
       private more: (InstanceType<typeof MoreButton> & { panel?: ArgonComponent }) | null = null;
@@ -133,12 +136,13 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         await super._renderInner();
         this.arranged = null;
         this.more = null;
-        // Tout d'abord ; la barre resserre ensuite ce qui ne tient pas.
-        await this.arrange(this.actionCount);
+        // Comme au dernier calcul ; la barre ajuste ensuite.
+        await this.arrange(last);
         scheduleBarFit();
       }
 
       async arrange(columns: number) {
+        last = columns;
         const buttons = this.buttons as InstanceType<typeof ActionButton>[];
         if (!buttons.length) return;
         const plan = panelPlan(cost, buttons.length, columns);
