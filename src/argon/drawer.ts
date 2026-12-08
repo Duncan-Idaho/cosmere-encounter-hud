@@ -14,9 +14,10 @@ const escape = (text: string) => text.replace(/[&<>"]/g, (character) => ENTITIES
 
 function cellLabel(skill: SkillEntry): string {
   const text = escape(calculation(skill, localize));
+  const classes = skill.icon.startsWith('ceh-icon-') ? skill.icon : `fa-solid ${skill.icon}`;
   const icon = skill.img
     ? `<img src="${escape(skill.img)}" alt="">`
-    : `<i class="fa-solid ${skill.icon}" inert></i>`;
+    : `<i class="${classes}" inert></i>`;
   const untrained = skill.untrained ? ' ceh-untrained' : '';
   return (
     `<div class="ceh-skill${untrained}" data-skill="${escape(skill.id)}" ` +
