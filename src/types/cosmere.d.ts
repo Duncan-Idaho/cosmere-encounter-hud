@@ -51,6 +51,17 @@ export interface CosmereActor {
   updateEmbeddedDocuments(type: 'Item', updates: ItemUpdate[]): Promise<unknown>;
 }
 
+type Labels = Record<string, { label: string } | undefined>;
+
+/** Les libellés de `CONFIG.COSMERE` que le module lit. */
+export interface CosmereConfig {
+  skills: Labels;
+  damageTypes: Labels;
+  attack: { types: Labels };
+  items: { equip: { hold: Labels; hand: Labels } };
+  traits: { weaponTraits: Labels };
+}
+
 export interface ItemUpdate {
   _id: string;
   'system.equipped': boolean;

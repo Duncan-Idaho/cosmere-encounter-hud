@@ -1,4 +1,17 @@
 {
   "cosmere-encounter-hud.drawer.title": "Skills",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.panel.actions": "Actions",
+  "cosmere-encounter-hud.panel.strikes": "Strikes",
+  "cosmere-encounter-hud.tooltip.skill": "Skill",
+  "cosmere-encounter-hud.tooltip.damage": "Damage",
+  "cosmere-encounter-hud.tooltip.range": "Range",
+  "cosmere-encounter-hud.tooltip.grip": "Grip",
+  "cosmere-encounter-hud.tooltip.ammo": "Ammo",
+  "cosmere-encounter-hud.tooltip.traits": "Traits",
+  "cosmere-encounter-hud.weapons.stowed": "Unequipped: {names}.",
+  "cosmere-encounter-hud.weapons.refused.notOwned": "Weapon set refused: this character does not have {names}.",
+  "cosmere-encounter-hud.weapons.refused.notHeld": "Weapon set refused: {names} cannot be held in hand.",
+  "cosmere-encounter-hud.weapons.refused.sameItem": "Weapon set refused: {names} cannot be in both hands.",
+  "cosmere-encounter-hud.weapons.refused.twoHanded": "Weapon set refused: {names} needs both hands.",
+  "cosmere-encounter-hud.weapons.refused.handsFull": "Weapon set refused: no free hand while holding {names}. Unequip it from the sheet first."
 }

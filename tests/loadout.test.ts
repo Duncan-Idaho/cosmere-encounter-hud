@@ -153,7 +153,7 @@ describe('matchesLoadout', () => {
     expect(matchesLoadout({ primary: knife, secondary: null }, [sword, knife])).toBe(false);
   });
 
-  it("ne reconnaît pas un jeu vide, ni un jeu refusé", () => {
+  it('ne reconnaît pas un jeu vide, ni un jeu refusé', () => {
     expect(matchesLoadout({ primary: null, secondary: null }, [])).toBe(false);
     expect(matchesLoadout({ primary: sword, secondary: sword }, [sword])).toBe(false);
   });

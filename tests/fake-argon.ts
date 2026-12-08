@@ -9,6 +9,12 @@ export function fakeCoreHud() {
   class PortraitPanel {}
   class DrawerPanel {}
   class ActionPanel {}
+  class ItemButton {
+    readonly item: unknown;
+    constructor({ item }: { item: unknown }) {
+      this.item = item;
+    }
+  }
   class WeaponSets {}
   class PassTurnPanel {}
   class CoreHud {
@@ -19,7 +25,7 @@ export function fakeCoreHud() {
       CORE: { CoreHud },
       PORTRAIT: { PortraitPanel },
       DRAWER: { DrawerPanel },
-      MAIN: { ActionPanel },
+      MAIN: { ActionPanel, BUTTONS: { ItemButton } },
       WeaponSets,
       PREFAB: { PassTurnPanel },
     },

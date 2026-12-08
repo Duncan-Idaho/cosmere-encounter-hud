@@ -1,4 +1,17 @@
 {
   "cosmere-encounter-hud.drawer.title": "Compétences",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.panel.actions": "Actions",
+  "cosmere-encounter-hud.panel.strikes": "Frappes",
+  "cosmere-encounter-hud.tooltip.skill": "Compétence",
+  "cosmere-encounter-hud.tooltip.damage": "Dégâts",
+  "cosmere-encounter-hud.tooltip.range": "Portée",
+  "cosmere-encounter-hud.tooltip.grip": "Prise",
+  "cosmere-encounter-hud.tooltip.ammo": "Munitions",
+  "cosmere-encounter-hud.tooltip.traits": "Traits",
+  "cosmere-encounter-hud.weapons.stowed": "Déséquipé : {names}.",
+  "cosmere-encounter-hud.weapons.refused.notOwned": "Jeu d'armes refusé : ce personnage n'a pas {names}.",
+  "cosmere-encounter-hud.weapons.refused.notHeld": "Jeu d'armes refusé : {names} ne se tient pas en main.",
+  "cosmere-encounter-hud.weapons.refused.sameItem": "Jeu d'armes refusé : {names} ne peut pas être dans les deux mains.",
+  "cosmere-encounter-hud.weapons.refused.twoHanded": "Jeu d'armes refusé : {names} demande les deux mains.",
+  "cosmere-encounter-hud.weapons.refused.handsFull": "Jeu d'armes refusé : pas de main libre avec {names} en main. Déséquipez-le d'abord dans la fiche."
 }

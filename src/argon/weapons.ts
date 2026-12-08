@@ -1,0 +1,135 @@
+/**
+ * Panneau de frappe et jeux d'armes. Les classes se définissent à `argonInit` et héritent
+ * directement de celles d'Argon (gabarit et hooks déduits du nom de la parente).
+ */
+import { MODULE_ID } from '../constants';
+import type { ArgonCoreHud } from '../types/argon';
+import type { CosmereActor, CosmereItem } from '../types/cosmere';
+import { matchesLoadout, planLoadout } from '../weapons/loadout';
+import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../weapons/strikes';
+
+const ARGON_ID = 'enhancedcombathud';
+
+const asActor = (actor: Actor) => actor as unknown as CosmereActor;
+
+const notifications = () =>
+  (ui as unknown as { notifications: Record<'warn' | 'info', (message: string) => void> })
+    .notifications;
+
+function defineStrikeButton(coreHud: ArgonCoreHud) {
+  const { ItemButton } = coreHud.ARGON.MAIN.BUTTONS;
+
+  class CosmereStrikeButton extends ItemButton {
+    private get strikeItem() {
+      return this.item as CosmereItem;
+    }
+
+    get quantity() {
+      return ammoOf(this.strikeItem);
+    }
+
+    get hasTooltip() {
+      return true;
+    }
+
+    async getTooltipData() {
+      const item = this.strikeItem;
+      const actor = this.actor;
+      const TextEditor = foundry.applications.ux.TextEditor.implementation;
+      return strikeTooltip(item, {
+        config: CONFIG.COSMERE,
+        localize: (key) => game.i18n!.localize(key),
+        resolveFormula: (formula) => Roll.replaceFormulaData(formula, actor.getRollData()),
+        description: await TextEditor.enrichHTML(item.system.description?.value ?? '', {
+          relativeTo: item as unknown as Item,
+        }),
+      });
+    }
+
+    async _renderInner() {
+      await super._renderInner();
+      const uuid = strikeOf(this.strikeItem)?.uuid;
+      if (uuid) this.element.dataset.uuid = uuid;
+    }
+
+    async _onLeftClick() {
+      this._tooltip?._destroy(true);
+      // Coût, test, dégâts et munitions : le système et Advanced Encounters s'en chargent.
+      // `null` en retour (abandon, blocage) n'est pas une erreur.
+      await strikeOf(this.strikeItem)?.use({ actor: this.actor });
+    }
+  }
+
+  return CosmereStrikeButton;
+}
+
+export function defineStrikePanel(coreHud: ArgonCoreHud) {
+  const { ActionPanel } = coreHud.ARGON.MAIN;
+  const CosmereStrikeButton = defineStrikeButton(coreHud);
+
+  class CosmereStrikePanel extends ActionPanel {
+    get label() {
+      return `${MODULE_ID}.panel.strikes`;
+    }
+
+    async _getButtons() {
+      return strikeItems(asActor(this.actor)).map(
+        (item) => new CosmereStrikeButton({ item, inActionPanel: true }),
+      );
+    }
+  }
+
+  return CosmereStrikePanel;
+}
+
+export function defineWeaponSetsClass(coreHud: ArgonCoreHud) {
+  const { WeaponSets } = coreHud.ARGON;
+
+  class CosmereWeaponSets extends WeaponSets {
+    // Appelé à chaque rendu : ne rien écrire ici, sinon le HUD annulerait la fiche.
+    async _onSetChange() {}
+
+    /** Mise en avant : le jeu que la fiche porte, pas le dernier choisi. */
+    async activateListeners(html: HTMLElement) {
+      await super.activateListeners(html);
+      const { sets } = await this.getSetData();
+      const items = [...asActor(this.actor).items];
+      for (const element of this.element.querySelectorAll<HTMLElement>('.weapon-set')) {
+        const set = sets[element.dataset.set ?? ''];
+        element.classList.toggle('active', !!set && matchesLoadout(set, items));
+      }
+    }
+
+    /** Un clic équipe le jeu dans la fiche, ou le refuse en disant pourquoi. */
+    async _onClick(event: Event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const key = (event.currentTarget as HTMLElement).dataset.set!;
+      const actor = this.actor;
+      const set = (await this.getSetData()).sets[key];
+      if (!set) return;
+
+      const plan = planLoadout(set, asActor(actor).items);
+      if (!plan.ok) {
+        notifications().warn(
+          game.i18n!.format(`${MODULE_ID}.weapons.refused.${plan.reason}`, {
+            names: plan.names.join(', '),
+          }),
+        );
+        return;
+      }
+      if (!set.primary && !set.secondary) return;
+
+      await actor.setFlag(ARGON_ID as never, 'activeWeaponSet' as never, key as never);
+      if (!plan.updates.length) return;
+      await asActor(actor).updateEmbeddedDocuments('Item', plan.updates);
+      if (plan.stowed.length) {
+        notifications().info(
+          game.i18n!.format(`${MODULE_ID}.weapons.stowed`, { names: plan.stowed.join(', ') }),
+        );
+      }
+    }
+  }
+
+  return CosmereWeaponSets;
+}

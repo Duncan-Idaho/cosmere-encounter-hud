@@ -37,9 +37,10 @@ describe('registerArgon', () => {
       [declared(coreHud.defineDrawerPanel), ARGON.DRAWER.DrawerPanel],
       [declared(coreHud.defineWeaponSets), ARGON.WeaponSets],
       [panels[0], ARGON.MAIN.ActionPanel],
+      [panels[1], ARGON.MAIN.ActionPanel],
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
-    expect(panels).toHaveLength(1);
+    expect(panels).toHaveLength(2);
   });
 
   it('déclare un tiroir et un panneau vides', async () => {
@@ -50,7 +51,7 @@ describe('registerArgon', () => {
     const drawer = new (declared(coreHud.defineDrawerPanel))();
     expect(drawer.categories).toEqual([]);
     expect(drawer.title).toBe('cosmere-encounter-hud.drawer.title');
-    const [Panel] = coreHud.defineMainPanels.mock.calls[0]?.[0] as (new () => {
+    const [, Panel] = coreHud.defineMainPanels.mock.calls[0]?.[0] as (new () => {
       label: string;
       _getButtons(): Promise<unknown[]>;
     })[];
