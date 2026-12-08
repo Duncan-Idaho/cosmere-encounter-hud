@@ -1,0 +1,39 @@
+name: Release
+
+# Une release ou une pré-release publiée sur GitHub : le module est construit au tag, puis attaché.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      # Dépôt au format SHA-256, qu'actions/checkout ne sait pas extraire. Dépôt public : sans jeton.
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Manifeste et archive
+        run: |
+          node scripts/release-manifest.ts "$TAG" dist/module.json
+          (cd dist && zip -qr ../module.zip .)
+      - name: Attacher à la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/module.json module.zip --repo "$GITHUB_REPOSITORY" --clobber

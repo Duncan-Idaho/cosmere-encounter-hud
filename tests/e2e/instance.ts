@@ -28,6 +28,10 @@ export const INSTANCE_NAME =
   process.env.E2E_INSTANCE ??
   `hud-e2e-${createHash('sha256').update(process.cwd().toLowerCase()).digest('hex').slice(0, 8)}`;
 
+/** Dossier de l'instance : données Foundry, journal, fiche du serveur. */
+export const instanceFolder = () =>
+  path.join(process.env.LOCALAPPDATA!, 'foundry-atelier', 'instances', INSTANCE_NAME);
+
 export interface Instance {
   url: string;
   /** Arrête le serveur par son pid ; l'instance reste sur le disque pour le débogage. */
@@ -118,15 +122,11 @@ export function startInstance(modules: string[], world = 'demo'): Instance {
       ? ` -Secrets ${quote(path.resolve(process.env.FOUNDRY_SECRETS_FILE))}`
       : '';
     const list = modules.map((dir) => quote(path.resolve(dir))).join(',');
-    runInstanceScript(atelier, `lancer ${name} -Monde ${quote(world)} -Module ${list}${secrets}`);
+    // Sans module à lier : l'essai de publication installe le sien par son manifeste.
+    const link = list ? ` -Module ${list}` : '';
+    runInstanceScript(atelier, `lancer ${name} -Monde ${quote(world)}${link}${secrets}`);
 
-    const record = path.join(
-      process.env.LOCALAPPDATA!,
-      'foundry-atelier',
-      'instances',
-      INSTANCE_NAME,
-      'instance.json',
-    );
+    const record = path.join(instanceFolder(), 'instance.json');
     const { port } = JSON.parse(readFileSync(record, 'utf8')) as { port: number };
     return { url: `http://127.0.0.1:${port}`, stop };
   } catch (error) {
