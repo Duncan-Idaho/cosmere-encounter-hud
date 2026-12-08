@@ -1,4 +1,5 @@
 import { ENCOUNTERS_ID, MODULE_ID } from '../constants';
+import { actionRows, type ActionRow } from '../combat/turn';
 import {
   buildModeGrid,
   movementModes,
@@ -76,6 +77,12 @@ export function movementView(component: ArgonComponent): ModeView[] | null {
   }));
 }
 
+/** Les actions et réactions restantes de l'entrée en cours ; vide hors d'un combat démarré. */
+export function actionsView(component: ArgonComponent): ActionRow[] {
+  const turn = currentTurn(component);
+  return turn?.combat.started ? actionRows(turn.combatant) : [];
+}
+
 function child(parent: HTMLElement, className: string, text?: string): HTMLElement {
   const element = document.createElement('div');
   element.className = className;
@@ -86,8 +93,36 @@ function child(parent: HTMLElement, className: string, text?: string): HTMLEleme
 
 const COUNTS = ['traveled', 'open', 'potential'] as const;
 
-function renderModes(element: HTMLElement, view: ModeView[]): void {
-  element.replaceChildren();
+const localize = (name: string) => game.i18n!.localize(`${MODULE_ID}.${name}`);
+
+/** Un glyphe par action ou réaction ; le nombre restant est dit au survol. */
+function renderGlyphs(line: HTMLElement, kind: 'action' | 'reaction', used: boolean[]): void {
+  if (!used.length) return;
+  const glyphs = child(line, `cosmere-glyphs cosmere-glyphs-${kind}`);
+  const label = `${localize(`pips.${kind}`)} : ${used.filter((spent) => !spent).length}/${used.length}`;
+  glyphs.title = label;
+  glyphs.setAttribute('role', 'img');
+  glyphs.setAttribute('aria-label', label);
+  for (const spent of used) {
+    child(glyphs, `cosmere-glyph cosmere-glyph-${kind}${spent ? ' cosmere-glyph-used' : ''}`);
+  }
+}
+
+function renderActions(element: HTMLElement, rows: ActionRow[], speed?: 'fast' | 'slow'): void {
+  const block = child(element, 'cosmere-actions');
+  for (const { name, actions, reactions } of rows) {
+    const line = child(block, name ? 'cosmere-action-row cosmere-bonus' : 'cosmere-action-row');
+    line.dataset.group = name ?? 'base';
+    // Un groupe supplémentaire porte son nom ; la base dit la vitesse du tour au survol.
+    if (name) child(line, 'cosmere-action-name', name).title = name;
+    else if (speed) line.title = localize(`turn.${speed}`);
+    renderGlyphs(line, 'action', actions);
+    renderGlyphs(line, 'reaction', reactions);
+  }
+}
+
+function renderModes(parent: HTMLElement, view: ModeView[]): void {
+  const element = child(parent, 'cosmere-modes');
   for (const { mode, label, active, grid } of view) {
     const block = child(element, active ? 'cosmere-mode cosmere-mode-active' : 'cosmere-mode');
     block.dataset.mode = mode;
@@ -108,7 +143,7 @@ function renderModes(element: HTMLElement, view: ModeView[]): void {
 }
 
 /**
- * La zone de déplacement d'Argon, redessinée : une grille par mode. Argon ne la crée qu'avec un jeton.
+ * La zone de déplacement d'Argon, redessinée : les actions restantes, puis une grille par mode. Argon ne la crée qu'avec un jeton.
  */
 export function defineMovementPanel(coreHud: ArgonCoreHud) {
   const { MovementHud } = coreHud.ARGON;
@@ -127,6 +162,8 @@ export function defineMovementPanel(coreHud: ArgonCoreHud) {
 
     /** Appelé par Argon à la fin de chaque rendu. */
     updateMovement() {
+      this.element.replaceChildren();
+      renderActions(this.element, actionsView(this), currentTurn(this)?.combatant.turnSpeed);
       renderModes(this.element, movementView(this) ?? []);
     }
 

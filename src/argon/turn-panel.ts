@@ -4,13 +4,11 @@ import {
   canEndTurn,
   canStartTurn,
   canToggleSpeed,
-  pipRows,
   turnEntry,
 } from '../combat/turn';
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 import { scheduleBarFit } from './bar';
-import { renderPips } from './pips';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
 
@@ -34,7 +32,8 @@ export function currentTurn({ actor, token }: ArgonComponent): Turn | null {
 }
 
 /**
- * Le panneau de tour : commencer, finir, changer de vitesse, et les pastilles restantes. Le joueur a
+ * Le panneau de tour : commencer, finir, changer de vitesse. Sans bouton à montrer, Argon le masque ;
+ * les actions restantes sont dans la colonne de gauche (`movement-hud.ts`). Le joueur a
  * les droits nécessaires sur ses combattants et sur `turn` : aucune requête au MJ. La remise à zéro
  * des actions au début du tour est faite par Advanced Encounters chez le MJ actif.
  */
@@ -145,23 +144,8 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
       this.element.append(column);
     }
 
-    /** Argon y dessine une seule rangée de pastilles ; ici une par groupe. */
-    updateActionUse() {
-      const combatant = currentTurn(this)?.combatant;
-      renderPips(
-        this.element,
-        combatant ? { speed: combatant.turnSpeed, rows: pipRows(combatant) } : null,
-      );
-    }
-
-    /** Visible tant que l'acteur est au combat, même sans bouton : les pastilles restent. */
-    updateVisibility() {
-      this.element.classList.toggle('hidden', !currentTurn(this));
-    }
-
     async refresh() {
       await Promise.all(this.buttons.map((button) => button.render()));
-      this.updateActionUse();
       this.updateVisibility();
       scheduleBarFit();
     }

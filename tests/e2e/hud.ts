@@ -53,3 +53,24 @@ export async function actionNames(hud: Locator, title: string): Promise<string[]
   }
   return names.map((name) => name.trim()).sort();
 }
+
+/** Ouvre le HUD sur le jeton (session avec canvas) : Argon ne crée la colonne de gauche qu'avec lui. */
+export async function openTokenHud(page: Page, actorName = DEMO.character): Promise<Locator> {
+  await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
+  await page.evaluate(async (name) => {
+    const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
+    token.control({ releaseOthers: true });
+    await ui.ARGON.bind(token);
+  }, actorName);
+  const column = page.locator('.cosmere-movement');
+  await column.waitFor();
+  return column;
+}
+
+/** « restantes/total » des glyphes d'une ligne de la colonne ; « 0/0 » si elle n'en a pas. */
+export async function glyphs(page: Page, kind: 'action' | 'reaction', group = 'base') {
+  const row = page.locator(`.cosmere-movement .cosmere-action-row[data-group="${group}"]`);
+  const all = await row.locator(`.cosmere-glyph-${kind}`).count();
+  const used = await row.locator(`.cosmere-glyph-${kind}.cosmere-glyph-used`).count();
+  return `${all - used}/${all}`;
+}

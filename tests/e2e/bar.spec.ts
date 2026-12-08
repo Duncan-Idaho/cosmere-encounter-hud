@@ -1,9 +1,19 @@
 // La barre d'actions (#27) : ordre des panneaux, boutons directs, +N avant la saisie de
 // conversation ou la barre latérale, aux tailles d'écran de l'étude (#26).
+// Avec canvas : la colonne de gauche, qui n'existe qu'avec un jeton, avance le début de la barre.
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test as base } from './fixtures';
 import { DEMO } from './demo';
-import { actionNames, openHud, packButton, panel } from './hud';
+import { join, leave } from './foundry';
+import { actionNames, openHud, openTokenHud, packButton, panel } from './hud';
+
+const test = base.extend({
+  gmSession: async ({ browser, baseURL }, use) => {
+    const session = await join(browser, baseURL!, DEMO.gm, { canvas: true });
+    await use(session);
+    await leave(session);
+  },
+});
 
 const SCREENS = [
   { width: 1366, height: 768 },
@@ -108,7 +118,7 @@ test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’ét
   const initial = gm.viewportSize()!;
   const report: object[] = [];
   try {
-    await openHud(gm);
+    await openTokenHud(gm);
     for (const screen of SCREENS) {
       await gm.setViewportSize(screen);
       for (const scale of SCALES) {
