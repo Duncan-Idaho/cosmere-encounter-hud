@@ -1,0 +1,31 @@
+/* Panneau de tour : le bloc des pastilles précède les boutons. Les couleurs des pastilles sont celles d'Argon. */
+.extended-combat-hud .cosmere-turn-pips {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 175px;
+  min-height: 200px;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  background-color: var(--ech-mainAction-base-background);
+  border: 1px solid var(--ech-mainAction-base-border);
+  color: var(--ech-mainAction-base-color);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.extended-combat-hud .cosmere-turn-speed {
+  text-transform: uppercase;
+}
+
+.extended-combat-hud .cosmere-pips {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.extended-combat-hud .actions-container .cosmere-pips .action-pip {
+  width: 36px;
+}

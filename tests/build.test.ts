@@ -17,7 +17,14 @@ describe('module construit', () => {
   it('se charge, remplace la vérification et garde les noms de classes', async () => {
     await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true } });
 
-    for (const file of ['module.json', 'lang/en.json', 'lang/fr.json', 'README.md', 'LICENSE']) {
+    for (const file of [
+      'module.json',
+      'lang/en.json',
+      'lang/fr.json',
+      'README.md',
+      'LICENSE',
+      'styles/hud.css',
+    ]) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
 
@@ -46,6 +53,7 @@ describe('module construit', () => {
       'CosmereDrawerPanel',
       'CosmereWeaponSets',
       'CosmereActionPanel',
+      'CosmereTurnPanel',
     ]);
   }, 60_000);
 });

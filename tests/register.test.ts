@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerArgon } from '../src/argon/register';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 
@@ -6,6 +6,13 @@ import { asCoreHud, fakeCoreHud } from './fake-argon';
 function declared(mock: { mock: { calls: unknown[][] } }) {
   return mock.mock.calls[0]?.[0] as new () => Record<string, unknown>;
 }
+
+const hooks = { on: vi.fn() };
+beforeEach(() => {
+  hooks.on.mockClear();
+  vi.stubGlobal('Hooks', hooks);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('registerArgon', () => {
   it('ne déclare rien dans un autre système', () => {
@@ -37,9 +44,10 @@ describe('registerArgon', () => {
       [declared(coreHud.defineDrawerPanel), ARGON.DRAWER.DrawerPanel],
       [declared(coreHud.defineWeaponSets), ARGON.WeaponSets],
       [panels[0], ARGON.MAIN.ActionPanel],
+      [panels[1], ARGON.MAIN.ActionPanel],
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
-    expect(panels).toHaveLength(1);
+    expect(panels).toHaveLength(2);
   });
 
   it('déclare un tiroir et un panneau vides', async () => {
@@ -57,6 +65,14 @@ describe('registerArgon', () => {
     const panel = new Panel!();
     expect(panel.label).toBe('cosmere-encounter-hud.panel.actions');
     await expect(panel._getButtons()).resolves.toEqual([]);
+  });
+
+  it('suit le combat et les combattants (F5)', () => {
+    registerArgon(asCoreHud(fakeCoreHud()), 'cosmere-rpg');
+
+    expect(hooks.on.mock.calls.map(([name]) => name)).toEqual(
+      expect.arrayContaining(['updateCombat', 'updateCombatant', 'deleteCombat']),
+    );
   });
 
   it("évite les erreurs d'Argon sur les composants non écrits", async () => {

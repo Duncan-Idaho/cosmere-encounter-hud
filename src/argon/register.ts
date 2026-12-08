@@ -1,5 +1,6 @@
 import { ACTOR_TYPES, MODULE_ID, SYSTEM_ID } from '../constants';
 import type { ArgonCoreHud } from '../types/argon';
+import { defineTurnPanel, watchTurn } from './turn-panel';
 
 /**
  * Déclare à Argon les composants du système. Les classes sont définies ici : leurs parentes
@@ -37,10 +38,13 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     async _onSetChange() {}
   }
 
+  const CosmereTurnPanel = defineTurnPanel(coreHud);
+
   coreHud.definePortraitPanel(CosmerePortraitPanel);
   coreHud.defineDrawerPanel(CosmereDrawerPanel);
-  coreHud.defineMainPanels([CosmereActionPanel]);
+  coreHud.defineMainPanels([CosmereActionPanel, CosmereTurnPanel]);
   coreHud.defineWeaponSets(CosmereWeaponSets);
   coreHud.defineMovementHud(null);
   coreHud.defineSupportedActorTypes(ACTOR_TYPES);
+  watchTurn(CosmereTurnPanel);
 }

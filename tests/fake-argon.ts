@@ -11,6 +11,7 @@ export function fakeCoreHud() {
   class ActionPanel {}
   class WeaponSets {}
   class PassTurnPanel {}
+  class ActionButton {}
   class CoreHud {
     performModuleCheck() {}
   }
@@ -19,7 +20,7 @@ export function fakeCoreHud() {
       CORE: { CoreHud },
       PORTRAIT: { PortraitPanel },
       DRAWER: { DrawerPanel },
-      MAIN: { ActionPanel },
+      MAIN: { ActionPanel, BUTTONS: { ActionButton } },
       WeaponSets,
       PREFAB: { PassTurnPanel },
     },
