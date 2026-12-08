@@ -2,6 +2,7 @@ import { ACTOR_TYPES, MODULE_ID, SYSTEM_ID } from '../constants';
 import { formatPortrait, type Translator } from '../portrait/format';
 import { canRest, restButtons, type CombatLike } from '../portrait/rest';
 import type { ArgonCoreHud } from '../types/argon';
+import { defineActionPanels } from './action-panels';
 import { createDrawerPanel } from './drawer';
 import { defineMovementPanel, watchMovement } from './movement-hud';
 import { defineTurnPanel, watchTurn } from './turn-panel';
@@ -21,7 +22,7 @@ const cosmere = (actor: Actor) => actor as unknown as CosmereActor;
  */
 export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   if (systemId !== SYSTEM_ID) return;
-  const { PORTRAIT, DRAWER, MAIN, WeaponSets, ButtonHud } = coreHud.ARGON;
+  const { PORTRAIT, DRAWER, WeaponSets, ButtonHud } = coreHud.ARGON;
 
   class CosmereEffect extends PORTRAIT.Effect {
     // La classe d'Argon journalise une erreur au clic ; le clic droit, qui retire l'effet, reste le sien.
@@ -78,16 +79,6 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     }
   }
 
-  class CosmereActionPanel extends MAIN.ActionPanel {
-    get label() {
-      return `${MODULE_ID}.panel.actions`;
-    }
-
-    async _getButtons() {
-      return [];
-    }
-  }
-
   class CosmereWeaponSets extends WeaponSets {
     // La classe d'Argon journalise une erreur à chaque rendu tant que ceci n'est pas surchargé.
     async _onSetChange() {}
@@ -98,7 +89,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
 
   coreHud.definePortraitPanel(CosmerePortraitPanel);
   coreHud.defineDrawerPanel(createDrawerPanel(DRAWER));
-  coreHud.defineMainPanels([CosmereActionPanel, CosmereTurnPanel]);
+  coreHud.defineMainPanels([...defineActionPanels(coreHud.ARGON), CosmereTurnPanel]);
   coreHud.defineWeaponSets(CosmereWeaponSets);
   coreHud.defineMovementHud(CosmereMovementHud);
   coreHud.defineButtonHud(CosmereRestHud);

@@ -4,9 +4,11 @@ import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
 import { SYSTEM_ID } from './constants';
 import { watchTravel } from './movement/track';
+import { registerSettings } from './settings';
 
 Hooks.once('init', () => {
   replaceModuleCheck(CONFIG.ARGON?.CORE.CoreHud);
+  registerSettings();
   registerRefreshHooks();
 });
 

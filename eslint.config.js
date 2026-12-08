@@ -12,6 +12,16 @@ export default tseslint.config(
   },
   {
     files: ['tests/e2e/quench-module/*.js'],
-    languageOptions: { globals: { game: 'readonly', Hooks: 'readonly', CONFIG: 'readonly' } },
+    languageOptions: {
+      globals: {
+        game: 'readonly',
+        Hooks: 'readonly',
+        CONFIG: 'readonly',
+        ui: 'readonly',
+        document: 'readonly',
+        MouseEvent: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
   },
 );
