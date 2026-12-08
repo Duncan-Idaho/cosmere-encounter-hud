@@ -22,5 +22,9 @@
   "cosmere-encounter-hud.pips.action": "Actions",
   "cosmere-encounter-hud.pips.reaction": "Reaction",
   "cosmere-encounter-hud.turn.endFast": "End fast turn",
-  "cosmere-encounter-hud.turn.endSlow": "End slow turn"
+  "cosmere-encounter-hud.turn.endSlow": "End slow turn",
+  "cosmere-encounter-hud.skills.surges": "Surges",
+  "cosmere-encounter-hud.skills.rank": "Rank",
+  "cosmere-encounter-hud.skills.bonus": "Bonus",
+  "cosmere-encounter-hud.skills.override": "Override"
 }
