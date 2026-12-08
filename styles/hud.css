@@ -327,3 +327,121 @@
   height: calc(6px / var(--ech-tooltip-scale, 1));
   pointer-events: auto;
 }
+
+/*
+ * Barre d'actions (#27). Tailles d'Argon, avant l'échelle du HUD : colonne de deux petits boutons de
+ * 105 × 100 px, bouton plein de 175 × 200. Les largeurs sont fixes : `src/layout/bar.ts` les compte.
+ */
+.extended-combat-hud .action-hud .cosmere-column {
+  display: flex;
+  flex: 0 0 105px;
+  flex-direction: column;
+  width: 105px;
+  height: 200px;
+}
+
+.extended-combat-hud .action-hud .cosmere-column-full {
+  flex-basis: 175px;
+  width: 175px;
+}
+
+.extended-combat-hud .action-hud .cosmere-column > .action-element {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  cursor: pointer;
+}
+
+.extended-combat-hud .action-hud .cosmere-column > .action-element.hidden {
+  display: none;
+}
+
+/* Le nom sur deux lignes au plus, au pied du bouton. */
+.extended-combat-hud .action-hud .cosmere-column.action-element-container .action-element-title {
+  display: -webkit-box;
+  overflow: hidden;
+  height: auto;
+  max-height: 2.4em;
+  padding: 0 0.25rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.extended-combat-hud .action-hud .cosmere-more {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.extended-combat-hud .action-hud .cosmere-column .cosmere-more .action-element-title,
+.extended-combat-hud .action-hud .cosmere-column-full .cosmere-more .action-element-title {
+  display: flex;
+  position: static;
+  align-items: center;
+  justify-content: center;
+  max-height: none;
+  color: #fff;
+  font-size: 2.2rem;
+}
+
+/* Le coût une seule fois : son glyphe, en titre du panneau (le libellé reste dans `data-title`). */
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-panel::before {
+  content: '';
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: auto 80px;
+}
+
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-act1::before {
+  background-image: url('../assets/icons/act1.svg');
+}
+
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-act2::before {
+  background-image: url('../assets/icons/act2.svg');
+}
+
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-act3::before {
+  background-image: url('../assets/icons/act3.svg');
+}
+
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-free::before {
+  background-image: url('../assets/icons/free.svg');
+}
+
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-reaction::before {
+  background-image: url('../assets/icons/reaction.svg');
+}
+
+.extended-combat-hud .action-hud .actions-container.cosmere-cost-special::before {
+  background-image: url('../assets/icons/special.svg');
+}
+
+/* Le tiroir des macros : une colonne, comme les petits boutons. */
+.extended-combat-hud .action-hud .cosmere-macro-panel > .action-element {
+  width: 105px;
+  min-width: 105px;
+}
+
+/* Panneau de tour : une colonne, les libellés peuvent passer à la ligne. */
+.extended-combat-hud .action-hud .cosmere-turn-panel .cosmere-column .action-element-title {
+  max-height: 3.6em;
+  font-size: 0.9rem;
+  -webkit-line-clamp: 3;
+}
+
+/* Pack d'actions : un très petit bouton entre la valise et la réduction. */
+.extended-combat-hud .portrait-hud .player-button:has(.ceh-pack-icon) {
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  padding: 0.25rem;
+}
+
+.extended-combat-hud .ceh-pack-icon {
+  width: 24px;
+  height: 24px;
+  background: url('../assets/icons/pack.svg') center / contain no-repeat;
+}

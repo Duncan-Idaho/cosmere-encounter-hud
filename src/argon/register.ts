@@ -5,9 +5,10 @@ import type { ArgonCoreHud } from '../types/argon';
 import { defineActionPanels } from './action-panels';
 import { createDrawerPanel } from './drawer';
 import { defineMovementPanel, watchMovement } from './movement-hud';
+import { packButton } from './pack-button';
 import { defineTurnPanel, watchTurn } from './turn-panel';
 import { defineStrikePanel, defineWeaponSetsClass } from './weapons';
-import type { CosmereActor, CosmereInjuryTypes } from '../types/cosmere';
+import type { CosmereActionActor, CosmereActor, CosmereInjuryTypes } from '../types/cosmere';
 
 const translator: Translator = {
   localize: (key) => game.i18n!.localize(key),
@@ -51,6 +52,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
 
     // Remplace les boutons d'Argon : l'initiative ne se tire pas dans ce système.
     async _getButtons() {
+      const pack = packButton(this.actor as unknown as CosmereActionActor);
       return [
         {
           id: 'open-sheet',
@@ -58,6 +60,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
           label: translator.localize(`${MODULE_ID}.portrait.sheet`),
           onClick: () => void this.actor.sheet?.render(true),
         },
+        ...(pack ? [pack] : []),
         {
           id: 'toggle-minimize',
           icon: 'fas fa-caret-down',
@@ -86,9 +89,10 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   coreHud.definePortraitPanel(CosmerePortraitPanel);
   coreHud.defineDrawerPanel(createDrawerPanel(DRAWER));
   coreHud.defineMainPanels([
+    CosmereTurnPanel,
     defineStrikePanel(coreHud),
     ...defineActionPanels(coreHud.ARGON),
-    CosmereTurnPanel,
+    coreHud.ARGON.PREFAB.MacroPanel,
   ]);
   coreHud.defineWeaponSets(defineWeaponSetsClass(coreHud));
   coreHud.defineMovementHud(CosmereMovementHud);

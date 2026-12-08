@@ -1,24 +1,23 @@
 import { ACTION_COSTS, COST_LABELS, groupActionsByCost, type ActionCost } from '../actions/cost';
 import { actionTooltipData, type TooltipContext } from '../actions/tooltip';
-import type { ArgonClasses, ArgonComponentClass } from '../types/argon';
+import { panelPlan } from '../layout/bar';
+import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
 import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
-import { icon } from './icon';
-import { definePackPanel } from './pack-panel';
+import { scheduleBarFit } from './bar';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 
 /** Teinte d'Argon : 2 action gratuite, 3 réaction, 0 style normal. */
 const COLOR_SCHEMES: Partial<Record<ActionCost, number>> = { free: 2, reaction: 3 };
 
-/**
- * Un panneau par coût, qui ouvre la liste de ses actions (une barre de boutons directs déborderait
- * avec les seules actions de base) ; puis le pack d'actions et les macros d'Argon.
- */
-export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonComponentClass[] {
-  const { ActionPanel, BUTTONS, BUTTON_PANELS } = MAIN;
-
-  class CosmereActionButton extends BUTTONS.ItemButton {
+function defineActionButton({ MAIN }: ArgonClasses) {
+  class CosmereActionButton extends MAIN.BUTTONS.ItemButton {
     get hasTooltip() {
       return true;
+    }
+
+    get colorScheme() {
+      const { type } = this.item.system.activation?.cost ?? {};
+      return COLOR_SCHEMES[type === 'fre' ? 'free' : type === 'rea' ? 'reaction' : 'act1'] ?? 0;
     }
 
     get quantity() {
@@ -47,36 +46,79 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
   }
 
   guardTooltip(CosmereActionButton);
+  return CosmereActionButton;
+}
 
-  function costPanel(cost: ActionCost) {
-    const label = COST_LABELS[cost];
+/** Le bouton +N : il ouvre, dans le tiroir d'Argon, les actions qui ne tiennent pas dans la barre. */
+export function defineMoreButton(argon: ArgonClasses, ActionButton = defineActionButton(argon)) {
+  const { BUTTONS, BUTTON_PANELS } = argon.MAIN;
 
-    class CosmereCostButton extends BUTTONS.ButtonPanelButton {
-      actions: CosmereAction[] = [];
+  class CosmereMoreButton extends BUTTONS.ButtonPanelButton {
+    cost: ActionCost = 'act1';
+    actions: CosmereAction[] = [];
 
-      get label() {
-        return label;
-      }
-
-      get icon() {
-        return icon(cost);
-      }
-
-      get colorScheme() {
-        return COLOR_SCHEMES[cost] ?? 0;
-      }
-
-      async _getPanel() {
-        return new BUTTON_PANELS.ButtonPanel({
-          id: `cosmere-actions-${cost}`,
-          buttons: this.actions.map((item) => new CosmereActionButton({ item })),
-        });
-      }
+    get classes() {
+      return ['action-element', 'ech-blur', 'cosmere-more'];
     }
 
+    get label() {
+      return `+${this.actions.length}`;
+    }
+
+    get icon() {
+      return '';
+    }
+
+    get colorScheme() {
+      return COLOR_SCHEMES[this.cost] ?? 0;
+    }
+
+    async _getPanel() {
+      return new BUTTON_PANELS.ButtonPanel({
+        id: `cosmere-actions-${this.cost}`,
+        buttons: this.actions.map((item) => new ActionButton({ item })),
+      });
+    }
+  }
+
+  return { MoreButton: CosmereMoreButton, ActionButton };
+}
+
+export interface CostPanel extends ArgonComponent {
+  readonly cosmereCost: ActionCost;
+  /** Nombre d'actions du panneau au dernier rendu. */
+  readonly actionCount: number;
+  /** Range les boutons dans `columns` colonnes, le surplus derrière +N. */
+  arrange(columns: number): Promise<void>;
+}
+
+/**
+ * Un panneau par coût, titré de son glyphe : les actions en boutons directs, deux par colonne (un
+ * seul, plein, pour les actions à 3 actions) ; la place de chaque panneau vient de `bar.ts`.
+ */
+export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
+  const { ActionPanel } = argon.MAIN;
+  const { MoreButton, ActionButton } = defineMoreButton(argon);
+
+  function costPanel(cost: ActionCost) {
     class CosmereActionPanel extends ActionPanel {
+      private arranged: number | null = null;
+      private more: (InstanceType<typeof MoreButton> & { panel?: ArgonComponent }) | null = null;
+
+      get cosmereCost() {
+        return cost;
+      }
+
+      get actionCount() {
+        return this.buttons.length;
+      }
+
       get label() {
-        return label;
+        return COST_LABELS[cost];
+      }
+
+      get classes() {
+        return ['actions-container', 'cosmere-cost-panel', `cosmere-cost-${cost}`];
       }
 
       // Appelé deux fois par rendu ; sans bouton, Argon n'affiche pas le panneau.
@@ -84,10 +126,52 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
         const actions = groupActionsByCost((this.actor as unknown as CosmereActionActor).actions)[
           cost
         ];
-        if (!actions.length) return [];
-        const button = new CosmereCostButton();
-        button.actions = actions;
-        return [button];
+        return actions.map((item) => new ActionButton({ item, inActionPanel: true }));
+      }
+
+      async _renderInner() {
+        await super._renderInner();
+        this.arranged = null;
+        this.more = null;
+        // Tout d'abord ; la barre resserre ensuite ce qui ne tient pas.
+        await this.arrange(this.actionCount);
+        scheduleBarFit();
+      }
+
+      async arrange(columns: number) {
+        const buttons = this.buttons as InstanceType<typeof ActionButton>[];
+        if (!buttons.length) return;
+        const plan = panelPlan(cost, buttons.length, columns);
+        if (plan.columns === this.arranged) return;
+        this.arranged = plan.columns;
+
+        this.more?.panel?.element.remove();
+        this.more = null;
+        for (const column of this.element.querySelectorAll(':scope > .cosmere-column')) {
+          column.remove();
+        }
+        for (const button of buttons) button.element.remove();
+
+        const slots = buttons.slice(0, plan.shown).map((button) => button.element);
+        if (plan.hidden) {
+          const more = new MoreButton();
+          more.cost = cost;
+          more.actions = buttons.slice(plan.shown).map((button) => button.item);
+          Object.assign(more, { _parent: this });
+          this.more = more;
+          slots.push(more.element);
+        }
+
+        for (let index = 0; index < slots.length; index += plan.perColumn) {
+          const column = document.createElement('div');
+          column.className =
+            plan.perColumn === 2
+              ? 'cosmere-column action-element-container'
+              : 'cosmere-column cosmere-column-full';
+          column.append(...slots.slice(index, index + plan.perColumn));
+          this.element.append(column);
+        }
+        await this.more?.render();
       }
     }
     // Un nom par panneau, pour les hooks de rendu d'Argon ; le gabarit vient de la parente.
@@ -96,5 +180,5 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
     return CosmereActionPanel;
   }
 
-  return [...ACTION_COSTS.map(costPanel), definePackPanel(MAIN), PREFAB.MacroPanel];
+  return ACTION_COSTS.map(costPanel);
 }

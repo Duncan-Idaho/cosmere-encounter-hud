@@ -1,14 +1,14 @@
 import {
   ACTION_PACKS,
   grantActionPack,
+  hasActionPack,
   PACK_SETTING,
   packTargets,
   type ActionPackId,
 } from '../actions/pack';
 import { MODULE_ID } from '../constants';
-import type { ArgonClasses } from '../types/argon';
+import type { ArgonButton } from '../types/argon';
 import type { CosmereActionActor } from '../types/cosmere';
-import { icon } from './icon';
 
 function targetsFor(displayed: CosmereActionActor): CosmereActionActor[] {
   // Sans canvas, pas de sélection.
@@ -47,32 +47,16 @@ async function offerActionPack(displayed: CosmereActionActor): Promise<void> {
   );
 }
 
-/** Le bouton du pack d'actions, dans la barre ; absent sans acteur où l'utilisateur a le droit. */
-export function definePackPanel({ ActionPanel, BUTTONS }: ArgonClasses['MAIN']) {
-  class CosmerePackButton extends BUTTONS.ActionButton {
-    get label() {
-      return `${MODULE_ID}.pack.button`;
-    }
-
-    get icon() {
-      return icon('pack');
-    }
-
-    async _onLeftClick() {
-      await offerActionPack(this.actor as unknown as CosmereActionActor);
-    }
-  }
-
-  class CosmerePackPanel extends ActionPanel {
-    get label() {
-      return `${MODULE_ID}.pack.button`;
-    }
-
-    async _getButtons() {
-      return targetsFor(this.actor as unknown as CosmereActionActor).length
-        ? [new CosmerePackButton()]
-        : [];
-    }
-  }
-  return CosmerePackPanel;
+/**
+ * Le très petit bouton à côté de la valise ; `null` quand l'acteur a déjà un pack, ou sans acteur où
+ * l'utilisateur a le droit.
+ */
+export function packButton(displayed: CosmereActionActor): ArgonButton | null {
+  if (hasActionPack(displayed) || !targetsFor(displayed).length) return null;
+  return {
+    id: 'action-pack',
+    icon: 'ceh-pack-icon',
+    label: game.i18n!.localize(`${MODULE_ID}.pack.button`),
+    onClick: () => void offerActionPack(displayed),
+  };
 }

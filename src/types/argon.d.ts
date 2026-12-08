@@ -123,6 +123,8 @@ export interface ArgonActionPanel extends ArgonComponent {
   updateActionUse(): void;
   /** Masque le panneau sans bouton visible. */
   updateVisibility(): void;
+  /** Dessine le gabarit, puis les boutons (sans attendre leur rendu). */
+  _renderInner(): Promise<void>;
 }
 
 export interface ArgonActionButton extends ArgonComponent {

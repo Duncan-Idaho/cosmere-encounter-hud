@@ -60,3 +60,30 @@ export async function grantActionPack(
     await actor.createEmbeddedDocuments('Item', [pack.toObject()]);
   }
 }
+
+/**
+ * Les actions que les deux packs accordent, d'après leurs règles (3.1.2) : le pack Common, compris
+ * dans le Basic. Sans l'attaque à mains nues, que des modules remplacent par la leur.
+ */
+const PACK_ACTIONS = [
+  'aid',
+  'avoid_danger',
+  'brace',
+  'disengage',
+  'dodge',
+  'grapple',
+  'shove',
+  'recover',
+];
+
+/**
+ * L'acteur a-t-il déjà un pack ? Le système retire le pack après l'avoir ouvert : on le reconnaît à
+ * toutes ses actions ; ou au pack resté fermé parmi les objets.
+ */
+export function hasActionPack(actor: CosmereActionActor): boolean {
+  const packs: readonly string[] = ACTION_PACKS.map(({ id }) => id);
+  const items = actor.items as Iterable<{ system: { id?: string } }>;
+  if ([...items].some((item) => packs.includes(item.system.id ?? ''))) return true;
+  const owned = new Set([...actor.actions].map((action) => action.system.id));
+  return PACK_ACTIONS.every((id) => owned.has(id));
+}
