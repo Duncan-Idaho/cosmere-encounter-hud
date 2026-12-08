@@ -12,9 +12,20 @@ Work in progress: the HUD opens on characters and adversaries. Its portrait show
 investiture, conditions and injuries, opens the sheet and, for a character out of combat, takes short and long rests.
 The turn panel picks fast or slow, starts the turn when the
 earlier phases have acted, ends it (a boss plays its fast turn, then its slow one) and shows the actions and reaction
-left. The skills drawer shows a grid of icons by
-group (physical, cognitive, spiritual, then unlocked surges) with their modifiers: hover for the calculation, click to
-roll. The other panels are still empty.
+left.
+
+The actor's own actions are sorted by cost (1, 2, 3 actions, free, reaction, special); empty panels are hidden, and a
+click uses the action through the system, so Advanced Encounters counts it. Argon's macro panel is there too. The
+"Action pack" button adds the system's Basic or Common Actions Pack to the displayed actor, or to all selected tokens:
+always for the GM, and for players on their own actors unless the world setting forbids it.
+
+The strikes panel shows the weapons equipped on the sheet, plus the unarmed attack: a click uses the weapon's strike
+(action cost, test, damage, ammunition). Argon's three weapon sets are shortcuts: choosing one changes the equipment on
+the sheet and puts away the weapons it does not contain. A set the hands cannot hold is refused with a message, and
+other held objects are never removed.
+
+The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
+modifiers: hover for the calculation, click to roll.
 
 ## Requirements
 

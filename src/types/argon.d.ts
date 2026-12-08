@@ -2,8 +2,7 @@
  * Ce que le module emploie d'Argon (`enhancedcombathud` 4.1.2). Argon ne publie pas de types :
  * déclarations écrites d'après son code, à compléter à mesure des besoins.
  */
-
-import type { HeldItem } from './cosmere';
+import type { CosmereAction, HeldItem } from './cosmere';
 
 export interface ArgonComponent {
   readonly element: HTMLElement;
@@ -14,6 +13,58 @@ export interface ArgonComponent {
 }
 
 export type ArgonComponentClass<T extends ArgonComponent = ArgonComponent> = new () => T;
+
+export interface ArgonTooltipData {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  /** `label` est traduit par Argon ; rien n'est échappé. */
+  details?: { label: string; value: string }[];
+  propertiesLabel?: string;
+  properties?: { label: string }[];
+}
+
+export interface ArgonTooltip {
+  render(): Promise<unknown>;
+  _destroy(force?: boolean): void;
+}
+
+export interface ArgonItemButton extends ArgonComponent {
+  get item(): CosmereAction;
+  get quantity(): number | null;
+  get hasTooltip(): boolean;
+  get tooltipCls(): new (
+    data: ArgonTooltipData,
+    element: HTMLElement,
+    orientation: string | null,
+  ) => ArgonTooltip;
+  get tooltipOrientation(): string | null;
+  _tooltip: ArgonTooltip | null;
+  getTooltipData(): Promise<ArgonTooltipData | null>;
+  _onTooltipMouseEnter(event?: MouseEvent): Promise<void>;
+  _onMouseLeave(event?: MouseEvent): Promise<void>;
+  _onLeftClick(event?: MouseEvent): Promise<void>;
+  _renderInner(): Promise<void>;
+}
+
+export interface ArgonButtonPanelButton extends ArgonComponent {
+  /** Clé de traduction. */
+  get label(): string;
+  get icon(): string;
+  get colorScheme(): number;
+  _getPanel(): Promise<object>;
+}
+
+/** L'instance `ui.ARGON`. */
+export interface ArgonHud {
+  /** L'acteur affiché ; `null` quand le HUD est fermé. */
+  _actor?: object | null;
+  _tooltip?: ArgonTooltip | null;
+  components?: { portrait?: { refresh(): void } };
+  /** Temporisé ; reconstruit tout le HUD. */
+  refresh(): void;
+  updateSidePortraitHuds(): void;
+}
 
 export interface ArgonButton {
   id?: string;
@@ -40,31 +91,6 @@ export interface ArgonButtonHud extends ArgonComponent {
   /** `label` est une clé de traduction. */
   _getButtons(): Promise<ArgonButton[]>;
 }
-
-export interface ArgonTooltipData {
-  title: string;
-  subtitle: string;
-  description: string;
-  /** `label` : clé de traduction. */
-  details: { label: string; value: string }[];
-  propertiesLabel: string;
-  properties: { label: string }[];
-}
-
-export interface ArgonItemButton extends ArgonComponent {
-  readonly item: unknown;
-  readonly quantity: number | null;
-  readonly hasTooltip: boolean;
-  _tooltip: { _destroy(force?: boolean): void } | null;
-  getTooltipData(): Promise<ArgonTooltipData | null>;
-  _renderInner(): Promise<void>;
-  _onLeftClick(event?: Event): Promise<void>;
-}
-
-export type ArgonItemButtonClass = new (options: {
-  item: object;
-  inActionPanel?: boolean;
-}) => ArgonItemButton;
 
 export interface ArgonDrawerPanel extends ArgonComponent {
   /** Clé de traduction. */
@@ -136,9 +162,17 @@ export interface ArgonClasses {
     ActionPanel: ArgonComponentClass<ArgonActionPanel>;
     BUTTONS: {
       ActionButton: ArgonComponentClass<ArgonActionButton>;
-      ItemButton: ArgonItemButtonClass;
+      ItemButton: new (options: {
+        item: CosmereAction;
+        inActionPanel?: boolean;
+      }) => ArgonItemButton;
+      ButtonPanelButton: ArgonComponentClass<ArgonButtonPanelButton>;
+    };
+    BUTTON_PANELS: {
+      ButtonPanel: new (options: { id: string; buttons: ArgonComponent[] }) => object;
     };
   };
+  PREFAB: { MacroPanel: ArgonComponentClass };
   WeaponSets: ArgonComponentClass<ArgonWeaponSets>;
   ButtonHud: ArgonComponentClass<ArgonButtonHud>;
 }
@@ -151,7 +185,7 @@ export interface ArgonCoreHud {
   definePortraitPanel(panel: ArgonComponentClass<ArgonPortraitPanel>): void;
   defineDrawerPanel(panel: ArgonComponentClass<ArgonDrawerPanel>): void;
   /** Ajoute à la liste, dans l'ordre d'affichage. */
-  defineMainPanels(panels: ArgonComponentClass<ArgonActionPanel>[]): void;
+  defineMainPanels(panels: ArgonComponentClass[]): void;
   defineWeaponSets(weaponSets: ArgonComponentClass<ArgonWeaponSets>): void;
   /** `null` retire le suivi du déplacement. */
   defineMovementHud(movementHud: ArgonComponentClass | null): void;

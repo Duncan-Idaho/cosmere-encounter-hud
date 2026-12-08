@@ -10,6 +10,7 @@ const argonUi = { _actor: null as unknown, refresh: vi.fn() };
 beforeEach(() => {
   vi.stubGlobal('ui', { notifications: notify, ARGON: argonUi });
   vi.stubGlobal('game', {
+    tooltip: { deactivate: vi.fn() },
     i18n: {
       localize: (key: string) => key,
       format: (key: string, data: { names: string }) => `${key}:${data.names}`,

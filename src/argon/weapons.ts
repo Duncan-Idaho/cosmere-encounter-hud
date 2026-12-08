@@ -7,6 +7,7 @@ import type { ArgonCoreHud } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
 import { matchesLoadout, planLoadout } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../weapons/strikes';
+import { dismissTooltip, guardTooltip } from './tooltip-guard';
 
 const ARGON_ID = 'enhancedcombathud';
 
@@ -21,7 +22,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
 
   class CosmereStrikeButton extends ItemButton {
     private get strikeItem() {
-      return this.item as HeldItem;
+      return this.item as unknown as HeldItem;
     }
 
     get quantity() {
@@ -53,13 +54,14 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     }
 
     async _onLeftClick() {
-      this._tooltip?._destroy(true);
+      dismissTooltip(this);
       // Coût, test, dégâts et munitions : le système et Advanced Encounters s'en chargent.
       // `null` en retour (abandon, blocage) n'est pas une erreur.
       await strikeOf(this.strikeItem)?.use({ actor: this.actor });
     }
   }
 
+  guardTooltip(CosmereStrikeButton);
   return CosmereStrikeButton;
 }
 
@@ -74,7 +76,9 @@ export function defineStrikePanel(coreHud: ArgonCoreHud) {
 
     async _getButtons() {
       return strikeItems(asActor(this.actor)).map(
-        (item) => new CosmereStrikeButton({ item, inActionPanel: true }),
+        (item) =>
+          // Une arme ou une action : Argon n'en lit que le nom et l'image.
+          new CosmereStrikeButton({ item: item as never, inActionPanel: true }),
       );
     }
   }
