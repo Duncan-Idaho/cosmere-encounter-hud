@@ -40,6 +40,28 @@ npm run test:e2e   # dans Foundry, voir plus bas
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés.
 - Ne jamais lire le dépôt `boxfriend/enhancedcombathud-cosmere` (sans licence) : le README y renvoie, rien de plus.
 
+### Dimensionnement du HUD (à lire avant tout style)
+
+Retour d'expérience de l'humain : c'est ce qui a le plus mis en échec les sessions sur la version précédente, avec des
+éléments beaucoup trop petits ou beaucoup trop gros.
+
+Argon 4.1.2 met **tout le HUD à l'échelle** par `transform: scale(e)` (`scripts/app/CoreHud.js`, `setPosition`) :
+
+- réglage client `autoScale`, actif par défaut : `e = window.innerHeight / 2000`, plafonné à 1 (758 px de haut : 0,38 ;
+  900 : 0,45 ; 1080 : 0,54 ; 1440 : 0,72) ;
+- sinon, réglage client `scale`, de 0,1 à 1, 0,5 par défaut ;
+- les infobulles ont leur propre réglage, `tooltipScale` (0,7 par défaut).
+
+Une taille écrite en CSS n'est donc **pas** la taille à l'écran : à 1080 px de haut, un texte de 20 px s'affiche à
+11 px environ. `offsetWidth` et `offsetHeight` donnent la taille avant échelle, `getBoundingClientRect()` la taille
+affichée.
+
+- Reprendre les proportions des éléments voisins d'Argon plutôt que des tailles habituelles d'une page web.
+- Juger la taille **affichée**, à plusieurs hauteurs de fenêtre (au moins 758 et 1440 px) et avec `autoScale`
+  désactivé ; une capture à la seule taille des bancs (1600 × 900) ne suffit pas.
+- Aucun écouteur de redimensionnement de la fenêtre trouvé dans les scripts d'Argon : après un changement de taille,
+  redessiner le HUD avant de mesurer (non vérifié en jeu).
+
 ### Bancs dans Foundry (`npm run test:e2e`)
 
 Construit le module, lance une instance neuve de l'atelier, crée le monde de démonstration, joue les essais en MJ et en

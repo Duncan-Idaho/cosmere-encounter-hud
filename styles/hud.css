@@ -1,0 +1,163 @@
+/* Portrait : texte clair sur fond sombre, lisible quelle que soit l'image. */
+.extended-combat-hud .ceh-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+  color: #fff;
+  text-shadow: 0 0 4px #000;
+}
+
+.extended-combat-hud .ceh-resources,
+.extended-combat-hud .ceh-injuries {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.1rem;
+}
+
+.extended-combat-hud .ceh-resource,
+.extended-combat-hud .ceh-injury {
+  display: flex;
+  align-items: center;
+  gap: 0.6ch;
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 70%);
+}
+
+.extended-combat-hud .ceh-resource dt,
+.extended-combat-hud .ceh-resource dd {
+  margin: 0;
+}
+
+.extended-combat-hud .ceh-resource dd {
+  margin-left: auto;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.extended-combat-hud .ceh-resource {
+  min-width: 14rem;
+  border-left: 4px solid;
+}
+
+.extended-combat-hud .ceh-resource[data-resource='hea'] {
+  border-color: #d9534f;
+}
+
+.extended-combat-hud .ceh-resource[data-resource='foc'] {
+  border-color: #5bc0de;
+}
+
+.extended-combat-hud .ceh-resource[data-resource='inv'] {
+  border-color: #f0c75e;
+}
+
+.extended-combat-hud .ceh-injury {
+  font-size: 0.95rem;
+}
+
+.extended-combat-hud .ceh-injury img {
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 0;
+}
+
+.extended-combat-hud .ceh-injury-detail {
+  font-weight: 400;
+}
+
+/* Panneau de tour : le bloc des pastilles précède les boutons. Les couleurs des pastilles sont celles d'Argon. */
+.extended-combat-hud .cosmere-turn-pips {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 175px;
+  min-height: 200px;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  background-color: var(--ech-mainAction-base-background);
+  border: 1px solid var(--ech-mainAction-base-border);
+  color: var(--ech-mainAction-base-color);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.extended-combat-hud .cosmere-turn-speed {
+  text-transform: uppercase;
+}
+
+.extended-combat-hud .cosmere-pips {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.extended-combat-hud .actions-container .cosmere-pips .action-pip {
+  width: 36px;
+}
+
+/*
+ * Tiroir des compétences, dans celui d'Argon (`.ability-menu`, 375 px de large). Tailles avant l'échelle
+ * du HUD : 0,38 à 758 px de haut, 0,5 sans échelle automatique, 0,72 à 1440 px.
+ */
+.extended-combat-hud .ceh-skills ul > li.ability {
+  padding: 0.1rem 0.5rem;
+}
+
+/* Le titre d'un groupe occupe toute la largeur de la grille. */
+.extended-combat-hud .ceh-skills .collapsible-panel > li.ability-title {
+  padding-top: 0.4rem;
+  font-size: 1.1rem;
+}
+
+.extended-combat-hud .ceh-skills .collapsible-panel > li.ability-title > span {
+  grid-column: 1 / -1;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i,
+.extended-combat-hud .ceh-skills .ceh-skill img {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  font-size: 30px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill-mod {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.extended-combat-hud .ceh-skills .ceh-untrained {
+  opacity: 0.45;
+}
+
+/* En gras à partir du rang 1 seulement. */
+.extended-combat-hud .ceh-skills .ceh-untrained .ceh-skill-mod {
+  font-weight: 400;
+}
+
+.extended-combat-hud .ceh-skills span:hover > .ceh-skill {
+  text-shadow: 0 0 8px currentcolor;
+}

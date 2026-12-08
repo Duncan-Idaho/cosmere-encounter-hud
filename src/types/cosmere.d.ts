@@ -30,3 +30,67 @@ export interface CosmereSkillActor {
   powers?: { system: { skill?: string | null }; img?: string | null }[];
   rollSkill?(skillId: string): Promise<unknown>;
 }
+
+export interface CosmereResource {
+  value: number;
+  /** Valeur dérivée du système : `value` tient compte du remplacement et du bonus. */
+  max: { value: number };
+}
+
+export interface CosmereItem {
+  id: string;
+  name: string;
+  img: string;
+  type: string;
+  system: {
+    /** Blessure : son type (`CONFIG.COSMERE.injury.types`). */
+    type?: string;
+    /** Blessure : jours. */
+    duration?: { remaining: number | null };
+  };
+}
+
+export interface CosmereActor {
+  uuid: string;
+  type: string;
+  items: Iterable<CosmereItem>;
+  system: { resources: Partial<Record<'hea' | 'foc' | 'inv', CosmereResource>> };
+  /** Dialogue puis jet de récupération ; sans effet hors personnage. */
+  shortRest(): Promise<void>;
+  /** Dialogue de confirmation, puis PV et focalisation au maximum. */
+  longRest(): Promise<void>;
+}
+
+export type CosmereInjuryTypes = Record<string, { label: string } | undefined>;
+
+/**
+ * Un combattant, avec les classes d'Advanced Encounters (1.3.1) qui remplacent celles du système.
+ * Un boss en a deux, réels : un en tour rapide, un en tour lent.
+ */
+export interface CosmereCombatant {
+  readonly id: string | null;
+  readonly actorId: string | null;
+  readonly tokenId: string | null;
+  readonly actor: { type: string } | null;
+  readonly turnSpeed: 'fast' | 'slow';
+  readonly activated: boolean;
+  readonly isBoss: boolean;
+  readonly isDefeated: boolean;
+  readonly hidden: boolean;
+  readonly isOwner: boolean;
+  getFlag(scope: string, key: string): unknown;
+  toggleTurnSpeed(): Promise<unknown>;
+  markActivated(): Promise<unknown>;
+}
+
+export interface CosmereCombat {
+  readonly started: boolean;
+  /** `null` : personne n'agit. */
+  readonly turn: number | null;
+  /** Avec Advanced Encounters, celui qui agit. */
+  readonly combatant: CosmereCombatant | null | undefined;
+  readonly combatants: Iterable<CosmereCombatant>;
+  setCurrentTurnFromCombatant(combatant: CosmereCombatant): Promise<unknown>;
+  /** Avec Advanced Encounters, finit le tour : plus personne n'agit. */
+  nextTurn(): Promise<unknown>;
+}

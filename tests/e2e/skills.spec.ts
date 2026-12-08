@@ -100,18 +100,47 @@ async function expectAllVisible(page: Page, count: number): Promise<void> {
     .toEqual({ overflow: 0, hidden: [] });
 }
 
-test('tiroir des compétences : surges, et dernière rangée visible à 758 px de haut', async ({
+/** Redessine le HUD à une hauteur de fenêtre, et attend l'échelle qu'Argon doit lui donner. */
+async function showAt(page: Page, height: number, scale: number): Promise<void> {
+  await page.setViewportSize({ width: 1600, height });
+  // Un témoin sur l'ancien tiroir : ne rien mesurer avant que le nouveau l'ait remplacé.
+  await page.evaluate(() => {
+    ui.ARGON.components.drawer.element.dataset.cehOld = '1';
+    ui.ARGON.refresh();
+  });
+  await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
+  await expect(skill(page, 'all')).toBeVisible();
+  // 375 px : la largeur du tiroir avant échelle.
+  await expect
+    .poll(async () => Math.round((await drawer(page).boundingBox())?.width ?? 0))
+    .toBe(Math.round(375 * scale));
+}
+
+/** La taille affichée, échelle comprise, de l'icône et du modificateur. */
+const displayed = (page: Page) =>
+  skill(page, 'ath').evaluate((cell) => ({
+    icon: cell.querySelector('i')!.getBoundingClientRect().height,
+    modifier: cell.querySelector('.ceh-skill-mod')!.getBoundingClientRect().height,
+  }));
+
+const SCREENS = [
+  { height: 758, auto: true, scale: 758 / 2000 },
+  { height: 1080, auto: true, scale: 1080 / 2000 },
+  { height: 1440, auto: true, scale: 1440 / 2000 },
+  // Sans l'échelle automatique, au réglage par défaut d'Argon.
+  { height: 758, auto: false, scale: 0.5 },
+];
+
+test('tiroir des compétences : surges, tout visible et lisible à plusieurs tailles', async ({
   gm,
   gmSession,
 }, testInfo) => {
-  await gm.setViewportSize({ width: 1600, height: 758 });
   await openDrawer(gm);
   const core = (await actorSkills(gm)).length;
   await expect(skill(gm, 'all')).toHaveCount(0);
-  await expectAllVisible(gm, core);
 
   try {
-    // Un pouvoir débloque sa compétence : un quatrième groupe.
+    // Un pouvoir débloque la compétence de son identifiant : un quatrième groupe.
     await gm.evaluate(async (name) => {
       await game.actors
         .getName(name)
@@ -121,25 +150,19 @@ test('tiroir des compétences : surges, et dernière rangée visible à 758 px d
     }, DEMO.character);
     await expect(skill(gm, 'all')).toBeVisible();
     await expect(drawer(gm).locator('.collapsible-panel .ability-title')).toHaveCount(4);
-    await expectAllVisible(gm, core + 1);
-    await testInfo.attach('tiroir-758', {
-      body: await gm.screenshot(),
-      contentType: 'image/png',
-    });
-    await gm.screenshot({ path: testInfo.outputPath('tiroir-758.png') });
 
-    // Sans l'échelle automatique d'Argon (taille réelle), le cas le plus serré.
-    await gm.evaluate(async () => {
-      await game.settings.set('enhancedcombathud', 'scale', 1);
-      await game.settings.set('enhancedcombathud', 'autoScale', false);
-    });
-    // Le HUD est redessiné en différé : attendre qu'il soit à l'échelle 1 (375 px de large).
-    await expect
-      .poll(async () => Math.round((await drawer(gm).boundingBox())?.width ?? 0))
-      .toBe(375);
-    await expect(skill(gm, 'all')).toBeVisible();
-    await expectAllVisible(gm, core + 1);
-    await gm.screenshot({ path: testInfo.outputPath('tiroir-758-echelle-1.png') });
+    for (const { height, auto, scale } of SCREENS) {
+      await gm.evaluate((auto) => game.settings.set('enhancedcombathud', 'autoScale', auto), auto);
+      await showAt(gm, height, scale);
+      await expectAllVisible(gm, core + 1);
+      const size = await displayed(gm);
+      expect(size.icon).toBeCloseTo(36 * scale, 0);
+      // Un chiffre de moins de 9 px ne se lit pas.
+      expect(size.modifier).toBeGreaterThan(9);
+      await gm.screenshot({
+        path: testInfo.outputPath(`tiroir-${height}-${auto ? 'auto' : 'fixe'}.png`),
+      });
+    }
   } finally {
     await gm.evaluate(async (name) => {
       await game.settings.set('enhancedcombathud', 'autoScale', true);
