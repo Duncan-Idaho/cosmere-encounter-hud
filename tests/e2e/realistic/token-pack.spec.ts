@@ -1,8 +1,24 @@
-// Le cas de la recette, avec les modules de règles du poste : un chanteur du World Guide posé en
-// jeton non lié reçoit un pack du Handbook. Rien de ces modules n'est écrit ici que des noms.
+// Le cas de la recette : un chanteur du World Guide posé en jeton non lié reçoit un pack du
+// Handbook. Rien de ces modules n'est écrit ici que des noms.
 import { expect, test } from '../fixtures';
 import { panel } from '../hud';
-import { HANDBOOK_ID, WORLDGUIDE_ID } from './modules';
+import { UNIVERSE } from './demo';
+
+const HANDBOOK_ID = 'cosmere-rpg-stormlight-handbook';
+const WORLDGUIDE_ID = 'cosmere-rpg-stormlight-worldguide';
+const SCENE = 'Jetons non liés';
+
+test.skip(UNIVERSE !== 'stormlight', 'essais du monde Stormlight');
+
+// Le monde est partagé. La scène entière : sans canvas, Foundry échoue à supprimer un jeton seul.
+test.afterEach(async ({ gm }) => {
+  await gm.evaluate(async (name) => {
+    const scene = game.scenes.getName(name);
+    const actors = scene?.tokens.map((t: any) => t.actorId as string) ?? [];
+    await scene?.delete();
+    await Actor.deleteDocuments(actors);
+  }, SCENE);
+});
 
 const CASES = [
   { singer: 'Warform Singer', pack: 'Basic Actions Pack' },
@@ -11,18 +27,21 @@ const CASES = [
 
 for (const { singer, pack } of CASES) {
   test(`${pack} du Handbook sur le jeton d'un ${singer}`, async ({ gm }) => {
+    // Le Handbook n'est lié que si sa copie sur le poste est complète.
+    test.skip(
+      !(await gm.evaluate((id) => !!game.modules.get(id)?.active, HANDBOOK_ID)),
+      'Stormlight Handbook absent du poste',
+    );
     // Les notes de version (système, Advanced Encounters) couvrent le HUD à la première connexion.
     await gm.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
     const { uuid, before, granted } = await gm.evaluate(
-      async ({ singer, pack, handbook, worldguide }) => {
+      async ({ singer, pack, handbook, worldguide, sceneName }) => {
         const bestiary = game.packs.get(
           `${worldguide}.stormlight-world-guide-adversaries-and-bestiary`,
         );
         const entry = (await bestiary.getIndex()).find((e: any) => e.name === singer);
         const actor = await game.actors.importFromCompendium(bestiary, entry._id);
-        const scene =
-          game.scenes.active ??
-          (await Scene.create({ name: 'Règles', width: 1000, height: 1000, active: true }));
+        const scene = await Scene.create({ name: sceneName, width: 1000, height: 1000 });
         const [token] = await scene.createEmbeddedDocuments('Token', [
           { name: singer, actorId: actor.id, actorLink: actor.prototypeToken.actorLink },
         ]);
@@ -35,7 +54,7 @@ for (const { singer, pack } of CASES) {
         await token.actor.createEmbeddedDocuments('Item', [item]);
         return { uuid: token.actor.uuid as string, before, granted };
       },
-      { singer, pack, handbook: HANDBOOK_ID, worldguide: WORLDGUIDE_ID },
+      { singer, pack, handbook: HANDBOOK_ID, worldguide: WORLDGUIDE_ID, sceneName: SCENE },
     );
     const state = () =>
       gm.evaluate(async (id) => {

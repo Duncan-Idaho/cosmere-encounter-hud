@@ -24,6 +24,7 @@ describe('module construit', () => {
       'templates/portrait.hbs',
       'styles/hud.css',
       'assets/icons/act1.svg',
+      'assets/icons/knife.svg',
       'README.md',
       'LICENSE',
     ];
@@ -39,6 +40,9 @@ describe('module construit', () => {
     vi.stubGlobal('Hooks', { on: register, once: register });
     vi.stubGlobal('CONFIG', { ARGON: coreHud.ARGON });
     vi.stubGlobal('game', { system: { id: 'cosmere-rpg' }, settings: { register: vi.fn() } });
+
+    vi.stubGlobal('document', { addEventListener: vi.fn() });
+    vi.stubGlobal('MutationObserver', class {});
 
     await import(pathToFileURL(join(outDir, 'cosmere-encounter-hud.js')).href);
     hooks.get('init')?.();
