@@ -21,6 +21,7 @@ export function fakeCoreHud() {
   }
   class ActionPanel {}
   class WeaponSets {}
+  class MovementHud {}
   class PassTurnPanel {}
   class ActionButton {}
   class ItemButton {
@@ -50,6 +51,7 @@ export function fakeCoreHud() {
         BUTTON_PANELS: { ButtonPanel },
       },
       WeaponSets,
+      MovementHud,
       ButtonHud,
       PREFAB: { PassTurnPanel, MacroPanel },
     },

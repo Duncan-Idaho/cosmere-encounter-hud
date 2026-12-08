@@ -25,7 +25,7 @@ interface Turn {
 }
 
 /** Le combat affiché et l'entrée de l'acteur du composant ; `null` s'il n'y est pas. */
-function currentTurn({ actor, token }: ArgonComponent): Turn | null {
+export function currentTurn({ actor, token }: ArgonComponent): Turn | null {
   const combat = game.combat as unknown as CosmereCombat | null | undefined;
   if (!combat || !actor) return null;
   const combatant = turnEntry(combat, actorCombatants(combat, actor, token?.id));

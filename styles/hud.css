@@ -160,3 +160,121 @@
 .extended-combat-hud .ceh-skills span:hover > .ceh-skill {
   text-shadow: 0 0 8px currentcolor;
 }
+
+/*
+ * Grille de déplacement, à la place de celle d'Argon (115 × 375 px avant l'échelle du HUD, voir
+ * `.movement-hud`). Un mode par bande de 115 px, côte à côte et sur toute la hauteur : empilées, les
+ * grilles devenaient illisibles. Les colonnes se partagent la largeur de la bande, les cases la hauteur.
+ * Couleurs du thème d'Argon.
+ */
+.extended-combat-hud .movement-hud.cosmere-movement {
+  flex-direction: row;
+  justify-content: flex-start;
+  width: auto;
+  padding: 0.4rem 0;
+  line-height: 1.1;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode {
+  display: flex;
+  flex: 0 0 113px;
+  flex-direction: column;
+  gap: 0.2rem;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: 0 0.35rem;
+  opacity: 0.65;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode-active {
+  opacity: 1;
+}
+
+/* Argon réserve 115 px à droite du portrait : une bande de plus par mode (cinq : walk à blink et un autre). */
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(2)) .portrait-hud {
+  margin-right: 228px;
+}
+
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(3)) .portrait-hud {
+  margin-right: 341px;
+}
+
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(4)) .portrait-hud {
+  margin-right: 454px;
+}
+
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(5)) .portrait-hud {
+  margin-right: 567px;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode-label {
+  overflow: hidden;
+  font-size: 1.2rem;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode-active .cosmere-mode-label {
+  font-weight: 700;
+  border-bottom: 3px solid var(--ech-movement-baseMovement-background);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode-counts {
+  display: flex;
+  justify-content: space-around;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-count-traveled {
+  color: #fff;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-count-open {
+  color: var(--ech-movement-baseMovement-background);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-count-potential {
+  color: var(--ech-movement-dashMovement-background);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode-grid {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 5px;
+  min-height: 0;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-mode-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  gap: 3px;
+  max-width: 30px;
+  min-height: 0;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-cell {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  max-height: 25px;
+  min-height: 0;
+  border-radius: 3px;
+}
+
+/* Parcouru : plein et clair ; ouvert : la couleur du déplacement ; potentiel : un contour seulement. */
+.extended-combat-hud .cosmere-movement .cosmere-cell-traveled {
+  background-color: #e8e8e8;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-cell-open {
+  background-color: var(--ech-movement-baseMovement-background);
+  box-shadow: 0 0 10px var(--ech-movement-baseMovement-boxShadow);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-cell-potential {
+  border: 3px solid var(--ech-movement-dashMovement-background);
+}

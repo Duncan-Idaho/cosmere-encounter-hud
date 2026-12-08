@@ -93,8 +93,8 @@ Dans `tests/e2e/` :
   **et** en joueur et remet le monde comme il l'a trouvé. Rapports : `test-results/…/quench-<qui>.json`.
 - Les essais partagent le monde et passent un par un : un essai qui le modifie le restaure.
 - Le monde de démonstration donne au rôle joueur le droit de parcourir les fichiers : Quench l'exige.
-- Sans canvas : `ui.ARGON.bind(acteur)` ouvre le HUD ; rien de ce qui dépend du canvas (déplacement, cibles) n'est
-  couvert.
+- Sans canvas par défaut : `ui.ARGON.bind(acteur)` ouvre le HUD, sans zone de déplacement (Argon ne la crée qu'avec un
+  jeton). `join(…, { canvas: true })` charge la scène (`movement.spec.ts`) ; le ciblage n'est pas couvert.
 
 ### Essai à la main dans Foundry
 

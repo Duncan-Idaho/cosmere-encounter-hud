@@ -148,6 +148,15 @@ export interface ArgonWeaponSets extends ArgonComponent {
   _onSetChange(change: { sets: object; active: string }): Promise<void>;
 }
 
+export interface ArgonMovementHud extends ArgonComponent {
+  get visible(): boolean;
+  get classes(): string[];
+  _renderInner(): Promise<void>;
+  /** Appelé à la fin de chaque rendu. */
+  updateMovement(): void;
+  onTokenUpdate(updates: object): void;
+}
+
 export interface ArgonClasses {
   CORE: { CoreHud: ArgonCoreHud };
   PORTRAIT: {
@@ -174,6 +183,7 @@ export interface ArgonClasses {
   };
   PREFAB: { MacroPanel: ArgonComponentClass };
   WeaponSets: ArgonComponentClass<ArgonWeaponSets>;
+  MovementHud: ArgonComponentClass<ArgonMovementHud>;
   ButtonHud: ArgonComponentClass<ArgonButtonHud>;
 }
 

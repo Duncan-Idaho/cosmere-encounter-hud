@@ -53,6 +53,7 @@ describe('module construit', () => {
         (panel) => panel !== coreHud.ARGON.PREFAB.MacroPanel,
       ),
       coreHud.defineButtonHud.mock.calls[0]?.[0],
+      coreHud.defineMovementHud.mock.calls[0]?.[0],
     ] as { name: string }[];
     expect(classes.map(({ name }) => name)).toEqual([
       'CosmerePortraitPanel',
@@ -68,6 +69,7 @@ describe('module construit', () => {
       'CosmerePackPanel',
       'CosmereTurnPanel',
       'CosmereRestHud',
+      'CosmereMovementHud',
     ]);
   }, 60_000);
 });
