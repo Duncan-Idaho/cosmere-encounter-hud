@@ -74,7 +74,10 @@
   font-weight: 400;
 }
 
-/* Panneau de tour : le bloc des pastilles précède les boutons. Les couleurs des pastilles sont celles d'Argon. */
+/*
+ * Panneau de tour : le bloc des pastilles précède les boutons. Argon met tout le HUD à l'échelle : la
+ * police est celle des titres de panneau (1,2rem), les pastilles gardent sa taille et ses couleurs.
+ */
 .extended-combat-hud .cosmere-turn-pips {
   display: flex;
   flex-direction: column;
@@ -87,7 +90,7 @@
   background-color: var(--ech-mainAction-base-background);
   border: 1px solid var(--ech-mainAction-base-border);
   color: var(--ech-mainAction-base-color);
-  font-size: 0.9rem;
+  font-size: 1.2rem;
   text-align: center;
 }
 
@@ -100,10 +103,6 @@
   justify-content: center;
   gap: 0.4rem;
   margin-top: 0.25rem;
-}
-
-.extended-combat-hud .actions-container .cosmere-pips .action-pip {
-  width: 36px;
 }
 
 /*
