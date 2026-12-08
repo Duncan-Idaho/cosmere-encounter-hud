@@ -8,7 +8,9 @@ Combat HUD for the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg) 
 > For a HUD written by a human, see boxfriend's module:
 > [enhancedcombathud-cosmere](https://github.com/boxfriend/enhancedcombathud-cosmere).
 
-Work in progress: the HUD opens on characters and adversaries, but its panels are still empty.
+Work in progress: the HUD opens on characters and adversaries. Its portrait shows paths, health, focus,
+investiture, conditions and injuries, opens the sheet and, for a character out of combat, takes short and long rests.
+The other panels are still empty.
 
 ## Requirements
 

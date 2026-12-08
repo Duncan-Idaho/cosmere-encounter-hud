@@ -7,7 +7,9 @@ function moduleFiles() {
     'module.json',
     'README.md',
     'LICENSE',
-    ...readdirSync(new URL('./lang', import.meta.url)).map((file) => `lang/${file}`),
+    ...['lang', 'templates', 'styles'].flatMap((folder) =>
+      readdirSync(new URL(`./${folder}`, import.meta.url)).map((file) => `${folder}/${file}`),
+    ),
   ];
   return {
     name: 'foundry-module-files',

@@ -1,4 +1,13 @@
 {
   "cosmere-encounter-hud.drawer.title": "Compétences",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.panel.actions": "Actions",
+  "cosmere-encounter-hud.resource.hea": "PV",
+  "cosmere-encounter-hud.resource.foc": "Focalisation",
+  "cosmere-encounter-hud.resource.inv": "Investiture",
+  "cosmere-encounter-hud.injury.remaining": "{type} · {days} j",
+  "cosmere-encounter-hud.portrait.injuries": "Blessures",
+  "cosmere-encounter-hud.portrait.sheet": "Ouvrir la fiche",
+  "cosmere-encounter-hud.portrait.minimize": "Réduire",
+  "cosmere-encounter-hud.rest.short": "Repos court",
+  "cosmere-encounter-hud.rest.long": "Repos long"
 }
