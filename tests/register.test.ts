@@ -55,13 +55,12 @@ describe('registerArgon', () => {
     expect(panels[7]).toBe(ARGON.PREFAB.MacroPanel);
   });
 
-  it('déclare un tiroir vide', () => {
+  it('titre le tiroir', () => {
     const coreHud = fakeCoreHud();
 
     registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
 
     const drawer = new (declared(coreHud.defineDrawerPanel))();
-    expect(drawer.categories).toEqual([]);
     expect(drawer.title).toBe('cosmere-encounter-hud.drawer.title');
   });
 

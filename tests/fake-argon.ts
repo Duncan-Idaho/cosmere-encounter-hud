@@ -13,7 +13,12 @@ export function fakeCoreHud() {
   }
   class Effect {}
   class ButtonHud {}
-  class DrawerPanel {}
+  class DrawerPanel {
+    _expandPanel() {}
+  }
+  class DrawerButton {
+    constructor(readonly cells: unknown[]) {}
+  }
   class ActionPanel {}
   class WeaponSets {}
   class PassTurnPanel {}
@@ -38,7 +43,7 @@ export function fakeCoreHud() {
     ARGON: {
       CORE: { CoreHud },
       PORTRAIT: { PortraitPanel, Effect },
-      DRAWER: { DrawerPanel },
+      DRAWER: { DrawerPanel, DrawerButton },
       MAIN: {
         ActionPanel,
         BUTTONS: { ActionButton, ItemButton, ButtonPanelButton },

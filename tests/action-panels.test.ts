@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineActionPanels } from '../src/argon/action-panels';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
-import { fakeAction } from './fake-cosmere';
+import { fakeAction } from './fake-action';
 
 interface Component {
   label: string;

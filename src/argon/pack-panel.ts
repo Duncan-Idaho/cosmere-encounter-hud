@@ -42,7 +42,7 @@ async function offerActionPack(displayed: CosmereActionActor): Promise<void> {
   if (!id) return;
   await grantActionPack(id, targets);
   const pack = ACTION_PACKS.find((p) => p.id === id)!.name;
-  (ui.notifications as unknown as { info(message: string): void }).info(
+  (ui as unknown as { notifications: { info(message: string): void } }).notifications.info(
     game.i18n!.format(`${MODULE_ID}.pack.done`, { pack, actors: names }),
   );
 }

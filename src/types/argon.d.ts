@@ -92,7 +92,21 @@ export interface ArgonButtonHud extends ArgonComponent {
 export interface ArgonDrawerPanel extends ArgonComponent {
   /** Clé de traduction. */
   get title(): string;
+  get classes(): string[];
   get categories(): object[];
+  /** Méthode interne : ouvre ou ferme l'onglet, et fixe sa hauteur maximale. */
+  _expandPanel(index: number | string | null): void;
+}
+
+export interface ArgonDrawerCell {
+  /** HTML. */
+  label: string;
+  onClick?: (event: Event) => void;
+}
+
+/** Une ligne du tiroir. */
+export interface ArgonDrawerButton extends ArgonComponent {
+  get interceptDialogs(): boolean;
 }
 
 export interface ArgonActionPanel extends ArgonComponent {
@@ -128,7 +142,10 @@ export interface ArgonClasses {
     PortraitPanel: ArgonComponentClass<ArgonPortraitPanel>;
     Effect: ArgonComponentClass<ArgonEffect>;
   };
-  DRAWER: { DrawerPanel: ArgonComponentClass<ArgonDrawerPanel> };
+  DRAWER: {
+    DrawerPanel: ArgonComponentClass<ArgonDrawerPanel>;
+    DrawerButton: new (cells: ArgonDrawerCell[]) => ArgonDrawerButton;
+  };
   MAIN: {
     ActionPanel: ArgonComponentClass<ArgonActionPanel>;
     BUTTONS: {

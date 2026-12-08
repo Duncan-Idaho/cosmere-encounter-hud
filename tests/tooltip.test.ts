@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionTooltipData } from '../src/actions/tooltip';
-import { fakeAction } from './fake-cosmere';
+import { fakeAction } from './fake-action';
 
 const context = {
   localize: (key: string) => `[${key}]`,

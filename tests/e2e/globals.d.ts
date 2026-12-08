@@ -10,5 +10,6 @@ declare const Actor: any;
 declare const User: any;
 declare const Scene: any;
 declare const Combat: any;
+declare const CONFIG: any;
 declare const Item: any;
 declare const fromUuid: any;

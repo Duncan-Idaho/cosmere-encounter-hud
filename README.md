@@ -17,8 +17,10 @@ left.
 The actor's own actions are sorted by cost (1, 2, 3 actions, free, reaction, special); empty panels are hidden, and a
 click uses the action through the system, so Advanced Encounters counts it. Argon's macro panel is there too. The
 "Action pack" button adds the system's Basic or Common Actions Pack to the displayed actor, or to all selected tokens:
-always for the GM, and for players on their own actors unless the world setting forbids it. The skills drawer is still
-empty.
+always for the GM, and for players on their own actors unless the world setting forbids it.
+
+The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
+modifiers: hover for the calculation, click to roll.
 
 ## Requirements
 
@@ -26,6 +28,17 @@ empty.
 - `cosmere-rpg` system 3.1.2 or later
 - Modules: Argon (`enhancedcombathud`) and Cosmere Advanced Encounters (`cosmere-advanced-encounters`)
 - Not compatible with `enhancedcombathud-cosmere-rpg`: disable it first
+
+## Installation
+
+In Foundry's setup screen, **Add-on Modules → Install Module**, paste a manifest URL:
+
+- latest stable release (none published yet):
+  `https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/latest/download/module.json`
+- a given release or pre-release:
+  `https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/download/<tag>/module.json`
+
+A pre-release is never "latest": install the next one by its own URL.
 
 ## Development
 
@@ -39,6 +52,27 @@ npm test
 
 Link `dist/` as the module folder of a test instance. The build is not minified: Argon derives templates and hooks
 from class names.
+
+## Releasing
+
+The tag is the version (`v1.2.3`): `version` stays `0.0.0` in the repository. Publishing a GitHub release runs
+`.github/workflows/release.yml`, which builds and checks the tagged commit, then attaches `module.json` and
+`module.zip` to the release. In that `module.json`, `manifest` points to the latest stable release (where Foundry
+looks for updates) and `download` to the zip of this very release.
+
+1. Check that `main` is green and pick a tag never used before.
+2. Publish a pre-release (a stable release, without `--prerelease`, only when the maintainer asks for it):
+   ```
+   gh release create v0.0.1 --target main --prerelease --title v0.0.1 --generate-notes
+   ```
+3. Wait for the `Release` run (`gh run watch`): the release can only be installed once its two files are attached.
+   If the run fails, fix `main` and publish a new tag.
+4. On a Windows machine set up for the Foundry test benches (see `CLAUDE.md`), check that a fresh instance installs
+   it by its manifest URL and opens the HUD (PowerShell):
+   ```
+   $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/download/v0.0.1/module.json'
+   npm run test:release
+   ```
 
 ## License
 

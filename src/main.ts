@@ -1,6 +1,8 @@
+import { watchDrawer } from './argon/drawer';
 import { replaceModuleCheck } from './argon/module-check';
 import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
+import { SYSTEM_ID } from './constants';
 import { registerSettings } from './settings';
 
 Hooks.once('init', () => {
@@ -12,4 +14,5 @@ Hooks.once('init', () => {
 // Émis par Argon à `ready`.
 Hooks.on('argonInit', (coreHud) => {
   registerArgon(coreHud, game.system!.id);
+  if (game.system!.id === SYSTEM_ID) watchDrawer();
 });

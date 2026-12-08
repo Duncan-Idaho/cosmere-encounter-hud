@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_COSTS, actionCost, groupActionsByCost } from '../src/actions/cost';
-import { fakeAction } from './fake-cosmere';
+import { fakeAction } from './fake-action';
 
 describe('actionCost : choix du panneau', () => {
   it.each([

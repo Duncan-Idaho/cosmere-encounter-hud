@@ -74,7 +74,10 @@
   font-weight: 400;
 }
 
-/* Panneau de tour : le bloc des pastilles précède les boutons. Les couleurs des pastilles sont celles d'Argon. */
+/*
+ * Panneau de tour : le bloc des pastilles précède les boutons. Argon met tout le HUD à l'échelle : la
+ * police est celle des titres de panneau (1,2rem), les pastilles gardent sa taille et ses couleurs.
+ */
 .extended-combat-hud .cosmere-turn-pips {
   display: flex;
   flex-direction: column;
@@ -87,7 +90,7 @@
   background-color: var(--ech-mainAction-base-background);
   border: 1px solid var(--ech-mainAction-base-border);
   color: var(--ech-mainAction-base-color);
-  font-size: 0.9rem;
+  font-size: 1.2rem;
   text-align: center;
 }
 
@@ -102,6 +105,58 @@
   margin-top: 0.25rem;
 }
 
-.extended-combat-hud .actions-container .cosmere-pips .action-pip {
+/*
+ * Tiroir des compétences, dans celui d'Argon (`.ability-menu`, 375 px de large). Tailles avant l'échelle
+ * du HUD : 0,38 à 758 px de haut, 0,5 sans échelle automatique, 0,72 à 1440 px.
+ */
+.extended-combat-hud .ceh-skills ul > li.ability {
+  padding: 0.1rem 0.5rem;
+}
+
+/* Le titre d'un groupe occupe toute la largeur de la grille. */
+.extended-combat-hud .ceh-skills .collapsible-panel > li.ability-title {
+  padding-top: 0.4rem;
+  font-size: 1.1rem;
+}
+
+.extended-combat-hud .ceh-skills .collapsible-panel > li.ability-title > span {
+  grid-column: 1 / -1;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i,
+.extended-combat-hud .ceh-skills .ceh-skill img {
   width: 36px;
+  height: 36px;
+  border: 0;
+  font-size: 30px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill-mod {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.extended-combat-hud .ceh-skills .ceh-untrained {
+  opacity: 0.45;
+}
+
+/* En gras à partir du rang 1 seulement. */
+.extended-combat-hud .ceh-skills .ceh-untrained .ceh-skill-mod {
+  font-weight: 400;
+}
+
+.extended-combat-hud .ceh-skills span:hover > .ceh-skill {
+  text-shadow: 0 0 8px currentcolor;
 }
