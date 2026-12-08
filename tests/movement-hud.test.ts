@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineMovementPanel, movementView } from '../src/argon/movement-hud';
+import { actionsView, defineMovementPanel, movementView } from '../src/argon/movement-hud';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
 
@@ -92,5 +92,18 @@ describe('zone de déplacement', () => {
 
     expect(blink.label).toBe('[Blink]');
     expect(blink.grid.open).toBe(2);
+  });
+});
+
+describe('actions de la colonne', () => {
+  it('les lit sur l’entrée en cours, rien hors d’un combat démarré', () => {
+    game.combat = null;
+    expect(actionsView(panel())).toEqual([]);
+    game.combat = combat([combatant({ actorId: 'a', flags: AE })]);
+    expect(actionsView(panel())).toEqual([
+      { name: null, actions: [true, false, false], reactions: [] },
+    ]);
+    game.combat = combat([combatant({ actorId: 'a', flags: AE })], { started: false });
+    expect(actionsView(panel())).toEqual([]);
   });
 });

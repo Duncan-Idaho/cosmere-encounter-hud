@@ -1,8 +1,10 @@
-// La grille de déplacement, avec canvas : Argon ne crée sa zone de déplacement qu'avec un jeton.
+// La colonne de gauche (actions restantes, grille de déplacement), avec canvas : Argon ne crée sa zone
+// de déplacement qu'avec un jeton.
 import type { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
 import { join, leave, type Session } from './foundry';
+import { glyphs, openTokenHud } from './hud';
 
 /** MJ sans canvas (fixtures) ; le joueur, lui, voit la scène. */
 const test = base.extend<{ seated: Session }>({
@@ -25,16 +27,6 @@ async function counts(page: Page, mode = 'walk') {
     ),
   );
   return values.join('/');
-}
-
-async function openHud(page: Page) {
-  await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
-  await page.evaluate(async (name) => {
-    const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
-    token.control({ releaseOthers: true });
-    await ui.ARGON.bind(token);
-  }, DEMO.character);
-  await expect(grid(page)).toBeVisible();
 }
 
 const startTurn = (page: Page) =>
@@ -106,7 +98,7 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
 }) => {
   const player = seated.page;
   await startTurn(player);
-  await openHud(player);
+  await openTokenHud(player);
 
   // Vitesse 25 (5 cases), tour lent : trois actions.
   await expect.poll(() => counts(player)).toBe('0/0/15');
@@ -115,7 +107,10 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
   const walk = await player.evaluate(() => game.i18n.localize('COSMERE.Actor.Movement.Type.Walk'));
   await expect(grid(player).locator('.cosmere-mode-active .cosmere-mode-label')).toHaveText(walk);
 
+  await expect.poll(() => glyphs(player, 'action')).toBe('3/3');
+
   await useMove(player);
+  await expect.poll(() => glyphs(player, 'action')).toBe('2/3');
   await expect.poll(() => counts(player)).toBe('0/5/10');
 
   await moveUp(player, 2);
@@ -145,7 +140,7 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
 
 test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', async ({ gm, seated }) => {
   const player = seated.page;
-  await openHud(player);
+  await openTokenHud(player);
   await gm.evaluate(
     (name) =>
       game.actors.getName(name).update({
@@ -166,7 +161,7 @@ test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', a
   // Argon ne suit pas la taille de la fenêtre : redessiner avant de mesurer.
   await player.setViewportSize({ width: 1366, height: 768 });
   await player.evaluate(() => ui.ARGON.refresh());
-  await openHud(player);
+  await openTokenHud(player);
   const layout = await grid(player).evaluate((zone) => {
     const box = zone.getBoundingClientRect();
     const inside = [...zone.querySelectorAll('.cosmere-mode, .cosmere-cell')].every((element) => {
@@ -197,4 +192,114 @@ test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', a
   expect(zone!.x + zone!.width).toBeLessThanOrEqual(actions!.x + 1);
   expect(layout.width).toBeGreaterThanOrEqual(7);
   expect(layout.height).toBeGreaterThanOrEqual(5);
+});
+
+/** Les écrans de l'étude de mise en page (#26). */
+const SCREENS = [
+  { width: 1366, height: 768 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+];
+
+const setScale = (page: Page, scale: number | null) =>
+  page.evaluate(async (value) => {
+    await game.settings.set('enhancedcombathud', 'autoScale', value === null);
+    if (value !== null) await game.settings.set('enhancedcombathud', 'scale', value);
+  }, scale);
+
+test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', async ({
+  gm,
+  seated,
+}, info) => {
+  const player = seated.page;
+  await startTurn(player);
+  // Un groupe supplémentaire au nom long : il ne doit pas élargir la colonne.
+  await gm.evaluate(async (name) => {
+    const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+    const scope = 'cosmere-advanced-encounters';
+    await combatant.setFlag(scope, 'actionsAvailableGroups', [
+      ...combatant.getFlag(scope, 'actionsAvailableGroups'),
+      { max: 1, remaining: 1, used: 0, name: 'Action supplémentaire' },
+    ]);
+  }, DEMO.character);
+  await useMove(player);
+
+  for (const fly of [0, 40]) {
+    await gm.evaluate(
+      ({ name, fly }) =>
+        game.actors.getName(name).update({ 'system.movement.fly.rate.override': fly }),
+      { name: DEMO.character, fly },
+    );
+    for (const screen of SCREENS) {
+      // `null` : l'échelle automatique d'Argon.
+      for (const scale of [null, 0.5]) {
+        await player.setViewportSize(screen);
+        await setScale(player, scale);
+        await player.evaluate(() => ui.ARGON.refresh());
+        const column = await openTokenHud(player);
+        await expect(column.locator('.cosmere-mode')).toHaveCount(fly ? 2 : 1);
+        await expect(column.locator('.cosmere-action-row')).toHaveCount(2);
+        const e = scale ?? screen.height / 2000;
+        const where = `${screen.width}×${screen.height}, échelle ${scale ?? 'auto'}, vol ${fly}`;
+        // Argon anime le passage à la nouvelle échelle.
+        await expect.poll(async () => (await column.boundingBox())!.height).toBeCloseTo(375 * e, 0);
+
+        const shown = await column.evaluate((zone) => {
+          const box = zone.getBoundingClientRect();
+          const rect = (element: Element) => element.getBoundingClientRect();
+          const parts = zone.querySelectorAll(
+            '.cosmere-glyph, .cosmere-action-name, .cosmere-mode, .cosmere-cell',
+          );
+          const outside = [...parts]
+            .filter((element) => {
+              const { left, right, top, bottom } = rect(element);
+              return (
+                left < box.left - 1 ||
+                right > box.right + 1 ||
+                top < box.top - 1 ||
+                bottom > box.bottom + 1
+              );
+            })
+            .map((element) => element.className);
+          const smallest = (selector: string) =>
+            Math.min(...[...zone.querySelectorAll(selector)].map((el) => rect(el).height));
+          const style = getComputedStyle(zone);
+          return {
+            outside,
+            glyph: smallest('.cosmere-glyph-action'),
+            cell: smallest('.cosmere-cell'),
+            background: style.backgroundColor,
+            portrait: getComputedStyle(document.querySelector('.portrait-hud')!).backgroundColor,
+            weights: [
+              ...zone.querySelectorAll('.cosmere-mode-label, .cosmere-mode-counts div'),
+            ].map((el) => getComputedStyle(el).fontWeight),
+          };
+        });
+        expect(shown.outside, where).toEqual([]);
+        expect(shown.background, where).toBe(shown.portrait);
+        expect(new Set(shown.weights), where).toEqual(new Set(['700']));
+        // La flèche fait 26 px avant l'échelle, 36 dès deux modes.
+        expect(shown.glyph, where).toBeCloseTo((fly ? 36 : 26) * e, 0);
+        expect(shown.cell, where).toBeGreaterThanOrEqual(5);
+
+        const [zone, actions] = await Promise.all(
+          ['.cosmere-movement', '.extended-combat-hud .action-hud'].map((selector) =>
+            player.locator(selector).boundingBox(),
+          ),
+        );
+        expect(zone!.x + zone!.width, where).toBeLessThanOrEqual(actions!.x + 1);
+        await player.screenshot({
+          path: info.outputPath(`${screen.height}-${scale ?? 'auto'}-vol${fly}.png`),
+          clip: {
+            x: 0,
+            y: zone!.y - 20,
+            width: zone!.x + zone!.width + 200,
+            height: zone!.height + 20,
+          },
+        });
+      }
+    }
+  }
+  await setScale(player, null);
+  expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });

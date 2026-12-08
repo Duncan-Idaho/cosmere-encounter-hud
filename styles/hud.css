@@ -75,37 +75,6 @@
 }
 
 /*
- * Panneau de tour : le bloc des pastilles précède les boutons. Argon met tout le HUD à l'échelle : la
- * police est celle des titres de panneau (1,2rem), les pastilles gardent sa taille et ses couleurs.
- */
-.extended-combat-hud .cosmere-turn-pips {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.75rem;
-  min-width: 175px;
-  min-height: 200px;
-  box-sizing: border-box;
-  padding: 0.75rem;
-  background-color: var(--ech-mainAction-base-background);
-  border: 1px solid var(--ech-mainAction-base-border);
-  color: var(--ech-mainAction-base-color);
-  font-size: 1.2rem;
-  text-align: center;
-}
-
-.extended-combat-hud .cosmere-turn-speed {
-  text-transform: uppercase;
-}
-
-.extended-combat-hud .cosmere-pips {
-  display: flex;
-  justify-content: center;
-  gap: 0.4rem;
-  margin-top: 0.25rem;
-}
-
-/*
  * Tiroir des compétences, dans celui d'Argon (`.ability-menu`, 375 px de large). Tailles avant l'échelle
  * du HUD : 0,38 à 758 px de haut, 0,5 sans échelle automatique, 0,72 à 1440 px.
  */
@@ -180,17 +149,105 @@
 }
 
 /*
- * Grille de déplacement, à la place de celle d'Argon (115 × 375 px avant l'échelle du HUD, voir
- * `.movement-hud`). Un mode par bande de 115 px, côte à côte et sur toute la hauteur : empilées, les
- * grilles devenaient illisibles. Les colonnes se partagent la largeur de la bande, les cases la hauteur.
- * Couleurs du thème d'Argon.
+ * Colonne de gauche, à la place de la zone de déplacement d'Argon (115 × 375 px avant l'échelle du HUD,
+ * voir `.movement-hud`) : les actions restantes en haut, puis une grille par mode. Un mode par bande de
+ * 113 px, côte à côte et sur toute la hauteur restante : empilées, les grilles devenaient illisibles. Les
+ * colonnes se partagent la largeur de la bande, les cases la hauteur. Sur le bleu du portrait.
  */
 .extended-combat-hud .movement-hud.cosmere-movement {
-  flex-direction: row;
   justify-content: flex-start;
+  align-items: stretch;
   width: auto;
   padding: 0.4rem 0;
+  background-color: var(--ech-portrait-base-background);
+  font-weight: 700;
   line-height: 1.1;
+  text-shadow: 0 0 4px #000;
+}
+
+/* La largeur vient des modes : les lignes d'actions ne l'élargissent pas. */
+.extended-combat-hud .cosmere-movement .cosmere-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 0 5px;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-action-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  color: #e8e8e8;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-bonus {
+  color: #c9b8ff;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-action-name {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 1.2rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-glyphs-reaction {
+  margin-left: auto;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-glyph {
+  flex: none;
+  background-color: currentcolor;
+}
+
+/* La flèche d'action du système (`assets/icons/act1.svg`), sans ses marges. */
+.extended-combat-hud .cosmere-movement .cosmere-glyph-action {
+  width: 22px;
+  height: 26px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-glyph-reaction {
+  width: 32px;
+  height: 32px;
+  mask: url('../assets/icons/reaction.svg') center / contain no-repeat;
+}
+
+/* Dès deux modes, la colonne a la place de glyphes plus grands. */
+.extended-combat-hud .cosmere-movement:has(.cosmere-mode:nth-child(2)) .cosmere-glyph-action {
+  width: 32px;
+  height: 36px;
+}
+
+.extended-combat-hud .cosmere-movement:has(.cosmere-mode:nth-child(2)) .cosmere-glyph-reaction {
+  width: 44px;
+  height: 44px;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-glyph-used {
+  opacity: 0.22;
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-modes {
+  display: flex;
+  flex: 1;
+  min-width: 113px;
+  min-height: 0;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ech-portrait-base-border);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-mode {
@@ -235,7 +292,6 @@
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-mode-active .cosmere-mode-label {
-  font-weight: 700;
   border-bottom: 3px solid var(--ech-movement-baseMovement-background);
 }
 
@@ -246,16 +302,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Parcouru gris clair, ouvert bleu clair, potentiel bleu : les chiffres comme les cases. */
+.extended-combat-hud .cosmere-movement {
+  --ceh-traveled: #aeb7c0;
+  --ceh-open: #9fdcff;
+  --ceh-potential: #4aa8ec;
+}
+
 .extended-combat-hud .cosmere-movement .cosmere-count-traveled {
-  color: #fff;
+  color: var(--ceh-traveled);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-count-open {
-  color: var(--ech-movement-baseMovement-background);
+  color: var(--ceh-open);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-count-potential {
-  color: var(--ech-movement-dashMovement-background);
+  color: var(--ceh-potential);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-mode-grid {
@@ -283,18 +346,17 @@
   border-radius: 3px;
 }
 
-/* Parcouru : plein et clair ; ouvert : la couleur du déplacement ; potentiel : un contour seulement. */
+/* Parcouru et ouvert : pleins ; potentiel : un contour seulement. */
 .extended-combat-hud .cosmere-movement .cosmere-cell-traveled {
-  background-color: #e8e8e8;
+  background-color: var(--ceh-traveled);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-cell-open {
-  background-color: var(--ech-movement-baseMovement-background);
-  box-shadow: 0 0 10px var(--ech-movement-baseMovement-boxShadow);
+  background-color: var(--ceh-open);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-cell-potential {
-  border: 3px solid var(--ech-movement-dashMovement-background);
+  border: 3px solid var(--ceh-potential);
 }
 
 /*

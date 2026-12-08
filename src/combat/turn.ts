@@ -109,3 +109,25 @@ export function pipRows(combatant: CosmereCombatant): PipRow[] {
   };
   return [...rows('action', 'actionsAvailableGroups'), ...rows('reaction', 'reactionsAvailable')];
 }
+
+export interface ActionRow {
+  /** Nom d'un groupe supplémentaire ; `null` pour le groupe de base. */
+  name: string | null;
+  /** Un élément par action ou réaction, `true` si consommée ; les consommées d'abord. */
+  actions: boolean[];
+  reactions: boolean[];
+}
+
+const spent = ({ max, remaining }: PipRow) =>
+  Array.from({ length: Math.max(0, max) }, (_, index) => index < max - Math.max(0, remaining));
+
+/** Une ligne par groupe d'Advanced Encounters : actions et réactions de même nom ensemble. */
+export function actionRows(combatant: CosmereCombatant): ActionRow[] {
+  const rows = new Map<string | null, ActionRow>();
+  for (const pips of pipRows(combatant)) {
+    const row = rows.get(pips.name) ?? { name: pips.name, actions: [], reactions: [] };
+    row[pips.kind === 'action' ? 'actions' : 'reactions'].push(...spent(pips));
+    rows.set(pips.name, row);
+  }
+  return [...rows.values()];
+}
