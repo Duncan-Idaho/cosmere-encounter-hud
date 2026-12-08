@@ -115,7 +115,7 @@ async function measureInPage(actorName: string): Promise<Measure> {
       unit: { column, panel: one - column, fullButton },
       fixed: {
         turn: width('.cosmere-turn-panel'),
-        strikes: panels[0]?.offsetWidth ?? 0,
+        strikes: width('[data-title="Strikes"]'),
         macro: width('[data-title="Macro"]'),
       },
       counts,

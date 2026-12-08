@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineActionPanels } from '../src/argon/action-panels';
+import { defineActionPanels, defineMoreButton } from '../src/argon/action-panels';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeAction } from './fake-action';
 
 interface Component {
+  cosmereCost: string;
+  classes: string[];
   label: string;
   icon: string;
   colorScheme: number;
@@ -11,6 +13,8 @@ interface Component {
   item: unknown;
   _getButtons(): Promise<Component[]>;
   _getPanel(): Promise<{ options: { id: string; buttons: Component[] } }>;
+  actions: unknown[];
+  cost: string;
   _onLeftClick(): Promise<void>;
   _onMouseLeave(): Promise<void>;
   _onTooltipMouseEnter(): Promise<void>;
@@ -22,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 function panels(actions = [fakeAction()]) {
   const classes = defineActionPanels(asCoreHud(fakeCoreHud()).ARGON);
   const actor = { actions };
-  return classes.slice(0, 6).map((Panel) => {
+  return classes.map((Panel) => {
     const panel = new Panel() as unknown as Component;
     Object.defineProperty(panel, 'actor', { value: actor });
     return panel;
@@ -31,9 +35,7 @@ function panels(actions = [fakeAction()]) {
 
 async function actionButton(action = fakeAction()) {
   const [panel] = panels([action]);
-  const [costButton] = await panel!._getButtons();
-  const { options } = await costButton!._getPanel();
-  const button = options.buttons[0]!;
+  const [button] = (await panel!._getButtons()) as [Component];
   const actor = { name: 'Acteur' };
   Object.defineProperty(button, 'actor', { value: actor });
   return { button, actor };
@@ -47,19 +49,40 @@ function stubFoundry(argon: object = {}) {
 }
 
 describe('panneaux d’actions', () => {
-  it('masque un panneau vide et ouvre les actions du coût', async () => {
+  it('met les actions d’un coût en boutons directs, teintés, et masque un panneau vide', async () => {
     const reaction = fakeAction({ name: 'Esquiver', cost: { type: 'rea', value: null } });
+    const list = panels([reaction]);
 
-    const buttons = await Promise.all(panels([reaction]).map((panel) => panel._getButtons()));
+    const buttons = await Promise.all(list.map((panel) => panel._getButtons()));
 
     expect(buttons.map((b) => b.length)).toEqual([0, 0, 0, 0, 1, 0]);
-    const button = buttons[4]![0]!;
-    expect(button.label).toBe('COSMERE.Actor.ActionCosts.Reaction');
-    expect(button.icon).toBe('modules/cosmere-encounter-hud/assets/icons/reaction.svg');
-    expect(button.colorScheme).toBe(3);
-    const { options } = await button._getPanel();
-    expect(options.id).toBe('cosmere-actions-reaction');
-    expect(options.buttons.map((b) => b.item)).toEqual([reaction]);
+    expect(buttons[4]![0]!.item).toBe(reaction);
+    expect(buttons[4]![0]!.colorScheme).toBe(3);
+  });
+
+  it('titre chaque panneau une fois, avec la classe de son coût', () => {
+    const reaction = panels()[4]!;
+
+    expect(reaction.label).toBe('COSMERE.Actor.ActionCosts.Reaction');
+    expect(reaction.cosmereCost).toBe('reaction');
+    expect(reaction.classes).toEqual([
+      'actions-container',
+      'cosmere-cost-panel',
+      'cosmere-cost-reaction',
+    ]);
+  });
+
+  it('range derrière +N les actions qui ne tiennent pas, dans le tiroir d’Argon', async () => {
+    const actions = [fakeAction({ name: 'A' }), fakeAction({ name: 'B' })];
+    const { MoreButton } = defineMoreButton(asCoreHud(fakeCoreHud()).ARGON);
+    const more = new MoreButton() as unknown as Component;
+    more.cost = 'act1';
+    more.actions = actions;
+
+    expect(more.label).toBe('+2');
+    const { options } = await more._getPanel();
+    expect(options.id).toBe('cosmere-actions-act1');
+    expect(options.buttons.map((b) => b.item)).toEqual(actions);
   });
 
   it('affiche les utilisations restantes', async () => {

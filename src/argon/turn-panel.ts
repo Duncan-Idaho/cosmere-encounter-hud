@@ -8,6 +8,7 @@ import {
 } from '../combat/turn';
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
+import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
 
@@ -133,9 +134,20 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
       ];
     }
 
+    /** Les boutons en une colonne : la vitesse en haut, commencer ou finir en bas. */
+    async _renderInner() {
+      await super._renderInner();
+      const [start, end, speed] = this.buttons;
+      const column = document.createElement('div');
+      column.className = 'cosmere-column action-element-container';
+      column.append(speed!.element, start!.element, end!.element);
+      this.element.append(column);
+    }
+
     async refresh() {
       await Promise.all(this.buttons.map((button) => button.render()));
       this.updateVisibility();
+      scheduleBarFit();
     }
   }
 

@@ -1,32 +1,8 @@
 // Calculs de l'étude de mise en page (#26), sans Foundry : les mesures viennent de layout.spec.ts.
 
-export interface Rect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
+import { barLimit, type Rect } from '../../../src/layout/bar';
 
-/**
- * Jusqu'où la barre peut s'étendre sans recouvrir un autre élément : le bord gauche de l'obstacle
- * le plus proche, parmi ceux qui croisent la bande verticale de la barre et commencent après son
- * début. Un élément masqué (sans surface) ne compte pas.
- */
-export function barLimit(
-  band: { top: number; bottom: number },
-  start: number,
-  obstacles: Record<string, Rect | null>,
-  viewportWidth: number,
-): { limit: number; by: string } {
-  let best = { limit: viewportWidth, by: 'viewport' };
-  for (const [name, r] of Object.entries(obstacles)) {
-    if (!r || r.right <= r.left || r.bottom <= r.top) continue;
-    if (r.bottom <= band.top || r.top >= band.bottom) continue;
-    if (r.left <= start) continue;
-    if (r.left < best.limit) best = { limit: r.left, by: name };
-  }
-  return best;
-}
+export { barLimit, type Rect };
 
 /**
  * Colonnes de deux petits boutons qui tiennent dans `available` pixels affichés, répartis en

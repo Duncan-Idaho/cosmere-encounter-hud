@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MODULE_ID } from './demo';
-import { panel } from './hud';
+import { packButton, panel } from './hud';
 
 const NAME = 'Adversaire non lié';
 
@@ -54,7 +54,7 @@ test('le bouton pack du HUD donne des actions visibles à un jeton non lié', as
   const uuid = await createToken(gm);
   await gm.evaluate(async (id) => ui.ARGON.bind(await fromUuid(id)), uuid);
   const hud = gm.locator('.extended-combat-hud');
-  await panel(hud, 'Action pack').locator('.action-element').click();
+  await packButton(hud).click();
   await gm.locator('dialog button[data-action="basic-actions-pack"]').click();
 
   await expect.poll(() => items(gm, uuid)).toHaveLength(18);

@@ -63,6 +63,7 @@ describe('module construit', () => {
       'CosmerePortraitPanel',
       'CosmereDrawerPanel',
       'CosmereWeaponSets',
+      'CosmereTurnPanel',
       'CosmereStrikePanel',
       'CosmereActionPanelAct1',
       'CosmereActionPanelAct2',
@@ -70,8 +71,6 @@ describe('module construit', () => {
       'CosmereActionPanelFree',
       'CosmereActionPanelReaction',
       'CosmereActionPanelSpecial',
-      'CosmerePackPanel',
-      'CosmereTurnPanel',
       'CosmereRestHud',
       'CosmereMovementHud',
     ]);

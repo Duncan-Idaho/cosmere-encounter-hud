@@ -19,7 +19,9 @@ export function fakeCoreHud() {
   class DrawerButton {
     constructor(readonly cells: unknown[]) {}
   }
-  class ActionPanel {}
+  class ActionPanel {
+    async _renderInner() {}
+  }
   class WeaponSets {}
   class MovementHud {}
   class PassTurnPanel {}

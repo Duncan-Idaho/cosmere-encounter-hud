@@ -51,9 +51,41 @@ describe('registerArgon', () => {
       [declared(coreHud.defineMovementHud), ARGON.MovementHud],
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
-    // Les frappes, six coûts, le pack d'actions, les macros d'Argon, puis le tour.
-    expect(panels).toHaveLength(10);
-    expect(panels[8]).toBe(ARGON.PREFAB.MacroPanel);
+    // Le tour, les frappes, six coûts, puis les macros d'Argon.
+    expect(panels.map((panel) => panel.name)).toEqual([
+      'CosmereTurnPanel',
+      'CosmereStrikePanel',
+      'CosmereActionPanelAct1',
+      'CosmereActionPanelAct2',
+      'CosmereActionPanelAct3',
+      'CosmereActionPanelFree',
+      'CosmereActionPanelReaction',
+      'CosmereActionPanelSpecial',
+      'MacroPanel',
+    ]);
+  });
+
+  it('met le bouton pack à côté de la valise, seulement sans pack', async () => {
+    const coreHud = fakeCoreHud();
+    vi.stubGlobal('game', {
+      i18n: { localize: (key: string) => key },
+      user: { isGM: true },
+      settings: { get: () => true },
+    });
+    vi.stubGlobal('canvas', undefined);
+
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const portrait = new (declared(coreHud.definePortraitPanel))() as unknown as {
+      _getButtons(): Promise<{ id: string; label: string }[]>;
+    };
+    const actor = { uuid: 'a', type: 'adversary', isOwner: true, items: [], actions: [] };
+    Object.defineProperty(portrait, 'actor', { value: actor });
+
+    expect((await portrait._getButtons()).map(({ id }) => id)).toEqual([
+      'open-sheet',
+      'action-pack',
+      'toggle-minimize',
+    ]);
   });
 
   it('titre le tiroir', () => {
@@ -97,7 +129,10 @@ describe('registerArgon', () => {
       actor: object;
       _getButtons(): Promise<{ id: string; label: string; onClick(): void }[]>;
     };
-    Object.defineProperty(portrait, 'actor', { value: { sheet: { render } } });
+    // Un pack déjà là : pas de bouton de pack.
+    Object.defineProperty(portrait, 'actor', {
+      value: { sheet: { render }, items: [{ system: { id: 'common-actions-pack' } }], actions: [] },
+    });
 
     expect(portrait.template).toBe('modules/cosmere-encounter-hud/templates/portrait.hbs');
     expect(Object.getPrototypeOf(portrait.effectClass)).toBe(coreHud.ARGON.PORTRAIT.Effect);

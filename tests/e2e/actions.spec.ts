@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
-import { actionIds, openHud, panel } from './hud';
+import { actionButton, actionIds, actionNames, openHud, packButton, panel } from './hud';
 
 const AE = 'cosmere-advanced-encounters';
 
@@ -12,14 +12,14 @@ test('les actions sont rangées par coût, les panneaux vides masqués', async (
   await expect(panel(hud, '3 actions')).toHaveCount(0);
   await expect(panel(hud, 'Macro')).toBeVisible();
 
-  await panel(hud, '1 action').locator('.action-element').click();
-  const open = hud.locator('.features-container.show');
-  await expect(open).toContainText('Brace');
-  await expect(open).toContainText('Move');
-  await expect(open).not.toContainText('Dodge');
+  // Des boutons directs, sans tiroir à ouvrir.
+  const names = await actionNames(hud, '1 action');
+  expect(names).toContain('Brace');
+  expect(names).toContain('Move');
+  expect(names).not.toContain('Dodge');
 
   // L'infobulle s'en va avec la souris.
-  await open.locator('.feature-element', { hasText: 'Brace' }).hover();
+  await actionButton(hud, 'Brace').hover();
   await expect(gm.locator('.ech-tooltip')).toContainText('Brace');
   await gm.mouse.move(800, 100);
   await expect(gm.locator('.ech-tooltip')).toBeHidden();
@@ -57,8 +57,7 @@ test('une action à 1 coût débite une action d’Advanced Encounters (joueur)'
     const start = await remaining();
 
     const hud = await openHud(player);
-    await panel(hud, '1 action').locator('.action-element').click();
-    const brace = hud.locator('.features-container.show .feature-element', { hasText: 'Brace' });
+    const brace = actionButton(hud, 'Brace');
     await brace.hover();
     await expect(player.locator('.ech-tooltip')).toContainText('Brace');
     await brace.click();
@@ -87,13 +86,14 @@ test('le pack d’actions s’ajoute en MJ sur un adversaire', async ({ gm }) =>
   );
   try {
     const hud = await openHud(gm, DEMO.adversary);
-    await panel(hud, 'Action pack').locator('.action-element').click();
+    await packButton(hud).click();
     await gm.locator('dialog button[data-action="common-actions-pack"]').click();
 
     await expect.poll(() => actionIds(gm, DEMO.adversary)).toContain('dodge');
     await expect.poll(() => actionIds(gm, DEMO.adversary)).not.toContain('common-actions-pack');
-    // La barre suit sans rouvrir le HUD.
+    // La barre suit sans rouvrir le HUD ; le pack là, son bouton s'en va.
     await expect(panel(hud, 'Reaction')).toBeVisible();
+    await expect(packButton(hud)).toHaveCount(0);
   } finally {
     await gm.evaluate(
       async ({ name, keep }) => {
@@ -119,10 +119,10 @@ test('le pack d’actions s’ajoute en joueur sur son personnage, si le réglag
   try {
     const hud = await openHud(player);
     await gm.evaluate((id) => game.settings.set(id, 'playersCanGrantPacks', false), MODULE_ID);
-    await expect(panel(hud, 'Action pack')).toHaveCount(0);
+    await expect(packButton(hud)).toHaveCount(0);
     await gm.evaluate((id) => game.settings.set(id, 'playersCanGrantPacks', true), MODULE_ID);
 
-    await panel(hud, 'Action pack').locator('.action-element').click();
+    await packButton(hud).click();
     await player.locator('dialog button[data-action="basic-actions-pack"]').click();
 
     // L'action retirée revient, sans doublon des autres.
@@ -196,18 +196,17 @@ test('les actions rangées dans les objets d’un adversaire sont dans la barre'
   }, DEMO.adversary);
   try {
     const hud = await openHud(gm, DEMO.adversary);
-    await panel(hud, 'Special').locator('.action-element').click();
-    const open = hud.locator('.features-container.show');
+    const names = await actionNames(hud, 'Special');
     for (const type of ['trait', 'talent', 'equipment']) {
-      await expect(open).toContainText(`Rangée ${type}`);
+      expect(names).toContain(`Rangée ${type}`);
     }
     // Une armure se porte : non équipée, son action n'est pas utilisable.
-    await expect(open).not.toContainText('Rangée armor');
+    expect(names).not.toContain('Rangée armor');
     await gm.evaluate(async (name) => {
       const armor = game.actors.getName(name).items.getName('Porteur armor');
       await armor.update({ 'system.equipped': true });
     }, DEMO.adversary);
-    await expect(hud.locator('.feature-element', { hasText: 'Rangée armor' })).toHaveCount(1);
+    await expect.poll(() => actionNames(hud, 'Special')).toContain('Rangée armor');
   } finally {
     await gm.evaluate(
       async ({ name, ids }) => game.actors.getName(name).deleteEmbeddedDocuments('Item', ids),

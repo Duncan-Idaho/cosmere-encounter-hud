@@ -1,11 +1,12 @@
 // Gestes sur le HUD, communs aux essais des actions.
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { DEMO } from './demo';
 
 export async function openHud(page: Page, actorName = DEMO.character): Promise<Locator> {
   await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), actorName);
   const hud = page.locator('.extended-combat-hud');
-  await hud.locator('.actions-container').first().waitFor();
+  // Le panneau de tour, en tête, est masqué hors combat.
+  await hud.locator('.actions-container:not(.hidden)').first().waitFor();
   return hud;
 }
 
@@ -25,6 +26,60 @@ export function actionIds(page: Page, actorName: string): Promise<string[]> {
         .sort(),
     actorName,
   );
+}
+
+/** Le bouton d'une action : dans la barre, ou dans le tiroir +N ouvert. */
+export function actionButton(hud: Locator, name: string): Locator {
+  return hud
+    .locator('.cosmere-cost-panel .item-button, .features-container.show .feature-element')
+    .filter({ hasText: name });
+}
+
+/** Le très petit bouton du pack d'actions, à côté de la valise. */
+export function packButton(hud: Locator): Locator {
+  return hud.locator('.player-button:has(.ceh-pack-icon)');
+}
+
+/**
+ * Attend une barre rangée qui ne bouge plus : à la fin de son rendu, Argon retire la marge du portrait,
+ * et la place gagnée peut faire disparaître un +N.
+ */
+export async function fitted(hud: Locator): Promise<void> {
+  const bar = hud.locator('.action-hud[data-ceh-fitted]');
+  await bar.waitFor({ state: 'attached' });
+  const columns = () =>
+    bar.evaluate((element) =>
+      [...element.children]
+        .map((panel) => panel.querySelectorAll('.cosmere-column, .cosmere-more').length)
+        .join(),
+    );
+  let previous = '';
+  await expect
+    .poll(
+      async () => {
+        const seen = previous;
+        previous = await columns();
+        return previous === seen;
+      },
+      { intervals: [700] },
+    )
+    .toBe(true);
+}
+
+/** Les noms des actions d'un panneau de coût, ceux du +N compris. */
+export async function actionNames(hud: Locator, title: string): Promise<string[]> {
+  await fitted(hud);
+  const direct = panel(hud, title);
+  const names = await direct.locator('.item-button .action-element-title').allTextContents();
+  const more = direct.locator('.cosmere-more');
+  if (await more.count()) {
+    await more.click();
+    const open = hud.locator('.features-container.show .feature-element-title');
+    await open.first().waitFor();
+    names.push(...(await open.allTextContents()));
+    await more.click();
+  }
+  return names.map((name) => name.trim()).sort();
 }
 
 /** Ouvre le HUD sur le jeton (session avec canvas) : Argon ne crée la colonne de gauche qu'avec lui. */

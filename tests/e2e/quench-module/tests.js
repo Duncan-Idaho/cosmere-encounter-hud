@@ -78,12 +78,13 @@ Hooks.on('quenchReady', (quench) => {
       };
       const hud = () => document.querySelector('.extended-combat-hud');
       const panel = (title) => hud()?.querySelector(`.actions-container[data-title="${title}"]`);
+      const packButton = () => hud()?.querySelector('.ceh-pack-icon')?.closest('.player-button');
       /** Les noms listés par le panneau d'un coût. */
       const listed = async (cost) => {
-        const button = ui.ARGON.components.main.find(
+        const found = ui.ARGON.components.main.find(
           (p) => p.constructor.name === `CosmereActionPanel${cost}`,
-        )?.buttons[0];
-        return button ? button.panel._buttons.map((b) => b.item.name) : [];
+        );
+        return found ? found.buttons.map((b) => b.item.name) : [];
       };
 
       describe('Actions lues sur un acteur réel', () => {
@@ -124,13 +125,12 @@ Hooks.on('quenchReady', (quench) => {
             .actions.find((a) => a.system.id === 'dodge')
             .delete();
           await ui.ARGON.bind(character());
-          await waitFor('bouton du pack', () => panel('Action pack'));
+          await waitFor('bouton du pack', () => packButton());
         });
         after(() => ui.ARGON.bind(null));
 
         it('est accordé sans doublon', async () => {
-          const press = new MouseEvent('mouseup', { button: 0, bubbles: true });
-          panel('Action pack').querySelector('.action-element').dispatchEvent(press);
+          packButton().click();
           const choice = 'dialog button[data-action="common-actions-pack"]';
           await waitFor('confirmation', () => document.querySelector(choice));
           document.querySelector(choice).click();

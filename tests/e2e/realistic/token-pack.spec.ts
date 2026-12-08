@@ -1,7 +1,7 @@
 // Le cas de la recette : un chanteur du World Guide posé en jeton non lié reçoit un pack du
 // Handbook. Rien de ces modules n'est écrit ici que des noms.
 import { expect, test } from '../fixtures';
-import { panel } from '../hud';
+import { actionNames, panel } from '../hud';
 import { UNIVERSE } from './demo';
 
 const HANDBOOK_ID = 'cosmere-rpg-stormlight-handbook';
@@ -94,11 +94,7 @@ for (const { singer, pack } of CASES) {
       'Special',
     ]) {
       if (!(await panel(hud, title).count())) continue;
-      await panel(hud, title).locator('.action-element').click();
-      const open = hud.locator('.features-container.show .feature-element');
-      await expect(open.first()).toBeVisible();
-      for (const text of await open.allInnerTexts()) shown.add(text.trim().toLowerCase());
-      await panel(hud, title).locator('.action-element').click();
+      for (const text of await actionNames(hud, title)) shown.add(text.toLowerCase());
     }
     const hidden = names.filter(
       (name: string) => ![...shown].some((s) => s.includes(name.toLowerCase())),
