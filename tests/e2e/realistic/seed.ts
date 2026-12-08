@@ -45,13 +45,22 @@ export async function seedStormlight(page: Page): Promise<void> {
 
       const player = await User.create({ name: names.player, role: CONST.USER_ROLES.PLAYER });
 
-      const equipped = (weapons: string[], armor: string) => {
-        const gear = [
-          ...weapons.map((id) => pick(items, 'weapon', id)),
-          pick(items, 'armor', armor),
-        ];
-        for (const data of gear) data.system.equipped = true;
-        return gear;
+      // Armes portées : seules celles de `held` sont tenues (main principale, puis secondaire),
+      // comme un jeu d'armes ; les autres restent dans l'inventaire. Le système ne compte pas les
+      // mains : tout équiper donnerait une fiche impossible, et une barre de frappes trop longue.
+      const equipped = (weapons: string[], held: string[], armor: string) => {
+        const gear = weapons.map((id) => {
+          const data = pick(items, 'weapon', id);
+          const hand = held.indexOf(id);
+          if (hand >= 0) {
+            data.system.equipped = true;
+            data.system.equip.hand = hand === 0 ? 'main_hand' : 'off_hand';
+          }
+          return data;
+        });
+        const uniform = pick(items, 'armor', armor);
+        uniform.system.equipped = true;
+        return [...gear, uniform];
       };
       const talentsOf = (list: any[], path: string) =>
         list.filter((i) => i.type === 'talent' && i.system.path === path).map(copy);
@@ -76,6 +85,7 @@ export async function seedStormlight(page: Page): Promise<void> {
         name: string;
         heroicPath: string;
         weapons: string[];
+        held: string[];
         system: object;
         extra: any[];
       }) => {
@@ -90,7 +100,7 @@ export async function seedStormlight(page: Page): Promise<void> {
           pick(ancestries, 'ancestry', 'human'),
           pick(cultures, 'culture', 'alethi'),
           pick(heroic, 'path', spec.heroicPath),
-          ...equipped(spec.weapons, 'uniform'),
+          ...equipped(spec.weapons, spec.held, 'uniform'),
           ...spec.extra,
         ]);
         // « Basic Actions Pack » et « Common Actions Pack » du Handbook.
@@ -114,6 +124,7 @@ export async function seedStormlight(page: Page): Promise<void> {
         name: names.hero,
         heroicPath: 'warrior',
         weapons: ['longspear', 'sidesword', 'shortbow', 'knife', 'shield'],
+        held: ['sidesword', 'shield'],
         system: {
           level: 6,
           attributes: attributes({ str: 3, spd: 3, int: 1, wil: 2, awa: 2, pre: 1 }),
@@ -147,7 +158,8 @@ export async function seedStormlight(page: Page): Promise<void> {
       const radiant = await createCharacter({
         name: names.radiant,
         heroicPath: 'leader',
-        weapons: ['longspear', 'knife'],
+        weapons: ['longspear', 'sidesword', 'knife'],
+        held: ['sidesword', 'knife'],
         system: {
           level: 6,
           attributes: attributes({ str: 2, spd: 3, int: 1, wil: 3, awa: 2, pre: 2 }),
