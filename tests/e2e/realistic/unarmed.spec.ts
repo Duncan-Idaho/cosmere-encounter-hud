@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { openHud, packButton, panel } from '../hud';
+import { DEMO } from '../demo';
 import { UNIVERSE } from './demo';
 
 const ACTOR = 'Mains nues';
@@ -71,51 +72,62 @@ test('packs du Handbook', async ({ gm }) => {
   ]);
 });
 
-// Le bouton pack, sur un personnage équipé par le Handbook à qui manque une action (sans quoi il est
-// caché) : ceux du Handbook sont proposés, et l'attaque à mains nues reste seule.
+/**
+ * Le bouton pack, utilisé depuis `page` sur un personnage équipé par le Handbook à qui manque une
+ * action (sans quoi il est caché) : ceux du Handbook sont proposés, et l'attaque à mains nues reste
+ * seule.
+ */
+async function useButton(gm: Page, page: Page, name: string, capture?: string): Promise<void> {
+  await page.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
+  await grant(gm, HANDBOOK);
+  const owned = () =>
+    gm.evaluate(
+      (actor) =>
+        game.actors
+          .getName(actor)
+          .actions.map((a: any) => a.system.id as string)
+          .sort(),
+      ACTOR,
+    );
+  const before = await owned();
+  await gm.evaluate(
+    async ({ actorName, user }) => {
+      const actor = game.actors.getName(actorName);
+      await actor.update({ [`ownership.${game.users.getName(user).id}`]: 3 });
+      await actor.actions.find((a: any) => a.system.id === 'dodge').delete();
+    },
+    { actorName: ACTOR, user: DEMO.player },
+  );
+
+  const hud = await openHud(page, ACTOR);
+  await packButton(hud).click();
+  await expect(page.locator('dialog button[data-action$="-actions-pack"]')).toHaveText(PACKS);
+  if (capture) await page.screenshot({ path: capture });
+  await page.locator('dialog button', { hasText: name }).click();
+
+  // L'action retirée revient, sans doublon, et le pack ne reste pas parmi les objets.
+  await expect.poll(owned).toEqual(before);
+  const closed = () =>
+    gm.evaluate(
+      ({ actor, pack }) =>
+        game.actors.getName(actor).items.filter((i: any) => i.name === pack).length as number,
+      { actor: ACTOR, pack: name },
+    );
+  await expect.poll(closed).toBe(0);
+  expect(await unarmedInStrikesOnly(page)).toEqual([
+    UNIVERSE === 'stormlight' ? 'unarmed' : 'unarmed-attack',
+  ]);
+}
+
 for (const name of PACKS) {
   test(`bouton pack après ceux du Handbook : ${name}`, async ({ gm }, info) => {
-    await gm.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
-    await grant(gm, HANDBOOK);
-    const owned = () =>
-      gm.evaluate(
-        (actor) =>
-          game.actors
-            .getName(actor)
-            .actions.map((a: any) => a.system.id as string)
-            .sort(),
-        ACTOR,
-      );
-    const before = await owned();
-    await gm.evaluate(async (actor) => {
-      await game.actors
-        .getName(actor)
-        .actions.find((a: any) => a.system.id === 'dodge')
-        .delete();
-    }, ACTOR);
-
-    const hud = await openHud(gm, ACTOR);
-    await packButton(hud).click();
-    await expect(gm.locator('dialog button[data-action$="-actions-pack"]')).toHaveText(PACKS);
-    await gm.screenshot({ path: info.outputPath('choix.png') });
-    await gm.locator('dialog button', { hasText: name }).click();
-
-    // L'action retirée revient, sans doublon, et le pack ne reste pas parmi les objets.
-    await expect.poll(owned).toEqual(before);
-    await expect
-      .poll(() =>
-        gm.evaluate(
-          ({ actor, pack }) =>
-            game.actors.getName(actor).items.filter((i: any) => i.name === pack).length as number,
-          { actor: ACTOR, pack: name },
-        ),
-      )
-      .toBe(0);
-    expect(await unarmedInStrikesOnly(gm)).toEqual([
-      UNIVERSE === 'stormlight' ? 'unarmed' : 'unarmed-attack',
-    ]);
+    await useButton(gm, gm, name, info.outputPath('choix.png'));
   });
 }
+
+test('bouton pack après ceux du Handbook, en joueur', async ({ gm, player }) => {
+  await useButton(gm, player, PACKS[0]!);
+});
 
 // Déposé à la main sur la fiche, un pack du système n'est pas couvert (#40).
 test('packs du système après ceux du Handbook, déposés sur la fiche', async ({ gm }, info) => {
