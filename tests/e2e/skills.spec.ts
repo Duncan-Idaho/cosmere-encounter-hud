@@ -150,15 +150,19 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
     }, DEMO.character);
     await expect(skill(gm, 'all')).toBeVisible();
     await expect(drawer(gm).locator('.collapsible-panel .ability-title')).toHaveCount(4);
+    // Deux compétences formées, pour que les captures montrent les deux états.
+    await setRank(gm, 'lwp', 2);
+    await setRank(gm, 'prc', 1);
+    await expect(skill(gm, 'prc')).not.toHaveClass(/ceh-untrained/);
 
     for (const { height, auto, scale } of SCREENS) {
       await gm.evaluate((auto) => game.settings.set('enhancedcombathud', 'autoScale', auto), auto);
       await showAt(gm, height, scale);
       await expectAllVisible(gm, core + 1);
       const size = await displayed(gm);
-      expect(size.icon).toBeCloseTo(36 * scale, 0);
-      // Un chiffre de moins de 9 px ne se lit pas.
-      expect(size.modifier).toBeGreaterThan(9);
+      expect(size.icon).toBeCloseTo(44 * scale, 0);
+      // Un chiffre de moins de 10 px ne se lit pas.
+      expect(size.modifier).toBeGreaterThan(10);
       await gm.screenshot({
         path: testInfo.outputPath(`tiroir-${height}-${auto ? 'auto' : 'fixe'}.png`),
       });
@@ -167,6 +171,7 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
     await gm.evaluate(async (name) => {
       await game.settings.set('enhancedcombathud', 'autoScale', true);
       const actor = game.actors.getName(name);
+      await actor.update({ 'system.skills.lwp.rank': 0, 'system.skills.prc.rank': 0 });
       const ids = actor.items.filter((i: any) => i.type === 'power').map((i: any) => i.id);
       await actor.deleteEmbeddedDocuments('Item', ids);
     }, DEMO.character);

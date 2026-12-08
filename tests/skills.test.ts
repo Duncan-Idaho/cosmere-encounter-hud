@@ -5,6 +5,22 @@ import { fakeActor, fakeConfig, localize } from './fake-cosmere';
 const ids = (groups: ReturnType<typeof skillGroups>) =>
   Object.fromEntries(groups.map((group) => [group.id, group.skills.map((skill) => skill.id)]));
 
+describe('icônes', () => {
+  const iconOf = (id: string) => {
+    const config = fakeConfig();
+    config.skills[id] = { ...config.skills.agi!, label: id };
+    const actor = fakeActor();
+    actor.system.skills[id] = actor.system.skills.agi!;
+    const [physical] = skillGroups(actor, config, localize);
+    return physical!.skills.find((skill) => skill.id === id)?.icon;
+  };
+
+  it('montre un couteau aux armes légères et un butin au vol', () => {
+    expect(iconOf('lwp')).toBe('ceh-icon-knife');
+    expect(iconOf('thv')).toBe('fa-sack-dollar');
+  });
+});
+
 describe('skillGroups', () => {
   it('range les compétences par groupe d’attributs, dans l’ordre de la configuration', () => {
     const groups = skillGroups(fakeActor(), fakeConfig(), localize);

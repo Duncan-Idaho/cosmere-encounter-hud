@@ -11,7 +11,7 @@ export interface SkillEntry {
   modifier: number;
   /** Rang 0. */
   untrained: boolean;
-  /** Classe Font Awesome. */
+  /** Classe Font Awesome, ou `ceh-icon-…` du module. */
   icon: string;
   /** Image du pouvoir qui débloque la compétence, préférée à l'icône. */
   img?: string;
@@ -26,14 +26,17 @@ export interface SkillGroup {
   skills: SkillEntry[];
 }
 
-/** Le système n'a pas d'icône par compétence : celles de Font Awesome, livré avec Foundry. */
+/**
+ * Le système n'a pas d'icône par compétence : celles de Font Awesome, livré avec Foundry, et celles du
+ * module (`ceh-icon-…`, dessinées dans `styles/hud.css`) quand la version gratuite n'a rien de parlant.
+ */
 const ICONS: Record<string, string> = {
   agi: 'fa-person-running',
   ath: 'fa-dumbbell',
   hwp: 'fa-gavel',
-  lwp: 'fa-khanda',
+  lwp: 'ceh-icon-knife',
   stl: 'fa-user-ninja',
-  thv: 'fa-hand',
+  thv: 'fa-sack-dollar',
   cra: 'fa-screwdriver-wrench',
   ded: 'fa-magnifying-glass',
   dis: 'fa-hand-fist',

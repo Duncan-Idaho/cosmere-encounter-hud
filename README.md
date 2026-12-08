@@ -27,6 +27,8 @@ other held objects are never removed.
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
 modifiers: hover for the calculation, click to roll.
 
+A long tooltip can be entered with the mouse and scrolled; it closes when the mouse leaves it or at the next click.
+
 ## Requirements
 
 - Foundry VTT 13 (verified on 13.351)

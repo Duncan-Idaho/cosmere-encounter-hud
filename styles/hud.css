@@ -116,7 +116,13 @@
 /* Le titre d'un groupe occupe toute la largeur de la grille. */
 .extended-combat-hud .ceh-skills .collapsible-panel > li.ability-title {
   padding-top: 0.4rem;
-  font-size: 1.1rem;
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+/* Le fond du thème est translucide : sur une scène claire, les icônes s'y perdaient. */
+.extended-combat-hud .ceh-skills .collapsible-panel {
+  background-color: rgb(20 24 29 / 92%);
 }
 
 .extended-combat-hud .ceh-skills .collapsible-panel > li.ability-title > span {
@@ -129,27 +135,39 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.2rem 0;
+  border-radius: 6px;
+  color: #fff;
+}
+
+/* Un rang au moins : la case ressort, en plus du gras. */
+.extended-combat-hud .ceh-skills .ceh-skill:not(.ceh-untrained) {
+  background-color: rgb(255 255 255 / 16%);
 }
 
 .extended-combat-hud .ceh-skills .ceh-skill i,
 .extended-combat-hud .ceh-skills .ceh-skill img {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
-  font-size: 30px;
-  line-height: 36px;
+  font-size: 36px;
+  line-height: 44px;
   text-align: center;
 }
 
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-knife {
+  background-color: currentcolor;
+  mask: url('../assets/icons/knife.svg') center / contain no-repeat;
+}
+
 .extended-combat-hud .ceh-skills .ceh-skill-mod {
-  font-size: 1.35rem;
+  font-size: 1.6rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .extended-combat-hud .ceh-skills .ceh-untrained {
-  opacity: 0.45;
+  opacity: 0.65;
 }
 
 /* En gras à partir du rang 1 seulement. */
@@ -277,4 +295,35 @@
 
 .extended-combat-hud .cosmere-movement .cosmere-cell-potential {
   border: 3px solid var(--ech-movement-dashMovement-background);
+}
+
+/*
+ * Infobulles d'Argon, dans `#tooltip` puis dans sa copie verrouillée (`tooltip-hover.ts`). Les couleurs
+ * du thème sont translucides : sans fond plein, les boutons du HUD (la valise) se voient au travers.
+ */
+.ech-tooltip-container .ech-tooltip {
+  background-color: #14181d;
+}
+
+.ech-tooltip-container.locked-tooltip {
+  border: 0;
+}
+
+#tooltip.ech-tooltip-container,
+.locked-tooltip.ech-tooltip-container {
+  overflow: visible;
+}
+
+/*
+ * Pont sur l'écart entre le bouton et son infobulle (5 px à l'écran, quelle que soit l'échelle) : sans
+ * lui, la souris survole au passage le bouton voisin, dont l'infobulle remplace celle qu'on rejoint.
+ */
+.ech-tooltip-container.ech-tooltip-up.active::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: calc(6px / var(--ech-tooltip-scale, 1));
+  pointer-events: auto;
 }
