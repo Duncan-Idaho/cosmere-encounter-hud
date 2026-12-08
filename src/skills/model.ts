@@ -47,7 +47,9 @@ const ICONS: Record<string, string> = {
   prs: 'fa-comments',
   sur: 'fa-campground',
 };
-const DEFAULT_ICON = 'fa-bolt';
+const DEFAULT_ICON = 'fa-star';
+/** L'image d'un objet auquel on n'en a pas donné. */
+const NO_IMAGE = 'icons/svg/item-bag.svg';
 
 /**
  * Physique, cognitif, spirituel (les compétences du tronc de leurs attributs), puis les surges :
@@ -87,7 +89,7 @@ export function skillGroups(
     };
     if (!skillConfig.core) {
       const img = actor.powers?.find((power) => power.system.skill === id)?.img;
-      if (img) entry.img = img;
+      if (img && img !== NO_IMAGE) entry.img = img;
     }
     return [{ entry, skillConfig }];
   });

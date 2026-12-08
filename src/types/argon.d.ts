@@ -18,6 +18,8 @@ export interface ArgonDrawerPanel extends ArgonComponent {
   get title(): string;
   get classes(): string[];
   get categories(): object[];
+  /** Méthode interne : ouvre ou ferme l'onglet, et fixe sa hauteur maximale. */
+  _expandPanel(index: number | string | null): void;
 }
 
 export interface ArgonDrawerCell {

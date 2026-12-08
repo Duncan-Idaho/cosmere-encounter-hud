@@ -1,10 +1,15 @@
-/* Tiroir des compétences, dans celui d'Argon (`.ability-menu`). */
+/*
+ * Tiroir des compétences, dans celui d'Argon (`.ability-menu`). Compact : sans l'échelle automatique,
+ * il reste environ 330 px au-dessus du portrait sur un écran de 758 px de haut.
+ */
 .ceh-skills ul > li.ability {
-  padding: 2px 8px;
+  padding: 0 8px;
+  line-height: 1.2;
 }
 
 .ceh-skills ul > li.ability-title {
-  padding: 4px 8px 2px;
+  padding: 3px 8px 1px;
+  font-size: 0.85rem;
 }
 
 /* Le titre d'un groupe occupe toute la largeur de la grille. */
@@ -16,27 +21,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 2px 0;
+  padding: 1px 0;
 }
 
 .ceh-skills .ceh-skill i,
 .ceh-skills .ceh-skill img {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: none;
-  font-size: 20px;
-  line-height: 24px;
+  font-size: 17px;
+  line-height: 20px;
   text-align: center;
 }
 
 .ceh-skills .ceh-skill-mod {
   font-weight: 700;
+  font-size: 0.85rem;
   line-height: 1.2;
 }
 
 .ceh-skills .ceh-untrained {
   opacity: 0.45;
+}
+
+/* En gras à partir du rang 1 seulement. */
+.ceh-skills .ceh-untrained .ceh-skill-mod {
+  font-weight: 400;
 }
 
 .ceh-skills span:hover > .ceh-skill {

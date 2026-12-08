@@ -138,3 +138,33 @@ describe('watchDrawer', () => {
     expect(render).not.toHaveBeenCalled();
   });
 });
+
+describe('hauteur du tiroir ouvert', () => {
+  /** Un tiroir dont la barre d'onglets est à `top` pixels d'écran, le HUD à l'échelle `scale`. */
+  function open({ top = 400, scale = 0.5, offsetHeight = 40, maxHeight = '313px' }) {
+    const panel = { style: { maxHeight } };
+    const toggle = {
+      offsetHeight,
+      getBoundingClientRect: () => ({ top, height: offsetHeight * scale }),
+    };
+    const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
+    const drawerPanel = new Panel();
+    Object.defineProperty(drawerPanel, 'element', {
+      value: {
+        querySelector: (selector: string) => (selector === '.ability-toggle' ? toggle : panel),
+      },
+    });
+    drawerPanel._expandPanel(0);
+    return panel.style.maxHeight;
+  }
+
+  it('prend toute la place au-dessus des onglets, à l’échelle du HUD', () => {
+    expect(open({ top: 400, scale: 0.5 })).toBe('792px');
+    expect(open({ top: 340, scale: 1 })).toBe('332px');
+  });
+
+  it('laisse un tiroir fermé fermé, et la valeur d’Argon sans mise en page', () => {
+    expect(open({ maxHeight: '0px' })).toBe('0px');
+    expect(open({ offsetHeight: 0 })).toBe('313px');
+  });
+});

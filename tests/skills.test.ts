@@ -50,6 +50,16 @@ describe('skillGroups', () => {
     expect(athletics?.img).toBeUndefined();
   });
 
+  it('donne une étoile à une surge sans image de pouvoir', () => {
+    const actor = fakeActor({ unlocked: ['grv'] });
+    actor.powers = [{ system: { skill: 'grv' }, img: 'icons/svg/item-bag.svg' }];
+
+    const surge = skillGroups(actor, fakeConfig(), localize).at(-1)?.skills[0];
+
+    expect(surge).toMatchObject({ icon: 'fa-star' });
+    expect(surge?.img).toBeUndefined();
+  });
+
   it('garde une compétence inconnue, avec une icône par défaut', () => {
     const config = fakeConfig();
     config.skills.xyz = { label: 'SKILL.xyz', attribute: 'str', core: true };

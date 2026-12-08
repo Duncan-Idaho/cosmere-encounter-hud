@@ -7,7 +7,9 @@ export const asCoreHud = (coreHud: object) => coreHud as unknown as ArgonCoreHud
 /** Doublure de la classe `CoreHud` d'Argon : les classes parentes et les déclarations. */
 export function fakeCoreHud() {
   class PortraitPanel {}
-  class DrawerPanel {}
+  class DrawerPanel {
+    _expandPanel() {}
+  }
   class DrawerButton {
     constructor(readonly cells: unknown[]) {}
   }

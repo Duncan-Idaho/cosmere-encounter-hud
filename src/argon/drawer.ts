@@ -25,6 +25,22 @@ function cellLabel(skill: SkillEntry): string {
   );
 }
 
+/** Marge sous le haut de l'écran, en pixels du HUD. */
+const MARGIN = 8;
+
+/**
+ * Argon plafonne le tiroir sans tenir compte de l'échelle du HUD : la dernière rangée passe alors
+ * sous un défilement. Un tiroir ouvert prend la place qu'il y a vraiment au-dessus de ses onglets.
+ */
+function fitHeight(drawer: HTMLElement): void {
+  const toggle = drawer.querySelector<HTMLElement>('.ability-toggle');
+  const panel = drawer.querySelector<HTMLElement>('.collapsible-panel');
+  if (!toggle?.offsetHeight || !panel || panel.style.maxHeight === '0px') return;
+  const { top, height } = toggle.getBoundingClientRect();
+  const room = Math.floor(top / (height / toggle.offsetHeight)) - MARGIN;
+  if (room > 0) panel.style.maxHeight = `${room}px`;
+}
+
 export function createDrawerPanel({
   DrawerPanel,
   DrawerButton,
@@ -43,6 +59,11 @@ export function createDrawerPanel({
 
     get title() {
       return `${MODULE_ID}.drawer.title`;
+    }
+
+    _expandPanel(index: number | string | null) {
+      super._expandPanel(index);
+      fitHeight(this.element);
     }
 
     // Relu à chaque rendu : les valeurs suivent l'acteur.
