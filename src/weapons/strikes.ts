@@ -3,8 +3,11 @@ import { MODULE_ID } from '../constants';
 import type { ArgonTooltipData } from '../types/argon';
 import type { ArmedActor, CosmereWeaponConfig, HeldItem } from '../types/cosmere';
 
-/** `system.id` de l'action de base, indépendant de la langue et du nom. */
-export const UNARMED_ID = 'unarmed-attack';
+/**
+ * `system.id` de l'action de base, indépendant de la langue et du nom : celui du système, puis celui
+ * qu'emploie le Stormlight Handbook.
+ */
+export const UNARMED_IDS: readonly string[] = ['unarmed-attack', 'unarmed'];
 
 const offHandLast = (item: HeldItem) => (item.system.equip?.hand === 'off_hand' ? 1 : 0);
 
@@ -13,7 +16,7 @@ export function strikeItems(actor: ArmedActor): HeldItem[] {
   const weapons = [...actor.items]
     .filter((item) => item.type === 'weapon' && item.system.equipped)
     .sort((a, b) => offHandLast(a) - offHandLast(b));
-  const unarmed = [...actor.actions].find((action) => action.system.id === UNARMED_ID);
+  const unarmed = [...actor.actions].find((action) => UNARMED_IDS.includes(action.system.id ?? ''));
   return unarmed ? [...weapons, unarmed] : weapons;
 }
 

@@ -44,8 +44,9 @@ describe('groupActionsByCost : tri par coût', () => {
     expect(Object.values(groups).flat()).toEqual([]);
   });
 
-  it('écarte l’attaque à mains nues, montrée par le panneau de frappe', () => {
-    const unarmed = fakeAction({ system: { id: 'unarmed-attack' } });
+  it.each(['unarmed-attack', 'unarmed'])('écarte l’attaque à mains nues « %s »', (id) => {
+    // Montrée par le panneau de frappe.
+    const unarmed = fakeAction({ system: { id } });
 
     expect(Object.values(groupActionsByCost([unarmed])).flat()).toEqual([]);
   });

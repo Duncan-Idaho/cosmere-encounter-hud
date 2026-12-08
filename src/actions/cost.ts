@@ -1,6 +1,6 @@
 import { MODULE_ID } from '../constants';
 import type { CosmereAction } from '../types/cosmere';
-import { UNARMED_ID } from '../weapons/strikes';
+import { UNARMED_IDS } from '../weapons/strikes';
 
 /** Les panneaux d'actions, dans l'ordre d'affichage. */
 export const ACTION_COSTS = ['act1', 'act2', 'act3', 'free', 'reaction', 'special'] as const;
@@ -37,7 +37,8 @@ export function actionCost(action: CosmereAction): ActionCost | null {
 /**
  * Les actions de l'acteur à montrer, par panneau puis par nom : sans les frappes des armes ni
  * l'attaque à mains nues (panneau de frappe), ni, comme la fiche, les actions d'un objet à équiper
- * qui ne l'est pas.
+ * qui ne l'est pas (elles ne sont pas utilisables : l'équiper les fait paraître). `actor.actions`
+ * suffit : seuls des actions se rangent dans un objet, et rien ne se range dans une action.
  */
 export function groupActionsByCost(
   actions: Iterable<CosmereAction>,
@@ -48,7 +49,7 @@ export function groupActionsByCost(
   >;
   for (const action of actions) {
     // Une action propre à l'acteur a pour parent l'acteur, qui n'a pas `hasUsableActions`.
-    if (action.isStrikeAction || action.system.id === UNARMED_ID) continue;
+    if (action.isStrikeAction || UNARMED_IDS.includes(action.system.id ?? '')) continue;
     if (action.parent?.hasUsableActions === false) continue;
     const cost = actionCost(action);
     if (cost) groups[cost].push(action);
