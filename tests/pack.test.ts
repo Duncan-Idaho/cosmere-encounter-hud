@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { grantActionPack, packTargets } from '../src/actions/pack';
+import { actionPackChoices, grantActionPack, packTargets } from '../src/actions/pack';
 import type { CosmereActionActor } from '../src/types/cosmere';
 
 function actor(uuid: string, { type = 'character', isOwner = true } = {}) {
@@ -45,23 +45,84 @@ describe('packTargets', () => {
   });
 });
 
-describe('grantActionPack', () => {
-  it('crée le pack sur chaque cible', async () => {
-    const targets = [actor('a'), actor('b')];
-    const pack = { system: { id: 'common-actions-pack' }, toObject: () => ({ name: 'Pack' }) };
-    const other = { system: { id: 'move' }, toObject: () => ({ name: 'Move' }) };
+const STORMLIGHT = 'cosmere-rpg-stormlight-handbook.actions';
+const MISTBORN = 'cosmere-rpg-mistborn-handbook.actions';
+const SYSTEM = 'cosmere-rpg.actions';
 
-    await grantActionPack('common-actions-pack', targets, async () => [other, pack]);
+const choices = (...handbooks: string[]) =>
+  actionPackChoices((compendium) => handbooks.includes(compendium));
 
-    for (const target of targets) {
-      expect(target.createEmbeddedDocuments).toHaveBeenCalledWith('Item', [{ name: 'Pack' }]);
+describe('actionPackChoices', () => {
+  it('propose les packs du système sans Handbook', () => {
+    expect(choices()).toEqual([
+      expect.objectContaining({ key: 'basic-actions-pack', label: 'Basic Actions Pack' }),
+      expect.objectContaining({ key: 'common-actions-pack', label: 'Common Actions Pack' }),
+    ]);
+    expect(choices().map((choice) => choice.compendium)).toEqual([SYSTEM, SYSTEM]);
+  });
+
+  it('les remplace par ceux du Handbook présent', () => {
+    for (const handbook of [STORMLIGHT, MISTBORN]) {
+      expect(
+        choices(handbook).map(({ key, label, compendium }) => [key, label, compendium]),
+      ).toEqual([
+        ['basic-actions-pack', 'Basic Actions Pack', handbook],
+        ['common-actions-pack', 'Common Actions Pack', handbook],
+      ]);
     }
+  });
+
+  it('distingue les univers quand les deux Handbooks sont là', () => {
+    const both = choices(STORMLIGHT, MISTBORN);
+
+    expect(both.map((choice) => choice.label)).toEqual([
+      'Basic Actions Pack (Stormlight)',
+      'Common Actions Pack (Stormlight)',
+      'Basic Actions Pack (Mistborn)',
+      'Common Actions Pack (Mistborn)',
+    ]);
+    expect(new Set(both.map((choice) => choice.key)).size).toBe(4);
+  });
+});
+
+describe('grantActionPack', () => {
+  const document = (name: string, id?: string) => ({
+    name,
+    system: { id },
+    toObject: () => ({ name }),
+  });
+  const move = document('Move', 'move');
+
+  it('crée le pack du système sur chaque cible', async () => {
+    const targets = [actor('a'), actor('b')];
+    const read = vi.fn().mockResolvedValue([move, document('Pack commun', 'common-actions-pack')]);
+
+    await grantActionPack(choices()[1]!, targets, read);
+
+    expect(read).toHaveBeenCalledWith(SYSTEM);
+    for (const target of targets) {
+      expect(target.createEmbeddedDocuments).toHaveBeenCalledWith('Item', [
+        { name: 'Pack commun' },
+      ]);
+    }
+  });
+
+  it('trouve à son nom le pack du Handbook, sans identifiant', async () => {
+    const target = actor('a');
+    const read = vi.fn().mockResolvedValue([move, document('Basic Actions Pack')]);
+
+    await grantActionPack(choices(STORMLIGHT)[0]!, [target], read);
+
+    expect(read).toHaveBeenCalledWith(STORMLIGHT);
+    expect(target.createEmbeddedDocuments).toHaveBeenCalledWith('Item', [
+      { name: 'Basic Actions Pack' },
+    ]);
   });
 
   it('échoue quand le pack est introuvable, sans rien créer', async () => {
     const target = actor('a');
 
-    await expect(grantActionPack('basic-actions-pack', [target], async () => [])).rejects.toThrow(
+    await expect(grantActionPack(choices()[0]!, [target], async () => [move])).rejects.toThrow(
       'basic-actions-pack',
     );
     expect(target.createEmbeddedDocuments).not.toHaveBeenCalled();
