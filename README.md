@@ -10,14 +10,19 @@ Combat HUD for the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg) 
 
 Work in progress: the HUD opens on characters and adversaries. Its portrait shows paths, health, focus,
 investiture, conditions and injuries, opens the sheet and, for a character out of combat, takes short and long rests.
-The turn panel picks fast or slow, starts the turn when the
-earlier phases have acted, ends it (a boss plays its fast turn, then its slow one) and shows the actions and reaction
-left.
+The turn panel, first in the bar, picks fast or slow, starts the turn when the
+earlier phases have acted and ends it (a boss plays its fast turn, then its slow one). With a token, the actions and
+reaction left are shown at the top of the movement column.
 
-The actor's own actions are sorted by cost (1, 2, 3 actions, free, reaction, special); empty panels are hidden, and a
-click uses the action through the system, so Advanced Encounters counts it. Argon's macro panel is there too. The
-"Action pack" button adds the system's Basic or Common Actions Pack to the displayed actor, or to all selected tokens:
-always for the GM, and for players on their own actors unless the world setting forbids it.
+The actor's own actions are direct buttons, one panel per cost (1, 2, 3 actions, free, reaction, special), titled with
+the cost's glyph; empty panels are hidden, and a click uses the action through the system, so Advanced Encounters counts
+it. The bar stops before the chat input or the sidebar: the columns are shared between the panels, and what does not fit
+opens from a **+N** button (on a small screen with a large manual HUD scale, the bar can still be too wide). Argon's
+macro panel is there too.
+
+A small button next to the sheet button adds the system's Basic or Common Actions Pack to the displayed actor, or to all
+selected tokens: always for the GM, and for players on their own actors unless the world setting forbids it. It is hidden
+once the displayed actor has a pack (its actions, or a pack left among its items).
 
 On the actor of an unlinked token (the default for imported adversaries), the Cosmere system (3.1.2) leaves an action
 pack closed. While this module is active it completes it, whether the pack was dropped on the sheet or added with the

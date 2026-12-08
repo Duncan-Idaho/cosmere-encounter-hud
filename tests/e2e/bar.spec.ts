@@ -98,7 +98,9 @@ test('le tour en début de barre, des boutons directs et le coût une seule fois
   await expect(packButton(hud)).toHaveCount(0);
 });
 
-test('le petit bouton pack, à côté de la valise, sur un acteur sans pack', async ({ gm }) => {
+test('le petit bouton pack, à côté de la valise, sur un acteur sans pack', async ({
+  gm,
+}, testInfo) => {
   const hud = await openHud(gm, DEMO.adversary);
 
   const [suitcase, pack] = await Promise.all([
@@ -107,6 +109,7 @@ test('le petit bouton pack, à côté de la valise, sur un acteur sans pack', as
   ]);
   expect(pack!.x).toBeGreaterThanOrEqual(suitcase!.x + suitcase!.width - 1);
   expect(pack!.width).toBeLessThan(suitcase!.width * 0.8);
+  await gm.screenshot({ path: testInfo.outputPath('pack.png') });
 });
 
 test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’étude', async ({

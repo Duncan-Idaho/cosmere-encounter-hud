@@ -35,4 +35,10 @@ describe('hasActionPack', () => {
     expect(hasActionPack(actor([], ['basic-actions-pack']))).toBe(true);
     expect(hasActionPack(actor([], ['sac']))).toBe(false);
   });
+
+  it('reconnaît à son nom un pack sans identifiant, comme ceux du Handbook', () => {
+    const stuck = { actions: [], items: [{ name: 'Common Actions Pack', system: {} }] };
+
+    expect(hasActionPack(stuck as unknown as CosmereActionActor)).toBe(true);
+  });
 });

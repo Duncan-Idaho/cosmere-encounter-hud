@@ -81,9 +81,11 @@ const PACK_ACTIONS = [
  * toutes ses actions ; ou au pack resté fermé parmi les objets.
  */
 export function hasActionPack(actor: CosmereActionActor): boolean {
-  const packs: readonly string[] = ACTION_PACKS.map(({ id }) => id);
-  const items = actor.items as Iterable<{ system: { id?: string } }>;
-  if ([...items].some((item) => packs.includes(item.system.id ?? ''))) return true;
+  // Ceux du Handbook n'ont pas de `system.id` : le nom les désigne alors.
+  const closed = [...(actor.items as Iterable<{ name: string; system: { id?: string } }>)].some(
+    (item) => ACTION_PACKS.some(({ id, name }) => item.system.id === id || item.name === name),
+  );
+  if (closed) return true;
   const owned = new Set([...actor.actions].map((action) => action.system.id));
   return PACK_ACTIONS.every((id) => owned.has(id));
 }

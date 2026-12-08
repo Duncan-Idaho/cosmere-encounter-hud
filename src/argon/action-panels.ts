@@ -175,7 +175,10 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
           column.append(...slots.slice(index, index + plan.perColumn));
           this.element.append(column);
         }
-        await this.more?.render();
+        const more = this.more as typeof this.more;
+        await more?.render();
+        // Un autre rangement a pu passer pendant le rendu : son tiroir ne doit pas rester.
+        if (more !== this.more) more?.panel?.element.remove();
       }
     }
     // Un nom par panneau, pour les hooks de rendu d'Argon ; le gabarit vient de la parente.

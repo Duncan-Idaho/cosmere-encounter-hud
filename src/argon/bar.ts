@@ -104,6 +104,8 @@ async function fit(): Promise<void> {
     available,
   );
   await Promise.all(costs.map((panel, index) => panel.arrange(columns[index]!)));
+  // Argon recrée la barre à chaque rendu : la marque dit que celle-ci est rangée.
+  bar.dataset.cehFitted = '';
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
