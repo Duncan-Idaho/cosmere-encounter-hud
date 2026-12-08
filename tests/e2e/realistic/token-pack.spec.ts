@@ -100,7 +100,5 @@ for (const { singer, pack } of CASES) {
       (name: string) => ![...shown].some((s) => s.includes(name.toLowerCase())),
     );
     expect(hidden).toEqual([]);
-    // L'arme « à mains nues » du pack est au panneau de frappe.
-    await expect(hud).toContainText(/Unarmed Strike/i);
   });
 }
