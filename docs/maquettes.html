@@ -764,8 +764,9 @@
         et guerrier complet du monde réaliste. Petit bouton : largeur affichée d'une colonne de
         deux. Colonnes : petits boutons, deux par colonne, dans la place restante après le panneau
         de tour <b>actuel</b> (deux boutons pleins), les macros et les frappes de l'acteur telles
-        qu'aujourd'hui (le Radieux en a 2, le guerrier 5). Le tour en une colonne rend 2 colonnes de
-        plus ; la maquette ci-dessus en tient compte.
+        qu'aujourd'hui (chacun en a 3 : deux armes tenues, un jeu d'armes, et l'attaque à mains
+        nues). Le tour en une colonne rend 2 colonnes de plus ; la maquette ci-dessus en tient
+        compte.
       </p>
       <div class="scroll"><table id="tab"></table></div>
       <p class="mute">
@@ -783,15 +784,15 @@
         const CH = {
           radiant: {
             name: 'Radieux',
-            strikes: 2,
+            strikes: 3,
             modes: ['Marche', 'Vol'],
-            counts: { act1: 15, act2: 5, free: 3, reaction: 4, special: 4 },
+            counts: { act1: 14, act2: 5, free: 3, reaction: 4, special: 4 },
           },
           hero: {
             name: 'Guerrier',
-            strikes: 5,
+            strikes: 3,
             modes: ['Marche'],
-            counts: { act1: 18, act2: 7, free: 3, reaction: 7, special: 4 },
+            counts: { act1: 17, act2: 7, free: 3, reaction: 7, special: 4 },
           },
           adv: {
             name: 'Adversaire',
@@ -1056,18 +1057,18 @@
 
         // Tableau : mesures du banc (Radieux | guerrier), barre latérale repliée.
         const M = [
-          ['1366 × 768', 'auto', 40, 755, 18, 9, 11, 17, 799, 19, 5, 13, 21],
-          ['1366 × 768', '0,5', 53, 686, 12, 3, 11, 17, 742, 13, 0, 13, 21],
-          ['1366 × 768', '0,75', 79, 535, 6, 0, 11, 17, 620, 7, 0, 13, 21],
-          ['1920 × 1080', 'auto', 57, 1215, 21, 11, 11, 17, 1276, 22, 7, 13, 21],
-          ['1920 × 1080', '0,5', 53, 1240, 23, 13, 11, 17, 1296, 24, 10, 13, 21],
-          ['1920 × 1080', '0,75', 79, 1089, 13, 4, 11, 17, 1174, 14, 0, 13, 21],
-          ['2560 × 1440', 'auto', 76, 1747, 22, 13, 11, 17, 1828, 24, 9, 13, 21],
-          ['2560 × 1440', '0,5', 53, 1880, 35, 26, 11, 17, 1936, 36, 22, 13, 21],
-          ['2560 × 1440', '0,75', 79, 1729, 21, 12, 11, 17, 1814, 22, 8, 13, 21],
+          ['1366 × 768', 'auto', 40, 755, 18, 7, 10, 16, 799, 19, 8, 13, 21],
+          ['1366 × 768', '0,5', 53, 686, 12, 1, 10, 16, 742, 13, 2, 13, 21],
+          ['1366 × 768', '0,75', 79, 535, 6, 0, 10, 16, 620, 7, 0, 13, 21],
+          ['1920 × 1080', 'auto', 57, 1215, 21, 10, 10, 16, 1276, 22, 11, 13, 21],
+          ['1920 × 1080', '0,5', 53, 1240, 23, 12, 10, 16, 1296, 24, 13, 13, 21],
+          ['1920 × 1080', '0,75', 79, 1089, 13, 2, 10, 16, 1174, 14, 3, 13, 21],
+          ['2560 × 1440', 'auto', 76, 1747, 22, 11, 10, 16, 1828, 24, 12, 13, 21],
+          ['2560 × 1440', '0,5', 53, 1880, 35, 24, 10, 16, 1936, 36, 25, 13, 21],
+          ['2560 × 1440', '0,75', 79, 1729, 21, 10, 10, 16, 1814, 22, 11, 13, 21],
         ];
         $('#tab').innerHTML =
-          '<tr><th>Écran</th><th>Échelle</th><th>Petit bouton</th><th>Place (Radieux)</th><th>Colonnes à vide</th><th>Après tour, frappes, macros</th><th>Voulu 1-2 / tout</th><th>Place (guerrier)</th><th>Colonnes à vide</th><th>Après tour, 5 frappes, macros</th><th>Voulu 1-2 / tout</th></tr>' +
+          '<tr><th>Écran</th><th>Échelle</th><th>Petit bouton</th><th>Place (Radieux)</th><th>Colonnes à vide</th><th>Après tour, frappes, macros</th><th>Voulu 1-2 / tout</th><th>Place (guerrier)</th><th>Colonnes à vide</th><th>Après tour, 3 frappes, macros</th><th>Voulu 1-2 / tout</th></tr>' +
           M.map(
             (r) =>
               `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]} px</td><td>${r[3]} px</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]} / ${r[7]}</td><td>${r[8]} px</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[11]} / ${r[12]}</td></tr>`,

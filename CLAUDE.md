@@ -125,8 +125,8 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
 - Le monde : « Héros démo » (ascendance, culture, voie du guerrier et ses talents, armes, packs d'actions), « Radieux
   démo » (Marchevent : voie radieuse, surges, talents, actions de Fulgiflamme, marche et vol), un chanteur en forme de
   guerre, un en forme agile et un boss importés tels quels du bestiaire, combat Advanced Encounters démarré, « Joueur
-  démo » propriétaire des deux personnages. Les objets des personnages viennent du Handbook ; la vitesse de vol est fixée
-  par le script.
+  démo » propriétaire des deux personnages. Les objets des personnages viennent du Handbook ; chacun tient deux armes
+  (un jeu tenable), les autres restent dans l'inventaire ; la vitesse de vol est fixée par le script.
 - `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, puis arrêt.
 - Étude de mise en page (#26) : `realistic/layout.spec.ts` mesure, par écran, échelle et barre latérale, la place de la
   barre avant la saisie de conversation ou la barre latérale, et ce qui y tient en petits boutons (calculs dans
