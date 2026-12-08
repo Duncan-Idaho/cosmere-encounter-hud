@@ -55,6 +55,21 @@ describe('tiroir des compétences', () => {
     expect(athletics?.label).toContain('aria-label="SKILL.ath : ');
   });
 
+  it('distingue une icône du module d’une icône Font Awesome', () => {
+    const config = fakeConfig();
+    config.skills.lwp = config.skills.agi!;
+    vi.stubGlobal('CONFIG', { COSMERE: config });
+    const actor = fakeActor();
+    actor.system.skills.lwp = actor.system.skills.agi!;
+
+    const labels = drawer(actor)[0]!.buttons[0]!.cells.map((cell) => cell.label);
+    const knife = labels.find((label) => label.includes('data-skill="lwp"'));
+    const athletics = labels.find((label) => label.includes('data-skill="ath"'));
+
+    expect(knife).toContain('<i class="ceh-icon-knife" inert></i>');
+    expect(athletics).toContain('<i class="fa-solid fa-');
+  });
+
   it('échappe les textes placés dans le HTML', () => {
     const actor = fakeActor();
     vi.stubGlobal('game', { i18n: { localize: (key: string) => `"<${key}>"` } });
