@@ -6,39 +6,38 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 export const VIEWPORT = { width: 1600, height: 900 };
 
 export interface Session {
-    context: BrowserContext;
-    page: Page;
-    errors: string[];
+  context: BrowserContext;
+  page: Page;
+  errors: string[];
 }
 
 export async function waitForReady(page: Page): Promise<void> {
-    await page.waitForFunction(() => typeof game !== 'undefined' && game.ready === true, null, {
-        timeout: 90_000,
-    });
+  await page.waitForFunction(() => typeof game !== 'undefined' && game.ready === true, null, {
+    timeout: 90_000,
+  });
 }
 
 /** Ouvre un navigateur séparé (donc une session Foundry séparée) et rejoint le monde, sans canvas. */
 export async function join(browser: Browser, baseURL: string, userName: string): Promise<Session> {
-    const context = await browser.newContext({ baseURL, viewport: VIEWPORT });
-    // Réglage client : posé avant le chargement, il évite un rechargement.
-    await context.addInitScript(() => localStorage.setItem('core.noCanvas', 'true'));
-    const page = await context.newPage();
+  const context = await browser.newContext({ baseURL, viewport: VIEWPORT });
+  // Réglage client : posé avant le chargement, il évite un rechargement.
+  await context.addInitScript(() => localStorage.setItem('core.noCanvas', 'true'));
+  const page = await context.newPage();
 
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
 
-    await page.goto('/join');
-    await page.selectOption('select[name="userid"]', { label: userName });
-    await page.click('button[name="join"]');
-    await waitForReady(page);
-    await page.evaluate(() => ui.notifications.clear());
-    return { context, page, errors };
+  await page.goto('/join');
+  await page.selectOption('select[name="userid"]', { label: userName });
+  await page.click('button[name="join"]');
+  await waitForReady(page);
+  return { context, page, errors };
 }
 
 /** Quitte proprement : sans déconnexion, l'utilisateur reste « pris » sur la page de connexion. */
 export async function leave({ context }: Session): Promise<void> {
-    await context.close();
+  await context.close();
 }

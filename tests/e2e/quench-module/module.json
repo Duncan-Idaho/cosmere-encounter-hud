@@ -1,9 +1,9 @@
 {
-    "id": "cosmere-encounter-hud-tests",
-    "title": "Encounter HUD – Cosmere RPG : tests",
-    "description": "Tests d'intégration Quench. Lié à l'instance de test seulement, jamais publié.",
-    "version": "0.0.0",
-    "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
-    "relationships": { "requires": [{ "id": "quench", "type": "module" }] },
-    "esmodules": ["tests.js"]
+  "id": "cosmere-encounter-hud-tests",
+  "title": "Encounter HUD – Cosmere RPG : tests",
+  "description": "Tests d'intégration Quench. Lié à l'instance de test seulement, jamais publié.",
+  "version": "0.0.0",
+  "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
+  "relationships": { "requires": [{ "id": "quench", "type": "module" }] },
+  "esmodules": ["tests.js"]
 }
