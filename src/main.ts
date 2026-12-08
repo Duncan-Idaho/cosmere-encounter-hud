@@ -3,9 +3,11 @@ import { replaceModuleCheck } from './argon/module-check';
 import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
 import { SYSTEM_ID } from './constants';
+import { registerSettings } from './settings';
 
 Hooks.once('init', () => {
   replaceModuleCheck(CONFIG.ARGON?.CORE.CoreHud);
+  registerSettings();
   registerRefreshHooks();
 });
 
