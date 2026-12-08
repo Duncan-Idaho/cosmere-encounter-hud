@@ -1,4 +1,17 @@
 {
   "cosmere-encounter-hud.drawer.title": "Skills",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.cost.act1": "1 action",
+  "cosmere-encounter-hud.cost.act2": "2 actions",
+  "cosmere-encounter-hud.cost.act3": "3 actions",
+  "cosmere-encounter-hud.tooltip.test": "Test",
+  "cosmere-encounter-hud.tooltip.damage": "Damage",
+  "cosmere-encounter-hud.tooltip.uses": "Uses",
+  "cosmere-encounter-hud.tooltip.consumes": "Consumes",
+  "cosmere-encounter-hud.pack.button": "Action pack",
+  "cosmere-encounter-hud.pack.title": "Add an action pack",
+  "cosmere-encounter-hud.pack.content": "Add an action pack to: {actors}. Usually the Basic pack for a player character, the Common pack for an NPC. Actions already there are not duplicated.",
+  "cosmere-encounter-hud.pack.cancel": "Cancel",
+  "cosmere-encounter-hud.pack.done": "{pack} added to: {actors}.",
+  "cosmere-encounter-hud.settings.playersCanGrantPacks.name": "Players can add action packs",
+  "cosmere-encounter-hud.settings.playersCanGrantPacks.hint": "Players can add the Basic or Common Actions Pack to their own actors from the HUD. The GM always can."
 }

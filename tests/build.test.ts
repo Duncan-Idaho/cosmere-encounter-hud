@@ -17,7 +17,14 @@ describe('module construit', () => {
   it('se charge, remplace la vérification et garde les noms de classes', async () => {
     await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true } });
 
-    for (const file of ['module.json', 'lang/en.json', 'lang/fr.json', 'README.md', 'LICENSE']) {
+    for (const file of [
+      'module.json',
+      'lang/en.json',
+      'lang/fr.json',
+      'README.md',
+      'LICENSE',
+      'assets/icons/act1.svg',
+    ]) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
 
@@ -28,7 +35,7 @@ describe('module construit', () => {
       hooks.set(name, callback);
     vi.stubGlobal('Hooks', { on: register, once: register });
     vi.stubGlobal('CONFIG', { ARGON: coreHud.ARGON });
-    vi.stubGlobal('game', { system: { id: 'cosmere-rpg' } });
+    vi.stubGlobal('game', { system: { id: 'cosmere-rpg' }, settings: { register: vi.fn() } });
 
     await import(pathToFileURL(join(outDir, 'cosmere-encounter-hud.js')).href);
     hooks.get('init')?.();
@@ -39,13 +46,19 @@ describe('module construit', () => {
       coreHud.definePortraitPanel.mock.calls[0]?.[0],
       coreHud.defineDrawerPanel.mock.calls[0]?.[0],
       coreHud.defineWeaponSets.mock.calls[0]?.[0],
-      ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]),
+      ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]).slice(0, -1),
     ] as { name: string }[];
     expect(classes.map(({ name }) => name)).toEqual([
       'CosmerePortraitPanel',
       'CosmereDrawerPanel',
       'CosmereWeaponSets',
-      'CosmereActionPanel',
+      'CosmereActionPanelAct1',
+      'CosmereActionPanelAct2',
+      'CosmereActionPanelAct3',
+      'CosmereActionPanelFree',
+      'CosmereActionPanelReaction',
+      'CosmereActionPanelSpecial',
+      'CosmerePackPanel',
     ]);
   }, 60_000);
 });

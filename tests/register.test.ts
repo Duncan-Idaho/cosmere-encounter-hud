@@ -36,13 +36,15 @@ describe('registerArgon', () => {
       [declared(coreHud.definePortraitPanel), ARGON.PORTRAIT.PortraitPanel],
       [declared(coreHud.defineDrawerPanel), ARGON.DRAWER.DrawerPanel],
       [declared(coreHud.defineWeaponSets), ARGON.WeaponSets],
-      [panels[0], ARGON.MAIN.ActionPanel],
+      ...panels.slice(0, -1).map((panel) => [panel, ARGON.MAIN.ActionPanel]),
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
-    expect(panels).toHaveLength(1);
+    // Six coûts, le pack d'actions, puis les macros d'Argon.
+    expect(panels).toHaveLength(8);
+    expect(panels.at(-1)).toBe(ARGON.PREFAB.MacroPanel);
   });
 
-  it('déclare un tiroir et un panneau vides', async () => {
+  it('déclare un tiroir vide', () => {
     const coreHud = fakeCoreHud();
 
     registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
@@ -50,13 +52,6 @@ describe('registerArgon', () => {
     const drawer = new (declared(coreHud.defineDrawerPanel))();
     expect(drawer.categories).toEqual([]);
     expect(drawer.title).toBe('cosmere-encounter-hud.drawer.title');
-    const [Panel] = coreHud.defineMainPanels.mock.calls[0]?.[0] as (new () => {
-      label: string;
-      _getButtons(): Promise<unknown[]>;
-    })[];
-    const panel = new Panel!();
-    expect(panel.label).toBe('cosmere-encounter-hud.panel.actions');
-    await expect(panel._getButtons()).resolves.toEqual([]);
   });
 
   it("évite les erreurs d'Argon sur les composants non écrits", async () => {

@@ -1,4 +1,17 @@
 {
   "cosmere-encounter-hud.drawer.title": "Compétences",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.cost.act1": "1 action",
+  "cosmere-encounter-hud.cost.act2": "2 actions",
+  "cosmere-encounter-hud.cost.act3": "3 actions",
+  "cosmere-encounter-hud.tooltip.test": "Test",
+  "cosmere-encounter-hud.tooltip.damage": "Dégâts",
+  "cosmere-encounter-hud.tooltip.uses": "Utilisations",
+  "cosmere-encounter-hud.tooltip.consumes": "Consomme",
+  "cosmere-encounter-hud.pack.button": "Pack d’actions",
+  "cosmere-encounter-hud.pack.title": "Ajouter un pack d’actions",
+  "cosmere-encounter-hud.pack.content": "Ajouter un pack d’actions à : {actors}. En général le pack Basic pour un PJ, le pack Common pour un PNJ. Les actions déjà présentes ne sont pas doublées.",
+  "cosmere-encounter-hud.pack.cancel": "Annuler",
+  "cosmere-encounter-hud.pack.done": "{pack} ajouté à : {actors}.",
+  "cosmere-encounter-hud.settings.playersCanGrantPacks.name": "Les joueurs peuvent ajouter des packs d’actions",
+  "cosmere-encounter-hud.settings.playersCanGrantPacks.hint": "Les joueurs peuvent ajouter à leurs propres acteurs le Basic ou le Common Actions Pack depuis le HUD. Le MJ le peut toujours."
 }
