@@ -1,42 +1,34 @@
-// Instance de l'atelier avec les modules de règles du poste, monde peuplé par script.
-// DEMO_UNIVERSE choisit l'univers (demo.ts).
-import path from 'node:path';
+// Instance de l'atelier neuve, modules de règles téléchargés depuis la source, monde peuplé par
+// script. DEMO_UNIVERSE choisit l'univers (demo.ts).
 import { chromium } from '@playwright/test';
-import { MODULES_DIR, requireUniverse, stageModules } from '../content';
+import { universeModules } from '../content';
 import { DEMO, MODULE_ID } from '../demo';
 import { join, leave } from '../foundry';
 import { INSTANCE_NAME, startInstance } from '../instance';
+import { installModules } from '../premium';
 import { enableModules, seedWorld } from '../seed';
 import { UNIVERSE } from './demo';
 import { seedStormlight } from './seed';
 
+const WORLD = 'demo';
+
 export default async function globalSetup(): Promise<() => void> {
-  const scan = requireUniverse(MODULES_DIR, UNIVERSE);
-  for (const { folder, reason } of scan.broken) {
-    console.warn(`Module écarté (copie incomplète) : ${folder} : ${reason}`);
-  }
-  // Hors du dépôt (contenu sous licence), et hors de la copie du poste, que Foundry modifierait.
-  const staging = path.join(
-    process.env.LOCALAPPDATA!,
-    'foundry-atelier',
-    'hud',
-    'modules',
-    INSTANCE_NAME,
-  );
-  const instance = startInstance(() => ['dist', ...stageModules(scan.usable, staging)]);
+  const modules = universeModules(UNIVERSE);
+  const instance = startInstance(['dist'], WORLD);
 
   try {
     process.env.E2E_BASE_URL = instance.url;
     const browser = await chromium.launch();
     try {
+      await installModules(browser, instance.url, modules, WORLD);
       const gm = await join(browser, instance.url, DEMO.gm);
       await enableModules(gm.page, [
         'enhancedcombathud',
         'cosmere-advanced-encounters',
         MODULE_ID,
-        ...scan.usable.map((m) => m.id),
+        ...modules,
       ]);
-      // Mistborn : modules liés et monde de base, en attendant son script de peuplement.
+      // Mistborn : modules installés et monde de base, en attendant son script de peuplement.
       if (UNIVERSE === 'stormlight') await seedStormlight(gm.page);
       else await seedWorld(gm.page);
       await leave(gm);

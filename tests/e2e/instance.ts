@@ -104,7 +104,7 @@ function runInstanceScript(atelier: string, args: string): void {
 }
 
 /** Repart d'une instance neuve, lie les modules et démarre Foundry sur un port libre de 127.0.0.1. */
-export function startInstance(modules: string[] | (() => string[]), world = 'demo'): Instance {
+export function startInstance(modules: string[], world = 'demo'): Instance {
   assertInstanceName(INSTANCE_NAME);
   const atelier = extractAtelier();
   const name = `-Nom ${quote(INSTANCE_NAME)}`;
@@ -123,9 +123,7 @@ export function startInstance(modules: string[] | (() => string[]), world = 'dem
     const secrets = process.env.FOUNDRY_SECRETS_FILE
       ? ` -Secrets ${quote(path.resolve(process.env.FOUNDRY_SECRETS_FILE))}`
       : '';
-    // Une fonction prépare les dossiers à lier une fois l'ancienne instance effacée.
-    const folders = typeof modules === 'function' ? modules() : modules;
-    const list = folders.map((dir) => quote(path.resolve(dir))).join(',');
+    const list = modules.map((dir) => quote(path.resolve(dir))).join(',');
     // Sans module à lier : l'essai de publication installe le sien par son manifeste.
     const link = list ? ` -Module ${list}` : '';
     runInstanceScript(atelier, `lancer ${name} -Monde ${quote(world)}${link}${secrets}`);

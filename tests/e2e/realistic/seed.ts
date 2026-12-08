@@ -1,13 +1,14 @@
 // Peuple le monde Stormlight, par l'API de Foundry, depuis une session MJ. Le contenu vient des
-// compendiums du système et des modules du poste : rien n'en est écrit ici que de quoi les chercher.
+// compendiums des modules installés : rien n'en est écrit ici que de quoi les chercher.
 import type { Page } from '@playwright/test';
 import { ADVERSARIES, REALISTIC } from './demo';
 
+const HANDBOOK = 'cosmere-rpg-stormlight-handbook';
 const WORLD_GUIDE = 'cosmere-rpg-stormlight-worldguide';
 
 export async function seedStormlight(page: Page): Promise<void> {
   await page.evaluate(
-    async ({ names, wanted, guide }) => {
+    async ({ names, wanted, handbook, guide }) => {
       const waitFor = async (what: string, test: () => boolean) => {
         const limit = Date.now() + 30_000;
         while (!test()) {
@@ -23,35 +24,60 @@ export async function seedStormlight(page: Page): Promise<void> {
           (a: any, b: any) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
         );
       };
-      const pick = (list: any[], test: (item: any) => boolean, what: string) => {
+      const find = (list: any[], test: (item: any) => boolean, what: string) => {
         const found = list.find(test);
         if (!found) throw new Error(`monde Stormlight : ${what} introuvable`);
-        return found.toObject();
+        return found;
       };
+      // L'objet tel quel, avec son origine, comme un glisser-déposer depuis le compendium.
+      const copy = (item: any): any => (game.items as any).fromCompendium(item);
+      // Type et identifiant du système : indépendants de la langue.
+      const pick = (list: any[], type: string, id: string) =>
+        copy(find(list, (i) => i.type === type && i.system.id === id, `${type} ${id}`));
 
-      const items = await documents('cosmere-rpg.items');
-      const ancestries = await documents('cosmere-rpg.ancestries');
-      const cultures = await documents('cosmere-rpg.cultures');
-      const paths = await documents('cosmere-rpg.heroic-paths');
-      const actions = await documents('cosmere-rpg.actions');
-      const features = await documents(`${guide}.stormlight-world-guide-adversary-features`);
+      const items = await documents(`${handbook}.items`);
+      const ancestries = await documents(`${handbook}.ancestries`);
+      const cultures = await documents(`${handbook}.cultures`);
+      const heroic = await documents(`${handbook}.heroic-paths`);
+      const radiantPaths = await documents(`${handbook}.radiant-paths`);
+      const surges = await documents(`${handbook}.surges`);
+      const actions = await documents(`${handbook}.actions`);
 
       const player = await User.create({ name: names.player, role: CONST.USER_ROLES.PLAYER });
 
-      const equipped = (list: string[]) =>
-        list.map((name) => {
-          const data = pick(items, (i) => i.name === name, name);
-          data.system.equipped = true;
-          return data;
-        });
+      const equipped = (weapons: string[], armor: string) => {
+        const gear = [
+          ...weapons.map((id) => pick(items, 'weapon', id)),
+          pick(items, 'armor', armor),
+        ];
+        for (const data of gear) data.system.equipped = true;
+        return gear;
+      };
+      const talentsOf = (list: any[], path: string) =>
+        list.filter((i) => i.type === 'talent' && i.system.path === path).map(copy);
+
+      // Les packs et le kit accordent leurs actions de façon asynchrone et se retirent, dans un
+      // ordre qui leur est propre : attendre le retrait, puis un nombre d'actions qui ne bouge plus.
+      // Un pack peut ne rien ajouter (actions déjà là).
+      const grant = async (actor: any, source: any) => {
+        await actor.createEmbeddedDocuments('Item', [copy(source)]);
+        await waitFor(
+          `retrait de ${source.name}`,
+          () => !actor.items.some((i: any) => i.name === source.name),
+        );
+        let count = -1;
+        while (count !== [...actor.actions].length) {
+          count = [...actor.actions].length;
+          await new Promise((resolve) => setTimeout(resolve, 1_000));
+        }
+      };
 
       const createCharacter = async (spec: {
         name: string;
-        path: string;
-        talents: number;
-        gear: string[];
+        heroicPath: string;
+        weapons: string[];
         system: object;
-        extra?: object[];
+        extra: any[];
       }) => {
         const actor = await Actor.create({
           name: spec.name,
@@ -60,26 +86,16 @@ export async function seedStormlight(page: Page): Promise<void> {
           prototypeToken: { actorLink: true },
           system: spec.system,
         });
-        const talents = paths
-          .filter((i) => i.type === 'talent' && i.system.path === spec.path)
-          .slice(0, spec.talents)
-          .map((i) => i.toObject());
         await actor.createEmbeddedDocuments('Item', [
-          pick(ancestries, (i) => i.type === 'ancestry', 'ascendance'),
-          pick(cultures, (i) => i.name === 'Alethi', 'culture'),
-          pick(paths, (i) => i.type === 'path' && i.system.id === spec.path, `voie ${spec.path}`),
-          ...talents,
-          ...equipped(spec.gear),
-          ...(spec.extra ?? []),
+          pick(ancestries, 'ancestry', 'human'),
+          pick(cultures, 'culture', 'alethi'),
+          pick(heroic, 'path', spec.heroicPath),
+          ...equipped(spec.weapons, 'uniform'),
+          ...spec.extra,
         ]);
-        // Les packs accordent leurs actions de façon asynchrone, puis se retirent de l'acteur.
-        const packs = actions.filter((i) => i.system.id.endsWith('actions-pack'));
-        for (const actionPack of packs) {
-          await actor.createEmbeddedDocuments('Item', [actionPack.toObject()]);
-          await waitFor(`octroi de ${actionPack.name}`, () => {
-            const ids = actor.actions.map((a: any) => a.system.id as string);
-            return ids.includes('move') && !ids.includes(actionPack.system.id);
-          });
+        // « Basic Actions Pack » et « Common Actions Pack » du Handbook.
+        for (const actionPack of actions.filter((i) => i.type === 'equipment')) {
+          await grant(actor, actionPack);
         }
         // Santé et focalisation pleines : leur maximum n'est connu qu'une fois l'acteur complet.
         await actor.update({
@@ -96,45 +112,68 @@ export async function seedStormlight(page: Page): Promise<void> {
 
       const hero = await createCharacter({
         name: names.hero,
-        path: 'warrior',
-        talents: 100,
-        gear: ['Longspear', 'Sidesword', 'Shortbow', 'Knife', 'Shield', 'Uniform'],
+        heroicPath: 'warrior',
+        weapons: ['longspear', 'sidesword', 'shortbow', 'knife', 'shield'],
         system: {
           level: 6,
           attributes: attributes({ str: 3, spd: 3, int: 1, wil: 2, awa: 2, pre: 1 }),
           skills: ranks({ ath: 2, agi: 2, hwp: 3, lwp: 2, prc: 2, lea: 1, med: 1 }),
         },
+        extra: talentsOf(heroic, 'warrior'),
       });
       await player.update({ character: hero.id });
 
-      // Sans la voie radieuse (Handbook), la Gravitation vient d'un pouvoir de surge créé ici, qui
-      // débloque la compétence, et des actions de surge du World Guide, telles quelles.
-      const surgeActions = features
-        .filter((i) => i.type === 'action' && i.system.type === 'stormlight')
-        .filter((i) => /gravit|lashing/i.test(i.name))
-        .map((i) => i.toObject());
+      // Marchevent : voie radieuse et ses talents, surges Adhésion et Gravitation, talents de
+      // l'arbre de la Gravitation.
+      const surge = (id: string) =>
+        find(surges, (i) => i.type === 'power' && i.system.id === id, `surge ${id}`);
+      // L'arbre de la Gravitation : celui dont un talent exige des rangs dans cette surge.
+      const nodes = (tree: any) => Object.values<any>(tree.system.toObject().nodes);
+      const tree = find(
+        surges,
+        (i) =>
+          i.type === 'talent_tree' &&
+          nodes(i).some((node) =>
+            Object.values<any>(node.prerequisites ?? {}).some((p) => p.skill === 'grv'),
+          ),
+        'arbre de la Gravitation',
+      );
+      const resolve = (uuid: string): Promise<any> => (globalThis as any).fromUuid(uuid);
+      const treeTalents = await Promise.all(
+        nodes(tree)
+          .filter((node) => node.type === 'talent')
+          .map(async (node) => copy(await resolve(node.uuid))),
+      );
       const radiant = await createCharacter({
         name: names.radiant,
-        path: 'leader',
-        talents: 4,
-        gear: ['Longspear', 'Knife', 'Uniform'],
+        heroicPath: 'leader',
+        weapons: ['longspear', 'knife'],
         system: {
           level: 6,
           attributes: attributes({ str: 2, spd: 3, int: 1, wil: 3, awa: 2, pre: 2 }),
-          skills: ranks({ grv: 2, adh: 1, ath: 2, hwp: 2, lea: 2 }),
+          skills: ranks({ grv: 3, adh: 2, ath: 2, hwp: 2, lea: 2 }),
+          // Le système ne déduit pas la vitesse de vol d'une surge.
           movement: { fly: { rate: { useOverride: true, override: 40 } } },
-          resources: { inv: { value: 6, max: { useOverride: true, override: 6 } } },
         },
         extra: [
-          {
-            name: 'Gravitation',
-            type: 'power',
-            // Le système tire la compétence de l'identifiant du pouvoir.
-            system: { id: 'grv', type: 'surge' },
-          },
-          ...surgeActions,
+          pick(radiantPaths, 'path', 'windrunner'),
+          ...talentsOf(radiantPaths, 'windrunner'),
+          copy(surge('adh')),
+          copy(surge('grv')),
+          ...treeTalents,
         ],
       });
+      await grant(
+        radiant,
+        find(actions, (i) => i.system.id === 'stormlight-actions-kit', 'kit de Fulgiflamme'),
+      );
+      // Investiture pleine ; fixée à la main si rien ne l'a donnée.
+      const inv = radiant.system.resources.inv;
+      await radiant.update(
+        inv.max.value > 0
+          ? { 'system.resources.inv.value': inv.max.value }
+          : { 'system.resources.inv': { value: 6, max: { useOverride: true, override: 6 } } },
+      );
 
       const bestiaryId = `${guide}.stormlight-world-guide-adversaries-and-bestiary`;
       const bestiary = game.packs.get(bestiaryId);
@@ -187,6 +226,7 @@ export async function seedStormlight(page: Page): Promise<void> {
     {
       names: REALISTIC,
       wanted: [...ADVERSARIES] as { key: string; pattern?: string; role?: string }[],
+      handbook: HANDBOOK,
       guide: WORLD_GUIDE,
     },
   );

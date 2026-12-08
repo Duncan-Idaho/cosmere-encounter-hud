@@ -21,7 +21,13 @@ test('le personnage complet et le Radieux sont en place', async ({ gm }) => {
         gravitation: actor.system.skills.grv.unlocked as boolean,
         walk: actor.system.movement.walk.rate.value as number,
         fly: actor.system.movement.fly.rate.value as number,
-        stormlight: actor.actions.filter((a: any) => a.system.type === 'stormlight').length,
+        radiantPath: actor.items.some((i: any) => i.type === 'path' && i.system.type === 'radiant'),
+        surges: actor.items.filter((i: any) => i.type === 'power').length,
+        // Objets venus d'un compendium qui n'est pas du Handbook.
+        foreign: actor.items
+          .map((i: any) => (i._stats.compendiumSource ?? '') as string)
+          .filter((s: string) => s && !s.startsWith('Compendium.cosmere-rpg-stormlight-handbook.'))
+          .length,
         hurt: actor.system.resources.hea.value < actor.system.resources.hea.max.value,
         playerOwns: actor.testUserPermission(game.users.getName(names.player), 'OWNER') as boolean,
       };
@@ -30,22 +36,20 @@ test('le personnage complet et le Radieux sont en place', async ({ gm }) => {
   }, REALISTIC);
 
   for (const actor of [world.hero, world.radiant]) {
-    expect(actor).toMatchObject({
-      ancestry: 1,
-      culture: 1,
-      path: 1,
-      playerOwns: true,
-      hurt: false,
-    });
+    expect(actor).toMatchObject({ ancestry: 1, culture: 1, playerOwns: true, hurt: false });
+    expect(actor.foreign).toBe(0);
     expect(actor.actions).toEqual(expect.arrayContaining(['move', 'strike']));
     expect(actor.equippedWeapons).toBeGreaterThanOrEqual(2);
   }
+  expect(world.hero.path).toBe(1);
   expect(world.hero.talents).toBeGreaterThanOrEqual(10);
   expect(world.hero.actions.length).toBeGreaterThanOrEqual(30);
   expect(world.radiant.gravitation).toBe(true);
   expect(world.radiant.walk).toBeGreaterThan(0);
   expect(world.radiant.fly).toBeGreaterThan(0);
-  expect(world.radiant.stormlight).toBeGreaterThanOrEqual(3);
+  // Voie héroïque et voie radieuse.
+  expect(world.radiant).toMatchObject({ path: 2, radiantPath: true, surges: 2 });
+  expect(world.radiant.talents).toBeGreaterThanOrEqual(12);
 });
 
 test('les adversaires viennent du compendium, tels quels, dans un combat démarré', async ({
