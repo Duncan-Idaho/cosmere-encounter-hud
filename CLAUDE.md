@@ -3,6 +3,8 @@
 Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere RPG, construit sur Argon
 (`enhancedcombathud`). Le suivi du travail est dans les issues GitHub (jalon : #1).
 
+@.claude/contract.md
+
 ## Atelier Foundry
 
 Avant de travailler, lire le `CLAUDE.md` de l'atelier commun, puis ce qu'il indique (manifeste `references.json`,
