@@ -97,21 +97,36 @@ Dans `tests/e2e/` :
 - Sans canvas par défaut : `ui.ARGON.bind(acteur)` ouvre le HUD, sans zone de déplacement (Argon ne la crée qu'avec un
   jeton). `join(…, { canvas: true })` charge la scène (`movement.spec.ts`) ; le ciblage n'est pas couvert.
 
+### Modules de règles (Stormlight, Mistborn) : toujours depuis la source
+
+Décision de l'humain (#24) : toute instance de test ou de recette qui a besoin d'un module de règles le **télécharge
+depuis la source en ligne à sa mise en place**, à chaque fois, comme l'humain le fait. Ne pas lier la copie
+`C:\Users\edoua\gw\cache\cosmere-modules\` : elle ne sert qu'à l'analyse (elle peut être incomplète ou en retard).
+
+La procédure est `installModules` (`tests/e2e/premium.ts`), à réutiliser :
+
+1. Instance neuve de l'atelier : sa licence, au compte de l'humain, donne droit aux contenus premium achetés. Ni la clé
+   ni `license.json` ne sont lus.
+2. Une session MJ attend la fin de la migration du monde neuf, puis le ferme (`game.shutDown()`) : sans mot de passe
+   d'administration, la page de connexion refuse de le faire.
+3. Sur `/setup` : `game.getPackages({ type: 'module' })`, vérifier `owned` pour un paquet `protected`, puis
+   `game.installPackage({ type: 'module', id, manifest })` avec le `manifest` de la liste (dernière version).
+4. Rouvrir le monde (`game.post({ action: 'launchWorld', world })`), puis cocher les modules.
+
+Les adresses de téléchargement donnent accès au contenu : ne pas les écrire dans un journal. Identifiants :
+`cosmere-rpg-<stormlight|mistborn>-<handbook|worldguide>`. Il faut le réseau ; compter environ une minute pour les deux
+modules Stormlight. Le contenu reste dans les données de l'instance (`%LOCALAPPDATA%\foundry-atelier`).
+
 ### Monde réaliste (`npm run demo`, `npm run test:e2e:stormlight`)
 
-Demande les modules de règles du poste, sous licence : `C:\Users\edoua\gw\cache\cosmere-modules\`, un dossier par module
-(`COSMERE_MODULES` pour un autre chemin). Ce dépôt est public : rien d'eux n'y entre, ni fichier, ni texte, ni image, ni
-capture (celles des essais vont dans `test-results/`, ignoré). Sans eux, ces deux commandes échouent en disant ce qui
-manque ; `npm run test:e2e` n'en dépend pas.
+Ce dépôt est public : rien des modules de règles n'y entre, ni fichier, ni texte, ni image, ni capture (celles des essais
+vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne les télécharge pas.
 
-- Les modules sont recopiés à chaque lancement dans `%LOCALAPPDATA%\foundry-atelier\hud\modules\<instance>` (Foundry
-  écrit dans les compendiums), puis liés. Une copie que Foundry ne chargerait pas (sans `module.json`, script ou
-  compendium manquant) est écartée avec un avertissement. Copier un module Foundry **arrêté**.
-- Stormlight exige le World Guide ; le Handbook est lié s'il est complet.
 - Le monde : « Héros démo » (ascendance, culture, voie du guerrier et ses talents, armes, packs d'actions), « Radieux
-  démo » (Gravitation, marche et vol), un chanteur en forme de guerre, un en forme agile et un boss importés tels quels
-  du bestiaire, combat Advanced Encounters démarré, « Joueur démo » propriétaire des deux personnages. Voies et talents
-  viennent des compendiums du système ; le pouvoir de surge du Radieux est créé par le script (sans voie radieuse).
+  démo » (Marchevent : voie radieuse, surges, talents, actions de Fulgiflamme, marche et vol), un chanteur en forme de
+  guerre, un en forme agile et un boss importés tels quels du bestiaire, combat Advanced Encounters démarré, « Joueur
+  démo » propriétaire des deux personnages. Les objets des personnages viennent du Handbook ; la vitesse de vol est fixée
+  par le script.
 - `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, puis arrêt.
 - `npm run demo` : crée l'instance `hud-demo` (`E2E_INSTANCE` pour un autre nom), vérifie le monde et la **laisse en
   marche** ; l'adresse est affichée, utilisateurs `Gamemaster` et `Joueur démo` sans mot de passe (navigateur de ce
@@ -119,8 +134,8 @@ manque ; `npm run test:e2e` n'en dépend pas.
   commande part : le garder. `hud-recette` est refusée.
 - Arrêter `hud-demo` : extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
   `instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
-- Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` lie les modules dont le dossier contient `mistborn` (Handbook exigé) et
-  crée le monde de base ; son peuplement reste à écrire (`realistic/global-setup.ts`), les essais sont ignorés.
+- Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` installe son Handbook et son World Guide et crée le monde de base ; son
+  peuplement reste à écrire (`realistic/global-setup.ts`), les essais sont ignorés.
 
 ### Essai à la main dans Foundry
 
