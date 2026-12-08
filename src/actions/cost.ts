@@ -1,6 +1,6 @@
 import { MODULE_ID } from '../constants';
 import type { CosmereAction } from '../types/cosmere';
-import { UNARMED_ID } from '../weapons/strikes';
+import { isUnarmedAttack } from '../weapons/strikes';
 
 /** Les panneaux d'actions, dans l'ordre d'affichage. */
 export const ACTION_COSTS = ['act1', 'act2', 'act3', 'free', 'reaction', 'special'] as const;
@@ -49,7 +49,7 @@ export function groupActionsByCost(
   >;
   for (const action of actions) {
     // Une action propre à l'acteur a pour parent l'acteur, qui n'a pas `hasUsableActions`.
-    if (action.isStrikeAction || action.system.id === UNARMED_ID) continue;
+    if (action.isStrikeAction || isUnarmedAttack(action)) continue;
     if (action.parent?.hasUsableActions === false) continue;
     const cost = actionCost(action);
     if (cost) groups[cost].push(action);

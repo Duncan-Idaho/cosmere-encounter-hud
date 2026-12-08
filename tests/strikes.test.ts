@@ -31,6 +31,19 @@ describe('strikeItems', () => {
 
     expect(strikeItems(actor([sword], [action('m', 'move'), unarmed]))).toEqual([sword, unarmed]);
   });
+
+  it("reconnaît aussi l'identifiant du Stormlight Handbook", () => {
+    const unarmed = action('u', 'unarmed');
+
+    expect(strikeItems(actor([], [action('m', 'move'), unarmed]))).toEqual([unarmed]);
+  });
+
+  it('montre les deux quand l’acteur a celle de chaque origine, comme la fiche', () => {
+    const system = action('a', 'unarmed-attack');
+    const handbook = action('b', 'unarmed');
+
+    expect(strikeItems(actor([], [system, handbook]))).toEqual([system, handbook]);
+  });
 });
 
 describe('strikeOf', () => {
