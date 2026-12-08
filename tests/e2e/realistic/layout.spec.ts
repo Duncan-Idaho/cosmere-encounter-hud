@@ -83,7 +83,8 @@ async function measureInPage(actorName: string): Promise<Measure> {
     const actor = g.game.actors.getName(actorName);
     const counts: Record<string, number> = {};
     for (const action of actor.actions) {
-      if (action.isStrikeAction || action.system.id === 'unarmed-attack') continue;
+      if (action.isStrikeAction || ['unarmed-attack', 'unarmed'].includes(action.system.id))
+        continue;
       if (action.parent?.hasUsableActions === false) continue;
       const { type, value } = action.system.activation?.cost ?? {};
       const cost =

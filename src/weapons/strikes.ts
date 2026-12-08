@@ -3,18 +3,23 @@ import { MODULE_ID } from '../constants';
 import type { ArgonTooltipData } from '../types/argon';
 import type { ArmedActor, CosmereWeaponConfig, HeldItem } from '../types/cosmere';
 
-/** `system.id` de l'action de base, indépendant de la langue et du nom. */
-export const UNARMED_ID = 'unarmed-attack';
+/**
+ * Les `system.id` de l'attaque à mains nues, indépendants de la langue et du nom : celui du système
+ * (repris par le Mistborn Handbook) et celui du Stormlight Handbook.
+ */
+const UNARMED_IDS = ['unarmed-attack', 'unarmed'];
+
+export const isUnarmedAttack = (action: { system: { id?: string } }) =>
+  UNARMED_IDS.includes(action.system.id ?? '');
 
 const offHandLast = (item: HeldItem) => (item.system.equip?.hand === 'off_hand' ? 1 : 0);
 
-/** Les armes équipées, puis l'attaque à mains nues si l'acteur l'a. */
+/** Les armes équipées, puis les attaques à mains nues de l'acteur (une par origine, au plus). */
 export function strikeItems(actor: ArmedActor): HeldItem[] {
   const weapons = [...actor.items]
     .filter((item) => item.type === 'weapon' && item.system.equipped)
     .sort((a, b) => offHandLast(a) - offHandLast(b));
-  const unarmed = [...actor.actions].find((action) => action.system.id === UNARMED_ID);
-  return unarmed ? [...weapons, unarmed] : weapons;
+  return [...weapons, ...[...actor.actions].filter(isUnarmedAttack)];
 }
 
 /**

@@ -73,13 +73,17 @@ for (const { singer, pack } of CASES) {
     const hud = gm.locator('.extended-combat-hud');
     await expect(panel(hud, '1 action')).toBeVisible();
     await expect(panel(hud, 'Reaction')).toBeVisible();
-    const names = await gm.evaluate(
-      async (id) =>
-        (await fromUuid(id)).actions
-          .filter((a: any) => !a.isStrikeAction)
-          .map((a: any) => a.name as string),
-      uuid,
-    );
+    const { names, unarmed } = await gm.evaluate(async (id) => {
+      const actions = (await fromUuid(id)).actions.filter((a: any) => !a.isStrikeAction);
+      const isUnarmed = (a: any) => a.system.id === 'unarmed';
+      return {
+        names: actions.filter((a: any) => !isUnarmed(a)).map((a: any) => a.name as string),
+        unarmed: actions.filter(isUnarmed).map((a: any) => a.uuid as string),
+      };
+    }, uuid);
+    // L'attaque à mains nues, que les deux packs accordent, est dans les frappes (unarmed.spec.ts).
+    expect(unarmed).toHaveLength(1);
+    await expect(panel(hud, 'Strikes').locator(`[data-uuid="${unarmed[0]}"]`)).toHaveCount(1);
     const shown = new Set<string>();
     for (const title of [
       '1 action',
