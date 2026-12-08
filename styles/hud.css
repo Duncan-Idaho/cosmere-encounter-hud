@@ -163,29 +163,49 @@
 
 /*
  * Grille de déplacement, à la place de celle d'Argon (115 × 375 px avant l'échelle du HUD, voir
- * `.movement-hud`). Les colonnes se partagent la largeur, les cases la hauteur ; le mode actif prend la
- * place que les autres laissent. Couleurs du thème d'Argon.
+ * `.movement-hud`). Un mode par bande de 115 px, côte à côte et sur toute la hauteur : empilées, les
+ * grilles devenaient illisibles. Les colonnes se partagent la largeur de la bande, les cases la hauteur.
+ * Couleurs du thème d'Argon.
  */
 .extended-combat-hud .movement-hud.cosmere-movement {
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.4rem 0.35rem;
+  flex-direction: row;
+  justify-content: flex-start;
+  width: auto;
+  padding: 0.4rem 0;
   line-height: 1.1;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-mode {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 0 113px;
   flex-direction: column;
   gap: 0.2rem;
-  width: 100%;
+  box-sizing: border-box;
+  height: 100%;
   min-height: 0;
+  padding: 0 0.35rem;
   opacity: 0.65;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-mode-active {
-  flex-grow: 2;
   opacity: 1;
+}
+
+/* Argon réserve 115 px à droite du portrait : une bande de plus par mode (cinq : walk à blink et un autre). */
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(2)) .portrait-hud {
+  margin-right: 228px;
+}
+
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(3)) .portrait-hud {
+  margin-right: 341px;
+}
+
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(4)) .portrait-hud {
+  margin-right: 454px;
+}
+
+.extended-combat-hud:has(.cosmere-movement:not(.hidden) .cosmere-mode:nth-child(5)) .portrait-hud {
+  margin-right: 567px;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-mode-label {
@@ -239,7 +259,9 @@
 
 .extended-combat-hud .cosmere-movement .cosmere-cell {
   flex: 1 1 0;
+  box-sizing: border-box;
   max-height: 25px;
+  min-height: 0;
   border-radius: 3px;
 }
 
