@@ -1,8 +1,10 @@
 import { replaceModuleCheck } from './argon/module-check';
+import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
 
 Hooks.once('init', () => {
   replaceModuleCheck(CONFIG.ARGON?.CORE.CoreHud);
+  registerRefreshHooks();
 });
 
 // Émis par Argon à `ready`.

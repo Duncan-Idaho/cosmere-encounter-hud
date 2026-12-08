@@ -45,6 +45,7 @@ describe('registerArgon', () => {
       [declared(coreHud.defineWeaponSets), ARGON.WeaponSets],
       [panels[0], ARGON.MAIN.ActionPanel],
       [panels[1], ARGON.MAIN.ActionPanel],
+      [declared(coreHud.defineButtonHud), ARGON.ButtonHud],
     ];
     for (const [ours, theirs] of pairs) expect(Object.getPrototypeOf(ours)).toBe(theirs);
     expect(panels).toHaveLength(2);
@@ -85,5 +86,35 @@ describe('registerArgon', () => {
     await expect((sets._onSetChange as () => Promise<void>)()).resolves.toBeUndefined();
     // Le déplacement de base affiche « NaN » : retiré tant qu'il n'est pas écrit.
     expect(coreHud.defineMovementHud).toHaveBeenCalledWith(null);
+  });
+
+  it('donne au portrait notre gabarit, la fiche et la réduction, sans initiative', async () => {
+    const coreHud = fakeCoreHud();
+    const render = vi.fn();
+    const toggleMinimize = vi.fn();
+    vi.stubGlobal('game', { i18n: { localize: (key: string) => key } });
+    vi.stubGlobal('ui', { ARGON: { toggleMinimize } });
+
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const portrait = new (declared(coreHud.definePortraitPanel))() as unknown as {
+      template: string;
+      effectClass: new () => object;
+      actor: object;
+      _getButtons(): Promise<{ id: string; label: string; onClick(): void }[]>;
+    };
+    Object.defineProperty(portrait, 'actor', { value: { sheet: { render } } });
+
+    expect(portrait.template).toBe('modules/cosmere-encounter-hud/templates/portrait.hbs');
+    expect(Object.getPrototypeOf(portrait.effectClass)).toBe(coreHud.ARGON.PORTRAIT.Effect);
+    const buttons = await portrait._getButtons();
+    expect(buttons.map(({ id, label }) => [id, label])).toEqual([
+      ['open-sheet', 'cosmere-encounter-hud.portrait.sheet'],
+      ['toggle-minimize', 'cosmere-encounter-hud.portrait.minimize'],
+    ]);
+    buttons[0]!.onClick();
+    expect(render).toHaveBeenCalledWith(true);
+    buttons[1]!.onClick();
+    expect(toggleMinimize).toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });
