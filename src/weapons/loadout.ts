@@ -3,11 +3,11 @@
  * règle est posée. Le jeu gère les armes : il range celles qu'il ne contient pas (en le disant), mais
  * ne retire jamais un autre objet tenu.
  */
-import type { CosmereItem, EquipHand, ItemUpdate } from '../types/cosmere';
+import type { HeldItem, EquipHand, ItemUpdate } from '../types/cosmere';
 
 export interface Loadout {
-  primary: CosmereItem | null;
-  secondary: CosmereItem | null;
+  primary: HeldItem | null;
+  secondary: HeldItem | null;
 }
 
 export type LoadoutRefusal = 'notOwned' | 'notHeld' | 'sameItem' | 'twoHanded' | 'handsFull';
@@ -16,12 +16,12 @@ export type LoadoutPlan =
   | { ok: true; updates: ItemUpdate[]; stowed: string[] }
   | { ok: false; reason: LoadoutRefusal; names: string[] };
 
-const isWeapon = (item: CosmereItem) => item.type === 'weapon';
-const isTwoHanded = (item: CosmereItem) => item.system.equip?.hold === 'two_handed';
-const handsOf = (item: CosmereItem) => (isTwoHanded(item) ? 2 : 1);
-const isHeld = (item: CosmereItem) => item.isEquippable() && item.system.equip?.type === 'hold';
+const isWeapon = (item: HeldItem) => item.type === 'weapon';
+const isTwoHanded = (item: HeldItem) => item.system.equip?.hold === 'two_handed';
+const handsOf = (item: HeldItem) => (isTwoHanded(item) ? 2 : 1);
+const isHeld = (item: HeldItem) => item.isEquippable() && item.system.equip?.type === 'hold';
 
-const refuse = (reason: LoadoutRefusal, items: CosmereItem[]): LoadoutPlan => ({
+const refuse = (reason: LoadoutRefusal, items: HeldItem[]): LoadoutPlan => ({
   ok: false,
   reason,
   names: items.map((item) => item.name),
@@ -30,14 +30,14 @@ const refuse = (reason: LoadoutRefusal, items: CosmereItem[]): LoadoutPlan => ({
 /** Les écritures qui mettent la fiche dans l'état du jeu, déséquipements d'abord. */
 export function planLoadout(
   { primary, secondary }: Loadout,
-  items: Iterable<CosmereItem>,
+  items: Iterable<HeldItem>,
 ): LoadoutPlan {
   const owned = [...items];
-  const slots: [CosmereItem | null, EquipHand][] = [
+  const slots: [HeldItem | null, EquipHand][] = [
     [primary, 'main_hand'],
     [secondary, 'off_hand'],
   ];
-  const chosen = new Map<string, { item: CosmereItem; hand: EquipHand }>();
+  const chosen = new Map<string, { item: HeldItem; hand: EquipHand }>();
 
   for (const [slotItem, hand] of slots) {
     if (!slotItem) continue;
@@ -91,7 +91,7 @@ export function planLoadout(
 }
 
 /** Vrai quand la fiche porte déjà exactement les armes du jeu. */
-export function matchesLoadout(loadout: Loadout, items: Iterable<CosmereItem>): boolean {
+export function matchesLoadout(loadout: Loadout, items: Iterable<HeldItem>): boolean {
   if (!loadout.primary && !loadout.secondary) return false;
   const plan = planLoadout(loadout, items);
   return plan.ok && plan.updates.length === 0;

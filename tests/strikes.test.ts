@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../src/weapons/strikes';
-import type { CosmereActor, CosmereItem } from '../src/types/cosmere';
+import type { ArmedActor, HeldItem } from '../src/types/cosmere';
 import { fakeWeapon } from './fake-items';
 
 const action = (id: string, systemId: string, system: object = {}) =>
@@ -11,10 +11,10 @@ const action = (id: string, systemId: string, system: object = {}) =>
     img: `${id}.webp`,
     type: 'action',
     system: { id: systemId, ...system },
-  }) as unknown as CosmereItem;
+  }) as unknown as HeldItem;
 
-const actor = (items: CosmereItem[], actions: CosmereItem[] = []) =>
-  ({ items, actions }) as unknown as CosmereActor;
+const actor = (items: HeldItem[], actions: HeldItem[] = []) =>
+  ({ items, actions }) as unknown as ArmedActor;
 
 describe('strikeItems', () => {
   it('donne les armes équipées, main principale avant main secondaire', () => {

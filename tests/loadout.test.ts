@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchesLoadout, planLoadout } from '../src/weapons/loadout';
-import type { CosmereItem } from '../src/types/cosmere';
+import type { HeldItem } from '../src/types/cosmere';
 import { fakeEquipment, fakeWeapon } from './fake-items';
 
 const ok = (plan: ReturnType<typeof planLoadout>) => {
@@ -11,11 +11,8 @@ const refusal = (plan: ReturnType<typeof planLoadout>) => {
   if (plan.ok) throw new Error('accepté');
   return { reason: plan.reason, names: plan.names };
 };
-const plan = (
-  items: CosmereItem[],
-  primary: CosmereItem | null,
-  secondary: CosmereItem | null = null,
-) => planLoadout({ primary, secondary }, items);
+const plan = (items: HeldItem[], primary: HeldItem | null, secondary: HeldItem | null = null) =>
+  planLoadout({ primary, secondary }, items);
 
 describe('planLoadout', () => {
   it('met la première arme en main principale et la seconde en main secondaire', () => {

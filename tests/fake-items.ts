@@ -1,4 +1,4 @@
-import type { CosmereItem, EquipHand } from '../src/types/cosmere';
+import type { HeldItem, EquipHand } from '../src/types/cosmere';
 
 interface Options {
   equipped?: boolean;
@@ -12,7 +12,7 @@ function fakeItem(
   system: object,
   { equippable = true }: Options,
   extra: object = {},
-): CosmereItem {
+): HeldItem {
   return {
     id,
     uuid: `Actor.a.Item.${id}`,
@@ -22,13 +22,13 @@ function fakeItem(
     system,
     isEquippable: () => equippable,
     ...extra,
-  } as unknown as CosmereItem;
+  } as unknown as HeldItem;
 }
 
 export function fakeWeapon(
   id: string,
   options: Options & { twoHanded?: boolean; hand?: EquipHand; strikeAction?: object } = {},
-): CosmereItem {
+): HeldItem {
   const { equipped = false, alwaysEquipped = false, twoHanded = false } = options;
   return fakeItem(
     id,
@@ -51,7 +51,7 @@ export function fakeWeapon(
 export function fakeEquipment(
   id: string,
   options: Options & { type?: 'hold' | 'wear' | 'equip'; twoHanded?: boolean } = {},
-): CosmereItem {
+): HeldItem {
   const { equipped = false, alwaysEquipped = false, type = 'hold', twoHanded = false } = options;
   return fakeItem(
     id,

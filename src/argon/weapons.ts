@@ -4,13 +4,13 @@
  */
 import { MODULE_ID } from '../constants';
 import type { ArgonCoreHud } from '../types/argon';
-import type { CosmereActor, CosmereItem } from '../types/cosmere';
+import type { ArmedActor, HeldItem } from '../types/cosmere';
 import { matchesLoadout, planLoadout } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../weapons/strikes';
 
 const ARGON_ID = 'enhancedcombathud';
 
-const asActor = (actor: Actor) => actor as unknown as CosmereActor;
+const asActor = (actor: Actor) => actor as unknown as ArmedActor;
 
 const notifications = () =>
   (ui as unknown as { notifications: Record<'warn' | 'info', (message: string) => void> })
@@ -21,7 +21,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
 
   class CosmereStrikeButton extends ItemButton {
     private get strikeItem() {
-      return this.item as CosmereItem;
+      return this.item as HeldItem;
     }
 
     get quantity() {

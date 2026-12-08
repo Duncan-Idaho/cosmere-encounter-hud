@@ -1,15 +1,15 @@
 /** Ce que montre le panneau de frappe : armes équipées dans la fiche et attaque à mains nues. */
 import { MODULE_ID } from '../constants';
 import type { ArgonTooltipData } from '../types/argon';
-import type { CosmereActor, CosmereConfig, CosmereItem } from '../types/cosmere';
+import type { ArmedActor, CosmereConfig, HeldItem } from '../types/cosmere';
 
 /** `system.id` de l'action de base, indépendant de la langue et du nom. */
 export const UNARMED_ID = 'unarmed-attack';
 
-const offHandLast = (item: CosmereItem) => (item.system.equip?.hand === 'off_hand' ? 1 : 0);
+const offHandLast = (item: HeldItem) => (item.system.equip?.hand === 'off_hand' ? 1 : 0);
 
 /** Les armes équipées, puis l'attaque à mains nues si l'acteur l'a. */
-export function strikeItems(actor: CosmereActor): CosmereItem[] {
+export function strikeItems(actor: ArmedActor): HeldItem[] {
   const weapons = [...actor.items]
     .filter((item) => item.type === 'weapon' && item.system.equipped)
     .sort((a, b) => offHandLast(a) - offHandLast(b));
@@ -21,11 +21,11 @@ export function strikeItems(actor: CosmereActor): CosmereItem[] {
  * L'action qu'un bouton utilise. La frappe d'une arme est recréée à chaque préparation : la relire à
  * chaque fois. Toutes ont le même `id` : seul leur `uuid` les distingue.
  */
-export function strikeOf(item: CosmereItem): CosmereItem | null {
+export function strikeOf(item: HeldItem): HeldItem | null {
   return item.type === 'weapon' ? (item.strikeAction ?? null) : item;
 }
 
-export function ammoOf(item: CosmereItem): number | null {
+export function ammoOf(item: HeldItem): number | null {
   const ammo = item.system.resources?.ammo;
   return ammo && ammo.max > 0 ? ammo.value : null;
 }
@@ -44,7 +44,7 @@ export interface TooltipOptions {
 
 /** `item` : une arme, ou l'action à mains nues. */
 export function strikeTooltip(
-  item: CosmereItem,
+  item: HeldItem,
   { config, localize, resolveFormula, description }: TooltipOptions,
 ): ArgonTooltipData {
   const label = (entry: { label: string } | undefined) => (entry ? localize(entry.label) : '');

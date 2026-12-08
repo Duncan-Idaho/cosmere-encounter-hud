@@ -16,38 +16,65 @@ export interface EquippableData {
   };
 }
 
+export interface CosmereResource {
+  value: number;
+  /** Valeur dérivée du système : `value` tient compte du remplacement et du bonus. */
+  max: { value: number };
+}
+
 export interface CosmereItem {
-  readonly id: string;
-  readonly uuid: string;
-  readonly name: string;
-  readonly img: string;
-  readonly type: string;
-  readonly system: EquippableData & {
-    /** Identifiant métier, distinct de `id`. */
-    id?: string;
-    description?: { value?: string };
-    attack?: {
-      type?: string;
-      range?: { value?: number | null; long?: number | null; unit?: string | null } | null;
-    };
-    traits?: Record<string, { active?: boolean; value?: number | null }>;
-    resources?: { ammo?: { value: number; max: number } | null };
-    activation?: { cost?: { value?: number | null; type?: string | null } };
-    skillTest?: { skill?: string | null; resolvedSkill?: string | null };
-    damage?: { formula?: string | null; type?: string | null };
+  id: string;
+  name: string;
+  img: string;
+  type: string;
+  system: {
+    /** Blessure : son type (`CONFIG.COSMERE.injury.types`). */
+    type?: string;
+    /** Blessure : jours. */
+    duration?: { remaining: number | null };
   };
+}
+
+/** Un objet vu par le panneau de frappe et les jeux d'armes : arme, équipement tenu ou action. */
+export interface HeldItem extends CosmereItem {
+  uuid: string;
+  system: CosmereItem['system'] &
+    EquippableData & {
+      /** Identifiant métier, distinct de `id`. */
+      id?: string;
+      description?: { value?: string };
+      attack?: {
+        type?: string;
+        range?: { value?: number | null; long?: number | null; unit?: string | null } | null;
+      };
+      traits?: Record<string, { active?: boolean; value?: number | null }>;
+      resources?: { ammo?: { value: number; max: number } | null };
+      skillTest?: { resolvedSkill?: string | null };
+      damage?: { formula?: string | null; type?: string | null };
+    };
   isEquippable(): boolean;
   /** La frappe d'une arme : action éphémère, recréée à chaque préparation de l'arme. */
-  readonly strikeAction?: CosmereItem | null;
+  strikeAction?: HeldItem | null;
   /** Sur une action seulement. */
   use(options?: { actor?: Actor }): Promise<unknown>;
 }
 
-/** L'acteur, vu par le HUD. */
 export interface CosmereActor {
-  readonly items: Iterable<CosmereItem>;
+  uuid: string;
+  type: string;
+  items: Iterable<CosmereItem>;
+  system: { resources: Partial<Record<'hea' | 'foc' | 'inv', CosmereResource>> };
+  /** Dialogue puis jet de récupération ; sans effet hors personnage. */
+  shortRest(): Promise<void>;
+  /** Dialogue de confirmation, puis PV et focalisation au maximum. */
+  longRest(): Promise<void>;
+}
+
+/** L'acteur vu par le panneau de frappe et les jeux d'armes. */
+export interface ArmedActor {
+  items: Iterable<HeldItem>;
   /** Les actions de l'acteur et celles que portent ses objets. */
-  readonly actions: Iterable<CosmereItem>;
+  actions: Iterable<HeldItem>;
   updateEmbeddedDocuments(type: 'Item', updates: ItemUpdate[]): Promise<unknown>;
 }
 
@@ -66,4 +93,38 @@ export interface ItemUpdate {
   _id: string;
   'system.equipped': boolean;
   'system.equip.hand'?: EquipHand;
+}
+
+export type CosmereInjuryTypes = Record<string, { label: string } | undefined>;
+
+/**
+ * Un combattant, avec les classes d'Advanced Encounters (1.3.1) qui remplacent celles du système.
+ * Un boss en a deux, réels : un en tour rapide, un en tour lent.
+ */
+export interface CosmereCombatant {
+  readonly id: string | null;
+  readonly actorId: string | null;
+  readonly tokenId: string | null;
+  readonly actor: { type: string } | null;
+  readonly turnSpeed: 'fast' | 'slow';
+  readonly activated: boolean;
+  readonly isBoss: boolean;
+  readonly isDefeated: boolean;
+  readonly hidden: boolean;
+  readonly isOwner: boolean;
+  getFlag(scope: string, key: string): unknown;
+  toggleTurnSpeed(): Promise<unknown>;
+  markActivated(): Promise<unknown>;
+}
+
+export interface CosmereCombat {
+  readonly started: boolean;
+  /** `null` : personne n'agit. */
+  readonly turn: number | null;
+  /** Avec Advanced Encounters, celui qui agit. */
+  readonly combatant: CosmereCombatant | null | undefined;
+  readonly combatants: Iterable<CosmereCombatant>;
+  setCurrentTurnFromCombatant(combatant: CosmereCombatant): Promise<unknown>;
+  /** Avec Advanced Encounters, finit le tour : plus personne n'agit. */
+  nextTurn(): Promise<unknown>;
 }

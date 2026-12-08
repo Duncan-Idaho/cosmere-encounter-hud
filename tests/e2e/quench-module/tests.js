@@ -65,8 +65,8 @@ Hooks.on('quenchReady', (quench) => {
       const HUD = 'cosmere-encounter-hud';
       const ARGON = 'enhancedcombathud';
       const character = () => game.user.character ?? game.actors.getName('Personnage démo');
-      const waitFor = async (what, test) => {
-        const limit = Date.now() + 10_000;
+      const waitFor = async (what, test, delay = 10_000) => {
+        const limit = Date.now() + delay;
         while (!test()) {
           if (Date.now() > limit) throw new Error(`attendu en vain : ${what}`);
           await new Promise((resolve) => setTimeout(resolve, 100));
@@ -87,7 +87,9 @@ Hooks.on('quenchReady', (quench) => {
         },
       });
 
-      describe("Jeux d'armes et frappes", () => {
+      describe("Jeux d'armes et frappes", function () {
+        // Les attentes dépassent les 2 s de Mocha : fiche et HUD se redessinent après coup.
+        this.timeout(40_000);
         let actor, sword, knife, twin, pike, previous, flags;
 
         const strikeButton = (item) => hud(`[data-uuid="${item.strikeAction.uuid}"]`);
@@ -102,8 +104,7 @@ Hooks.on('quenchReady', (quench) => {
           hud(`.set-primary[data-set="${set}"]`).click();
         };
 
-        before(async function () {
-          this.timeout(30_000);
+        before(async () => {
           actor = character();
           previous = actor.items
             .filter((i) => i.type === 'weapon')
@@ -119,8 +120,7 @@ Hooks.on('quenchReady', (quench) => {
           await waitFor('le HUD', () => hud('.weapon-sets .set'));
         });
 
-        after(async function () {
-          this.timeout(30_000);
+        after(async () => {
           await actor.deleteEmbeddedDocuments('Item', [sword.id, knife.id, twin.id, pike.id]);
           await actor.updateEmbeddedDocuments(
             'Item',
@@ -158,14 +158,14 @@ Hooks.on('quenchReady', (quench) => {
           await waitFor('les boutons de frappe', () => strikeButton(sword) && strikeButton(knife));
         });
 
-        it('écrit les mêmes champs que le bouton de la fiche', async function () {
-          this.timeout(30_000);
+        it('écrit les mêmes champs que le bouton de la fiche', async () => {
           await actor.sheet.render({ force: true });
           const button = () =>
             actor.sheet.element.querySelector(
               `[data-item-id="${twin.id}"] [data-action="cycle-equip"]`,
             );
-          await waitFor('le bouton de la fiche', button);
+          // La première ouverture d'une fiche est lente sur un client chargé.
+          await waitFor('le bouton de la fiche', button, 30_000);
           button().click();
           await waitFor('la fiche', () => twin.system.equipped);
 

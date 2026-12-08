@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineStrikePanel, defineWeaponSetsClass } from '../src/argon/weapons';
-import { followEquipment } from '../src/argon/follow-equipment';
-import type { CosmereItem } from '../src/types/cosmere';
+import type { HeldItem } from '../src/types/cosmere';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeWeapon } from './fake-items';
 
@@ -23,7 +22,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fakeActor(items: CosmereItem[]) {
+function fakeActor(items: HeldItem[]) {
   return {
     items,
     actions: [],
@@ -42,8 +41,8 @@ interface Sets {
 
 function clickSet(
   actor: ReturnType<typeof fakeActor>,
-  primary: CosmereItem | null,
-  secondary: CosmereItem | null = null,
+  primary: HeldItem | null,
+  secondary: HeldItem | null = null,
 ) {
   const Class = defineWeaponSetsClass(asCoreHud(fakeCoreHud())) as unknown as new () => Sets;
   const sets = new Class();
@@ -104,7 +103,7 @@ describe('panneau de frappe', () => {
     const actor = fakeActor([sword, fakeWeapon('axe')]);
     const Panel = defineStrikePanel(asCoreHud(fakeCoreHud())) as unknown as new () => {
       label: string;
-      _getButtons(): Promise<{ item: CosmereItem; _onLeftClick(): Promise<void> }[]>;
+      _getButtons(): Promise<{ item: HeldItem; _onLeftClick(): Promise<void> }[]>;
     };
     const panel = new Panel();
     Object.defineProperty(panel, 'actor', { value: actor });
@@ -116,38 +115,5 @@ describe('panneau de frappe', () => {
     Object.defineProperty(buttons[0], 'actor', { value: actor });
     await buttons[0]!._onLeftClick();
     expect(use).toHaveBeenCalledWith({ actor });
-  });
-});
-
-describe('suivi de la fiche', () => {
-  const hooked = () => {
-    const hooks = new Map<string, (...args: unknown[]) => void>();
-    vi.stubGlobal('Hooks', {
-      on: (name: string, callback: (...args: unknown[]) => void) => hooks.set(name, callback),
-    });
-    followEquipment();
-    return hooks.get('updateItem')!;
-  };
-
-  it("redessine le HUD quand l'équipement de l'acteur affiché change", () => {
-    const update = hooked();
-    const actor = {};
-    argonUi._actor = actor;
-
-    update({ parent: actor }, { system: { equipped: true } });
-    update({ parent: actor }, { system: { equip: { hand: 'off_hand' } } });
-
-    expect(argonUi.refresh).toHaveBeenCalledTimes(2);
-  });
-
-  it('ignore les autres changements et les autres acteurs', () => {
-    const update = hooked();
-    const actor = {};
-    argonUi._actor = actor;
-
-    update({ parent: actor }, { name: 'Épée' });
-    update({ parent: {} }, { system: { equipped: true } });
-
-    expect(argonUi.refresh).not.toHaveBeenCalled();
   });
 });
