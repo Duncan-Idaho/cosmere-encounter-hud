@@ -19,6 +19,11 @@ click uses the action through the system, so Advanced Encounters counts it. Argo
 "Action pack" button adds the system's Basic or Common Actions Pack to the displayed actor, or to all selected tokens:
 always for the GM, and for players on their own actors unless the world setting forbids it.
 
+The strikes panel shows the weapons equipped on the sheet, plus the unarmed attack: a click uses the weapon's strike
+(action cost, test, damage, ammunition). Argon's three weapon sets are shortcuts: choosing one changes the equipment on
+the sheet and puts away the weapons it does not contain. A set the hands cannot hold is refused with a message, and
+other held objects are never removed.
+
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
 modifiers: hover for the calculation, click to roll.
 

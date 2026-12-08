@@ -1,12 +1,12 @@
 import type { ArgonClasses, ArgonComponent, ArgonCoreHud } from './argon';
-import type { CosmereConfig } from './cosmere';
+import type { CosmereConfig, CosmereWeaponConfig } from './cosmere';
 
 declare global {
   namespace CONFIG {
     /** Posé par Argon dès le chargement de son script ; absent si Argon n'est pas actif. */
     let ARGON: ArgonClasses | undefined;
     /** Posé par le système à `init`. */
-    let COSMERE: CosmereConfig;
+    let COSMERE: CosmereConfig & CosmereWeaponConfig;
   }
 
   namespace ui {

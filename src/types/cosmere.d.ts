@@ -3,6 +3,21 @@
 /** Les types d'acteur du système. */
 export type CosmereActorType = 'character' | 'adversary';
 
+export type EquipHand = 'main_hand' | 'off_hand';
+
+/** Champs d'équipement d'une arme, d'une armure ou d'un équipement (valeurs préparées). */
+export interface EquippableData {
+  equipped?: boolean;
+  alwaysEquipped?: boolean;
+  equip?: {
+    type?: 'wear' | 'hold' | 'equip' | null;
+    hold?: 'one_handed' | 'two_handed' | null;
+    hand?: EquipHand | null;
+  };
+}
+
+type Labels = Record<string, { label: string } | undefined>;
+
 /** Les listes de `CONFIG.COSMERE`, que le système et les modules complètent. */
 export interface CosmereConfig {
   attributeGroups: Record<string, { label: string; attributes: string[] }>;
@@ -11,6 +26,15 @@ export interface CosmereConfig {
     string,
     { label: string; attribute: string; core?: boolean; hiddenUntilAcquired?: boolean }
   >;
+}
+
+/** Ce que l'infobulle d'une frappe lit en plus. */
+export interface CosmereWeaponConfig {
+  skills: Labels;
+  damageTypes: Labels;
+  attack: { types: Labels };
+  items: { equip: { hold: Labels; hand: Labels } };
+  traits: { weaponTraits: Labels };
 }
 
 /** `actor.system.skills.<id>`. */
@@ -50,6 +74,30 @@ export interface CosmereItem {
   };
 }
 
+/** Un objet vu par le panneau de frappe et les jeux d'armes : arme, équipement tenu ou action. */
+export interface HeldItem extends CosmereItem {
+  uuid: string;
+  system: CosmereItem['system'] &
+    EquippableData & {
+      /** Identifiant métier, distinct de `id`. */
+      id?: string;
+      description?: { value?: string };
+      attack?: {
+        type?: string;
+        range?: { value?: number | null; long?: number | null; unit?: string | null } | null;
+      };
+      traits?: Record<string, { active?: boolean; value?: number | null }>;
+      resources?: { ammo?: { value: number; max: number } | null };
+      skillTest?: { resolvedSkill?: string | null };
+      damage?: { formula?: string | null; type?: string | null };
+    };
+  isEquippable(): boolean;
+  /** La frappe d'une arme : action éphémère, recréée à chaque préparation de l'arme. */
+  strikeAction?: HeldItem | null;
+  /** Sur une action seulement. */
+  use(options?: { actor?: Actor }): Promise<unknown>;
+}
+
 /** Un `Item` de type `action`, propre à l'acteur ou contenu dans l'un de ses objets. */
 export interface CosmereAction {
   name: string;
@@ -60,6 +108,8 @@ export interface CosmereAction {
   /** L'acteur, ou l'objet qui la contient (seul à avoir `hasUsableActions`). */
   parent: { documentName: string; hasUsableActions?: boolean } | null;
   system: {
+    /** Identifiant métier, indépendant de la langue. */
+    id?: string;
     activation?: {
       type?: string;
       cost?: { type?: string | null; value?: number | null };
@@ -91,6 +141,20 @@ export interface CosmereActor {
   shortRest(): Promise<void>;
   /** Dialogue de confirmation, puis PV et focalisation au maximum. */
   longRest(): Promise<void>;
+}
+
+/** L'acteur vu par le panneau de frappe et les jeux d'armes. */
+export interface ArmedActor {
+  items: Iterable<HeldItem>;
+  /** Les actions de l'acteur et celles que portent ses objets. */
+  actions: Iterable<HeldItem>;
+  updateEmbeddedDocuments(type: 'Item', updates: ItemUpdate[]): Promise<unknown>;
+}
+
+export interface ItemUpdate {
+  _id: string;
+  'system.equipped': boolean;
+  'system.equip.hand'?: EquipHand;
 }
 
 export type CosmereInjuryTypes = Record<string, { label: string } | undefined>;

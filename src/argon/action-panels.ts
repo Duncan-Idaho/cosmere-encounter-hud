@@ -1,10 +1,10 @@
 import { ACTION_COSTS, COST_LABELS, groupActionsByCost, type ActionCost } from '../actions/cost';
 import { actionTooltipData, type TooltipContext } from '../actions/tooltip';
-import type { ArgonClasses, ArgonComponentClass, ArgonTooltip } from '../types/argon';
+import type { ArgonClasses, ArgonComponentClass } from '../types/argon';
 import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
-import { argonHud } from './hud';
 import { icon } from './icon';
 import { definePackPanel } from './pack-panel';
+import { dismissTooltip, guardTooltip } from './tooltip-guard';
 
 /** Teinte d'Argon : 2 action gratuite, 3 réaction, 0 style normal. */
 const COLOR_SCHEMES: Partial<Record<ActionCost, number>> = { free: 2, reaction: 3 };
@@ -17,9 +17,6 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
   const { ActionPanel, BUTTONS, BUTTON_PANELS } = MAIN;
 
   class CosmereActionButton extends BUTTONS.ItemButton {
-    /** Change au clic et au départ de la souris : une infobulle préparée avant ne s'affiche plus. */
-    _dismissals = 0;
-
     get hasTooltip() {
       return true;
     }
@@ -41,42 +38,15 @@ export function defineActionPanels({ MAIN, PREFAB }: ArgonClasses): ArgonCompone
       });
     }
 
-    // Celle d'Argon afficherait l'infobulle même après un clic ou un départ survenu pendant sa
-    // préparation, et rien ne la retirerait plus.
-    async _onTooltipMouseEnter() {
-      const seen = this._dismissals;
-      const data = await this.getTooltipData();
-      if (!data || seen !== this._dismissals) return;
-      const tooltip: ArgonTooltip = new this.tooltipCls(
-        data,
-        this.element,
-        this.tooltipOrientation,
-      );
-      this._tooltip = tooltip;
-      await tooltip.render();
-      if (seen !== this._dismissals) this._dismissTooltip();
-    }
-
-    async _onMouseLeave(event?: MouseEvent) {
-      this._dismissals += 1;
-      await super._onMouseLeave(event);
-    }
-
-    _dismissTooltip() {
-      this._tooltip?._destroy(true);
-      argonHud()?._tooltip?._destroy(true);
-      this._tooltip = null;
-      game.tooltip!.deactivate();
-    }
-
     async _onLeftClick() {
-      this._dismissals += 1;
-      this._dismissTooltip();
+      dismissTooltip(this);
       // `null` en retour n'est pas une erreur : action sans jet, abandonnée ou bloquée par Advanced
       // Encounters, qui avertit lui-même.
       await this.item.use({ actor: this.actor as unknown as CosmereActionActor });
     }
   }
+
+  guardTooltip(CosmereActionButton);
 
   function costPanel(cost: ActionCost) {
     const label = COST_LABELS[cost];
