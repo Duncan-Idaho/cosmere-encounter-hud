@@ -17,7 +17,16 @@ describe('module construit', () => {
   it('se charge, remplace la vérification et garde les noms de classes', async () => {
     await build({ logLevel: 'silent', build: { outDir, emptyOutDir: true } });
 
-    for (const file of ['module.json', 'lang/en.json', 'lang/fr.json', 'README.md', 'LICENSE']) {
+    const files = [
+      'module.json',
+      'lang/en.json',
+      'lang/fr.json',
+      'templates/portrait.hbs',
+      'styles/hud.css',
+      'README.md',
+      'LICENSE',
+    ];
+    for (const file of files) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
 
@@ -40,12 +49,15 @@ describe('module construit', () => {
       coreHud.defineDrawerPanel.mock.calls[0]?.[0],
       coreHud.defineWeaponSets.mock.calls[0]?.[0],
       ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]),
+      coreHud.defineButtonHud.mock.calls[0]?.[0],
     ] as { name: string }[];
     expect(classes.map(({ name }) => name)).toEqual([
       'CosmerePortraitPanel',
       'CosmereDrawerPanel',
       'CosmereWeaponSets',
       'CosmereActionPanel',
+      'CosmereTurnPanel',
+      'CosmereRestHud',
     ]);
   }, 60_000);
 });

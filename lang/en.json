@@ -1,4 +1,26 @@
 {
   "cosmere-encounter-hud.drawer.title": "Skills",
-  "cosmere-encounter-hud.panel.actions": "Actions"
+  "cosmere-encounter-hud.panel.actions": "Actions",
+  "cosmere-encounter-hud.resource.hea": "Health",
+  "cosmere-encounter-hud.resource.foc": "Focus",
+  "cosmere-encounter-hud.resource.inv": "Investiture",
+  "cosmere-encounter-hud.injury.remaining": "{type} · {days} d",
+  "cosmere-encounter-hud.portrait.injuries": "Injuries",
+  "cosmere-encounter-hud.portrait.sheet": "Open sheet",
+  "cosmere-encounter-hud.portrait.minimize": "Minimize",
+  "cosmere-encounter-hud.rest.short": "Short rest",
+  "cosmere-encounter-hud.rest.long": "Long rest",
+  "cosmere-encounter-hud.panel.turn": "Turn",
+  "cosmere-encounter-hud.turn.start": "Start turn",
+  "cosmere-encounter-hud.turn.startFast": "Start fast turn",
+  "cosmere-encounter-hud.turn.startSlow": "Start slow turn",
+  "cosmere-encounter-hud.turn.end": "End turn",
+  "cosmere-encounter-hud.turn.toFast": "Switch to fast",
+  "cosmere-encounter-hud.turn.toSlow": "Switch to slow",
+  "cosmere-encounter-hud.turn.fast": "Fast turn",
+  "cosmere-encounter-hud.turn.slow": "Slow turn",
+  "cosmere-encounter-hud.pips.action": "Actions",
+  "cosmere-encounter-hud.pips.reaction": "Reaction",
+  "cosmere-encounter-hud.turn.endFast": "End fast turn",
+  "cosmere-encounter-hud.turn.endSlow": "End slow turn"
 }
