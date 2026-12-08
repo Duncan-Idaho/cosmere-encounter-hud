@@ -10,7 +10,9 @@ Combat HUD for the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg) 
 
 Work in progress: the HUD opens on characters and adversaries. Its portrait shows paths, health, focus,
 investiture, conditions and injuries, opens the sheet and, for a character out of combat, takes short and long rests.
-The other panels are still empty.
+The turn panel picks fast or slow, starts the turn when the
+earlier phases have acted, ends it (a boss plays its fast turn, then its slow one) and shows the actions and reaction
+left. The other panels are still empty.
 
 ## Requirements
 
