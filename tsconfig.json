@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts"],
+  "include": ["src", "scripts", "tests", "vite.config.ts"],
   "exclude": ["tests/e2e"]
 }
