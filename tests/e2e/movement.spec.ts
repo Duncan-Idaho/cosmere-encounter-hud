@@ -264,8 +264,13 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
           const smallest = (selector: string) =>
             Math.min(...[...zone.querySelectorAll(selector)].map((el) => rect(el).height));
           const style = getComputedStyle(zone);
+          // Les trois flèches du tour tiennent sur une ligne, à côté de la réaction.
+          const arrows = [
+            ...zone.querySelectorAll('[data-group="base"] .cosmere-glyph-action'),
+          ].map((el) => Math.round(rect(el).top));
           return {
             outside,
+            lines: new Set(arrows).size,
             glyph: smallest('.cosmere-glyph-action'),
             cell: smallest('.cosmere-cell'),
             background: style.backgroundColor,
@@ -276,6 +281,7 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
           };
         });
         expect(shown.outside, where).toEqual([]);
+        expect(shown.lines, where).toBe(1);
         expect(shown.background, where).toBe(shown.portrait);
         expect(new Set(shown.weights), where).toEqual(new Set(['700']));
         // La flèche fait 26 px avant l'échelle, 36 dès deux modes.
