@@ -1,0 +1,24 @@
+{
+  "id": "cosmere-encounter-hud",
+  "title": "Encounter HUD – Cosmere RPG",
+  "description": "<p>Combat HUD for the Cosmere RPG system, built on Argon.</p><p><strong>AI notice:</strong> this module is written by an AI (Claude), under human direction.</p><p>For a HUD written by a human, see boxfriend's module: <a href=\"https://github.com/boxfriend/enhancedcombathud-cosmere\">enhancedcombathud-cosmere</a>.</p>",
+  "version": "0.0.0",
+  "authors": [{ "name": "Edouard Paumier" }],
+  "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
+  "relationships": {
+    "systems": [{ "id": "cosmere-rpg", "type": "system", "compatibility": { "minimum": "3.1.2" } }],
+    "requires": [
+      { "id": "enhancedcombathud", "type": "module" },
+      { "id": "cosmere-advanced-encounters", "type": "module" }
+    ],
+    "conflicts": [{ "id": "enhancedcombathud-cosmere-rpg", "type": "module" }]
+  },
+  "esmodules": ["cosmere-encounter-hud.js"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" },
+    { "lang": "fr", "name": "Français", "path": "lang/fr.json" }
+  ],
+  "url": "https://github.com/Duncan-Idaho/cosmere-encounter-hud",
+  "license": "LICENSE",
+  "readme": "README.md"
+}
