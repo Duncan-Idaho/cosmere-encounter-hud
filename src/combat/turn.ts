@@ -31,22 +31,89 @@ function previousPhasesDone(combat: CosmereCombat, combatant: CosmereCombatant):
   });
 }
 
+/** Règle du tour : commencer demande un combat démarré, personne qui agit, et les phases précédentes jouées. */
 export function canStartTurn(combat: CosmereCombat, combatant: CosmereCombatant): boolean {
   return (
     combat.started &&
     combat.turn === null &&
-    combatant.isOwner &&
     !combatant.activated &&
     previousPhasesDone(combat, combatant)
   );
 }
 
-export function canEndTurn(combat: CosmereCombat, combatant: CosmereCombatant): boolean {
-  return combat.started && combatant.isOwner && combat.combatant?.id === combatant.id;
+export function isCurrent(combat: CosmereCombat, combatant: CosmereCombatant): boolean {
+  return combat.started && combat.combatant?.id === combatant.id;
 }
 
-export function canToggleSpeed(combatant: CosmereCombatant): boolean {
-  return combatant.isOwner && !combatant.isBoss && !combatant.activated;
+/** Qui peut agir malgré un bouton grisé (réglage de monde). */
+export type ForceMode = 'none' | 'gm' | 'all';
+
+export interface TurnRights {
+  isGM: boolean;
+  force: ForceMode;
+}
+
+export const mayForce = ({ isGM, force }: TurnRights): boolean =>
+  force === 'all' || (force === 'gm' && isGM);
+
+/** Le MJ agit sur tous les combattants ; un joueur sur les siens. */
+const mayAct = (combatant: CosmereCombatant, { isGM }: TurnRights) => isGM || combatant.isOwner;
+
+export interface ButtonState {
+  /** Aspect : grisé quand l'action est impossible ou déconseillée. */
+  grayed: boolean;
+  /** Le clic agit : permis par les règles, ou forcé par le réglage. */
+  usable: boolean;
+}
+
+export interface TurnButtonState extends ButtonState {
+  /** Commencer, puis finir, puis « tour terminé ». */
+  phase: 'start' | 'end' | 'done';
+}
+
+/** Le bouton unique de tour : toujours là, actif ou grisé. */
+export function turnButtonState(
+  combat: CosmereCombat,
+  combatant: CosmereCombatant,
+  rights: TurnRights,
+): TurnButtonState {
+  const owner = mayAct(combatant, rights);
+  if (isCurrent(combat, combatant)) return { phase: 'end', grayed: false, usable: owner };
+  if (combatant.activated) return { phase: 'done', grayed: true, usable: false };
+  const allowed = canStartTurn(combat, combatant);
+  return {
+    phase: 'start',
+    grayed: !allowed,
+    usable: owner && (allowed || (combat.started && mayForce(rights))),
+  };
+}
+
+/**
+ * Le changement de vitesse est permis tant que personne n'a commencé dans une phase postérieure à
+ * celle visée (même camp, autre vitesse) ; un combattant qui a joué ne change plus.
+ */
+export function canToggleSpeed(combat: CosmereCombat, combatant: CosmereCombatant): boolean {
+  const phase = phaseOf(combatant);
+  if (phase === null || combatant.isBoss || combatant.activated) return false;
+  const target = phase >= 2 ? phase - 2 : phase + 2;
+  return Array.from(combat.combatants).every((other) => {
+    const otherPhase = phaseOf(other);
+    return otherPhase === null || !other.activated || otherPhase <= target;
+  });
+}
+
+/** Le bouton de vitesse ; un boss n'en a pas (une entrée par vitesse). */
+export function speedButtonState(
+  combat: CosmereCombat,
+  combatant: CosmereCombatant,
+  rights: TurnRights,
+): ButtonState | null {
+  if (combatant.isBoss) return null;
+  const allowed = canToggleSpeed(combat, combatant);
+  return {
+    grayed: !allowed,
+    usable: mayAct(combatant, rights) && (allowed || mayForce(rights)),
+  };
 }
 
 /** L'acteur affiché par le HUD. */

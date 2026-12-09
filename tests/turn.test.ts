@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   actorCombatants,
-  canEndTurn,
   canStartTurn,
   canToggleSpeed,
   phaseOf,
   pipRows,
+  speedButtonState,
+  turnButtonState,
   turnEntry,
 } from '../src/combat/turn';
 import { combat, combatant } from './fake-combat';
@@ -64,37 +65,134 @@ describe('commencer le tour', () => {
     expect(canStartTurn(combat([me], { turn: 0 }), me)).toBe(false);
   });
 
-  it('est refusé une fois activé, ou sur le combattant d’un autre', () => {
+  it('est refusé une fois activé', () => {
     const activated = combatant({ activated: true });
-    const stranger = combatant({ isOwner: false });
 
     expect(canStartTurn(combat([activated]), activated)).toBe(false);
-    expect(canStartTurn(combat([stranger]), stranger)).toBe(false);
   });
 });
 
-describe('finir le tour', () => {
-  it('vaut pour le combattant courant que l’on possède', () => {
+const rights = (isGM: boolean, force: 'none' | 'gm' | 'all' = 'gm') => ({ isGM, force });
+
+describe('bouton de tour', () => {
+  it('suit commencer, finir, tour terminé', () => {
+    const me = pcSlow();
+
+    expect(turnButtonState(combat([me]), me, rights(false))).toEqual({
+      phase: 'start',
+      grayed: false,
+      usable: true,
+    });
+    me.activated = true;
+    expect(turnButtonState(combat([me], { turn: 0 }), me, rights(false))).toEqual({
+      phase: 'end',
+      grayed: false,
+      usable: true,
+    });
+    expect(turnButtonState(combat([me]), me, rights(true))).toEqual({
+      phase: 'done',
+      grayed: true,
+      usable: false,
+    });
+  });
+
+  it('grise commencer tant que les phases précédentes n’ont pas joué', () => {
+    const slow = pcSlow();
+    const fastNpc = npcFast();
+    const encounter = combat([slow, fastNpc]);
+
+    expect(turnButtonState(encounter, slow, rights(false))).toMatchObject({
+      grayed: true,
+      usable: false,
+    });
+    fastNpc.activated = true;
+    expect(turnButtonState(encounter, slow, rights(false))).toMatchObject({
+      grayed: false,
+      usable: true,
+    });
+  });
+
+  it('grise commencer quand quelqu’un d’autre joue ; le MJ peut arracher le tour', () => {
     const me = pcSlow();
     const other = npcSlow();
+    other.activated = true;
+    const encounter = combat([me, other], { turn: 1 });
 
-    expect(canEndTurn(combat([me, other], { turn: 0 }), me)).toBe(true);
-    expect(canEndTurn(combat([me, other], { turn: 1 }), me)).toBe(false);
-    expect(canEndTurn(combat([me, other]), me)).toBe(false);
+    expect(turnButtonState(encounter, me, rights(false))).toMatchObject({ grayed: true });
+    expect(turnButtonState(encounter, me, rights(false)).usable).toBe(false);
+    expect(turnButtonState(encounter, me, rights(true))).toMatchObject({
+      phase: 'start',
+      grayed: true,
+      usable: true,
+    });
+    expect(turnButtonState(encounter, me, rights(true, 'none')).usable).toBe(false);
+    expect(turnButtonState(encounter, me, rights(false, 'all')).usable).toBe(true);
+  });
+
+  it('ne force pas hors combat démarré, ni sur le combattant d’un autre joueur', () => {
+    const me = pcSlow();
+    expect(turnButtonState(combat([me], { started: false }), me, rights(true)).usable).toBe(false);
     const stranger = combatant({ isOwner: false });
-    expect(canEndTurn(combat([stranger], { turn: 0 }), stranger)).toBe(false);
+    expect(turnButtonState(combat([stranger]), stranger, rights(false, 'all')).usable).toBe(false);
+    expect(turnButtonState(combat([stranger]), stranger, rights(true)).usable).toBe(true);
+  });
+
+  it('finir vaut pour le combattant courant que l’on possède', () => {
+    const me = pcSlow();
+    const stranger = combatant({ isOwner: false });
+    expect(turnButtonState(combat([me, stranger], { turn: 0 }), me, rights(false)).phase).toBe(
+      'end',
+    );
+    expect(turnButtonState(combat([stranger], { turn: 0 }), stranger, rights(false)).usable).toBe(
+      false,
+    );
   });
 });
 
 describe('vitesse', () => {
-  it('se change tant que le combattant n’est pas activé', () => {
-    expect(canToggleSpeed(pcSlow())).toBe(true);
-    expect(canToggleSpeed(combatant({ activated: true }))).toBe(false);
-    expect(canToggleSpeed(combatant({ isOwner: false }))).toBe(false);
+  const playedIn = (...others: ReturnType<typeof pcFast>[]) =>
+    others.map((c) => ((c.activated = true), c));
+
+  // [combattant, vers, phases où quelqu'un a commencé, permis]
+  it.each([
+    ['PJ', 'rapide', pcSlow, [], true],
+    ['PJ', 'rapide', pcSlow, [pcFast], true],
+    ['PJ', 'rapide', pcSlow, [npcFast], false],
+    ['PJ', 'rapide', pcSlow, [pcSlow], false],
+    ['PJ', 'rapide', pcSlow, [npcSlow], false],
+    ['PJ', 'lent', pcFast, [npcFast, pcSlow], true],
+    ['PJ', 'lent', pcFast, [npcSlow], false],
+    ['PNJ', 'rapide', npcSlow, [pcFast], true],
+    ['PNJ', 'rapide', npcSlow, [pcFast, npcFast], true],
+    ['PNJ', 'rapide', npcSlow, [pcSlow], false],
+    ['PNJ', 'rapide', npcSlow, [npcSlow], false],
+    ['PNJ', 'lent', npcFast, [pcFast, npcFast, pcSlow, npcSlow], true],
+  ])('%s vers %s, après le début de %j', (_camp, _vers, mine, started, allowed) => {
+    const me = mine();
+    const encounter = combat([me, ...playedIn(...started.map((make) => make()))]);
+
+    expect(canToggleSpeed(encounter, me)).toBe(allowed);
   });
 
-  it('ne se change pas pour un boss', () => {
-    expect(canToggleSpeed(combatant({ type: 'adversary', isBoss: true }))).toBe(false);
+  it('ne se change plus une fois le tour joué, ni pour un boss', () => {
+    const played = combatant({ activated: true });
+    const boss = combatant({ type: 'adversary', isBoss: true });
+
+    expect(canToggleSpeed(combat([played]), played)).toBe(false);
+    expect(canToggleSpeed(combat([boss]), boss)).toBe(false);
+    expect(speedButtonState(combat([boss]), boss, rights(true))).toBeNull();
+  });
+
+  it('grise le bouton ; le réglage et le MJ permettent de forcer', () => {
+    const me = pcSlow();
+    const encounter = combat([me, ...playedIn(npcFast())]);
+
+    expect(speedButtonState(encounter, me, rights(false))).toEqual({ grayed: true, usable: false });
+    expect(speedButtonState(encounter, me, rights(true))).toEqual({ grayed: true, usable: true });
+    expect(speedButtonState(encounter, me, rights(true, 'none'))?.usable).toBe(false);
+    expect(speedButtonState(encounter, me, rights(false, 'all'))?.usable).toBe(true);
+    const stranger = combatant({ isOwner: false });
+    expect(speedButtonState(combat([stranger]), stranger, rights(false))?.usable).toBe(false);
   });
 });
 
