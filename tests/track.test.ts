@@ -14,6 +14,14 @@ function combatant(id: string, tokenId = 't') {
       await Promise.resolve();
       flags.set(key, value);
     }),
+    update: vi.fn(async (changes: { flags: Record<string, Record<string, unknown>> }) => {
+      await Promise.resolve();
+      for (const scope of Object.values(changes.flags)) {
+        for (const [key, value] of Object.entries(scope)) flags.set(key, value);
+      }
+    }),
+    set: (key: string, value: unknown) => flags.set(key, value),
+    get: (key: string) => flags.get(key),
     travel: () => flags.get('travel'),
   };
 }
@@ -28,7 +36,13 @@ let combats: { started: boolean; combatant?: Combatant; combatants: Combatant[] 
 beforeEach(() => {
   hooks.clear();
   vi.stubGlobal('Hooks', {
-    on: (name: string, callback: (...args: unknown[]) => void) => hooks.set(name, callback),
+    on: (name: string, callback: (...args: unknown[]) => void) => {
+      const earlier = hooks.get(name);
+      hooks.set(name, (...args) => {
+        earlier?.(...args);
+        callback(...args);
+      });
+    },
   });
   vi.stubGlobal('game', {
     user,
@@ -165,6 +179,62 @@ describe('suivi du parcours', () => {
     await settle();
 
     expect(me.travel()).toHaveLength(1);
+  });
+
+  describe('budget rendu au retour arrière', () => {
+    const undo = (history: ReturnType<typeof step>[]) =>
+      move(history, { options: { isUndo: true } });
+
+    it('rend le coût du déplacement annulé, dans son mode', async () => {
+      const me = combatant('c1');
+      me.set('remainingMovementFromLastAction', { walk: 15, fly: 0 });
+      combats = [{ started: true, combatant: me, combatants: [me] }];
+      await move([step('a', 10)]);
+
+      await undo([]);
+      await settle();
+
+      expect(me.get('remainingMovementFromLastAction')).toEqual({ walk: 25, fly: 0 });
+      expect(me.travel()).toEqual([]);
+    });
+
+    it('rend aussi l’action qu’Advanced Encounters avait ouverte pour ce déplacement', async () => {
+      const me = combatant('c1');
+      me.set('remainingMovementFromLastAction', { walk: 0 });
+      me.set('actionsUsed', []);
+      me.set('actionsAvailableGroups', [{ remaining: 3 }]);
+      combats = [{ started: true, combatant: me, combatants: [me] }];
+      hooks.get('createCombatant')!(me);
+      // Advanced Encounters ouvre 25 et consomme une action, puis le jeton bouge.
+      me.set('remainingMovementFromLastAction', { walk: 25 });
+      me.set('actionsUsed', ['Move']);
+      me.set('actionsAvailableGroups', [{ remaining: 2 }]);
+      hooks.get('updateCombatant')!(me, {});
+      await move([step('a', 10)]);
+      me.set('remainingMovementFromLastAction', { walk: 15 });
+
+      await undo([]);
+      await settle();
+
+      expect(me.get('remainingMovementFromLastAction')).toEqual({ walk: 0 });
+      expect(me.get('actionsUsed')).toEqual([]);
+      expect(me.get('actionsAvailableGroups')).toEqual([{ remaining: 3 }]);
+    });
+
+    it('ne rend rien hors du tour du combattant', async () => {
+      const me = combatant('c1');
+      me.set('remainingMovementFromLastAction', { walk: 15 });
+      const turn: (typeof combats)[number] = { started: true, combatant: me, combatants: [me] };
+      combats = [turn];
+      await move([step('a', 10)]);
+      turn.combatant = undefined;
+
+      await undo([]);
+      await settle();
+
+      expect(me.update).not.toHaveBeenCalled();
+      expect(me.travel()).toEqual([]);
+    });
   });
 
   describe('tour annulé (Unturn)', () => {

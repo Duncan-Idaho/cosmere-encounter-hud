@@ -4,7 +4,15 @@
  * remet à zéro au début du tour du combattant et au changement de round, comme Advanced Encounters pour
  * les actions : après la fin du tour, le parcours reste affiché à côté des pastilles.
  */
-import { MODULE_ID, SYSTEM_ID } from '../constants';
+import { ENCOUNTERS_ID, MODULE_ID, SYSTEM_ID } from '../constants';
+import {
+  budgetGrew,
+  cloneState,
+  OPENING_WINDOW,
+  restoreAfterUndo,
+  type Budget,
+  type BudgetState,
+} from './budget';
 import {
   pruneTravel,
   readTravel,
@@ -21,6 +29,7 @@ interface TrackedCombatant {
   sceneId: string | null;
   getFlag(scope: string, key: string): unknown;
   setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
+  update?(changes: object): Promise<unknown>;
 }
 
 interface TrackedCombat {
@@ -55,11 +64,44 @@ function writeTravel(
   queues.set(key, next);
 }
 
+const BUDGET_FLAG = 'remainingMovementFromLastAction';
+
+/** Le budget et les actions d'Advanced Encounters, tels que le combattant les porte. */
+function readState(combatant: TrackedCombatant): BudgetState {
+  const flag = (key: string) => combatant.getFlag(ENCOUNTERS_ID, key);
+  return cloneState({
+    budget: (flag(BUDGET_FLAG) ?? {}) as Budget,
+    actionsUsed: flag('actionsUsed'),
+    actionsAvailableGroups: flag('actionsAvailableGroups'),
+  });
+}
+
+/** Au retour arrière d'un déplacement du tour : rend le budget (et l'action ouverte) consommés. */
+async function refundBudget(combatant: TrackedCombatant, removed: TravelStep[]): Promise<void> {
+  const restored = restoreAfterUndo(readState(combatant), removed);
+  if (!restored || !combatant.update) return;
+  const changes: Record<string, unknown> = { [BUDGET_FLAG]: restored.budget };
+  if (removed.some((step) => step.before)) {
+    changes.actionsUsed = restored.actionsUsed;
+    changes.actionsAvailableGroups = restored.actionsAvailableGroups;
+  }
+  await combatant.update({ flags: { [ENCOUNTERS_ID]: changes } });
+}
+
 export function watchTravel(): void {
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => void): void;
   };
-  const combats = () => game.combats as unknown as Iterable<TrackedCombat>;
+  const combats = () => (game.combats ?? []) as unknown as Iterable<TrackedCombat>;
+  // Le dernier état connu de chaque combattant, et la dernière ouverture de budget par Advanced
+  // Encounters (état d'avant, instant) : son déplacement suit de peu, il ne couvre qu'un déplacement.
+  const known = new Map<string, BudgetState>();
+  const opened = new Map<string, { before: BudgetState; at: number }>();
+  for (const combat of combats()) {
+    for (const combatant of combat.combatants) {
+      if (combatant.id) known.set(combatant.id, readState(combatant));
+    }
+  }
 
   hooks.on(
     'updateToken',
@@ -71,10 +113,28 @@ export function watchTravel(): void {
         if (!combat.started) continue;
         for (const combatant of combat.combatants) {
           if (combatant.tokenId !== token.id || combatant.sceneId !== token.parent?.id) continue;
+          const ownTurn = combat.combatant?.id === combatant.id;
           if (options.isUndo) {
-            writeTravel(combatant, (travel) => pruneTravel(travel, history));
-          } else if (movementId && combat.combatant?.id === combatant.id) {
-            writeTravel(combatant, (travel) => recordTravel(travel, history, movementId));
+            let removed: TravelStep[] = [];
+            writeTravel(combatant, (travel) => {
+              const kept = pruneTravel(travel, history);
+              removed = travel.filter((step) => !kept.includes(step));
+              return kept;
+            });
+            if (ownTurn) {
+              const queued = queues.get(combatant.id ?? '') ?? Promise.resolve();
+              void queued
+                .then(() => refundBudget(combatant, removed))
+                // Le budget rendu n'est pas une ouverture par Advanced Encounters.
+                .then(() => combatant.id && opened.delete(combatant.id))
+                .catch((error: unknown) => console.error(`${MODULE_ID} | budget`, error));
+            }
+          } else if (movementId && ownTurn) {
+            const opening = combatant.id ? opened.get(combatant.id) : undefined;
+            if (combatant.id) opened.delete(combatant.id);
+            const before =
+              opening && Date.now() - opening.at < OPENING_WINDOW ? opening.before : undefined;
+            writeTravel(combatant, (travel) => recordTravel(travel, history, movementId, before));
           }
         }
       }
@@ -100,4 +160,22 @@ export function watchTravel(): void {
       writeTravel(combatant, () => []);
     },
   );
+
+  hooks.on('createCombatant', (combatant: TrackedCombatant) => {
+    if (combatant.id) known.set(combatant.id, readState(combatant));
+  });
+
+  // Advanced Encounters ouvre du budget en consommant une action quand le déplacement dépasse le
+  // budget : on retient l'état d'avant, pour le rendre si ce déplacement est annulé.
+  hooks.on('updateCombatant', (combatant: TrackedCombatant) => {
+    if (!combatant.id) return;
+    const before = known.get(combatant.id);
+    const after = readState(combatant);
+    known.set(combatant.id, after);
+    if (before && budgetGrew(before.budget, after.budget)) {
+      const earlier = opened.get(combatant.id);
+      const recent = earlier && Date.now() - earlier.at < OPENING_WINDOW;
+      opened.set(combatant.id, { before: recent ? earlier.before : before, at: Date.now() });
+    }
+  });
 }
