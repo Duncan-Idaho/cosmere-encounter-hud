@@ -55,19 +55,21 @@ describe('tiroir des compétences', () => {
     expect(athletics?.label).toContain('aria-label="SKILL.ath : ');
   });
 
-  it('distingue une icône du module d’une icône Font Awesome', () => {
+  it('distingue une icône du module de l’icône de repli Font Awesome', () => {
     const config = fakeConfig();
     config.skills.lwp = config.skills.agi!;
+    config.skills.xyz = config.skills.agi!;
     vi.stubGlobal('CONFIG', { COSMERE: config });
     const actor = fakeActor();
     actor.system.skills.lwp = actor.system.skills.agi!;
+    actor.system.skills.xyz = actor.system.skills.agi!;
 
     const labels = drawer(actor)[0]!.buttons[0]!.cells.map((cell) => cell.label);
     const knife = labels.find((label) => label.includes('data-skill="lwp"'));
-    const athletics = labels.find((label) => label.includes('data-skill="ath"'));
+    const unknown = labels.find((label) => label.includes('data-skill="xyz"'));
 
-    expect(knife).toContain('<i class="ceh-icon-knife" inert></i>');
-    expect(athletics).toContain('<i class="fa-solid fa-');
+    expect(knife).toContain('<i class="ceh-icon-stiletto" inert></i>');
+    expect(unknown).toContain('<i class="fa-solid fa-star" inert></i>');
   });
 
   it('échappe les textes placés dans le HTML', () => {

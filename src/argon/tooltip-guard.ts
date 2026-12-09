@@ -1,5 +1,23 @@
 import type { ArgonItemButton, ArgonTooltip } from '../types/argon';
+import { MODULE_ID } from '../constants';
 import { argonHud } from './hud';
+
+/** Petit bouton en haut à droite de l'infobulle d'une action : la retire de la barre. */
+export function addHideButton(root: HTMLElement, onHide: () => void): void {
+  const label = game.i18n!.localize(`${MODULE_ID}.tooltip.hide`);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'ceh-tooltip-hide';
+  button.title = label;
+  button.ariaLabel = label;
+  button.innerHTML = '<i class="fa-solid fa-eye-slash" inert></i>';
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onHide();
+  });
+  (root.querySelector('.ech-tooltip-header') ?? root).append(button);
+}
 
 interface Guarded extends ArgonItemButton {
   /** Compte les clics et départs de souris : une infobulle préparée avant ne s'affiche plus. */
@@ -21,7 +39,11 @@ export function dismissTooltip(button: ArgonItemButton): void {
  * et rien ne la retirerait plus. Posé sur le prototype : une classe intermédiaire ferait chercher à
  * Argon un gabarit à son nom.
  */
-export function guardTooltip(Button: { prototype: unknown }): void {
+export function guardTooltip(
+  Button: { prototype: unknown },
+  /** Pour une infobulle d'action : le bouton « masquer l'action » ; sans lui, aucun bouton. */
+  onHide?: (button: ArgonItemButton) => void | Promise<void>,
+): void {
   const prototype = Button.prototype as Guarded;
   const leave = prototype._onMouseLeave;
 
@@ -32,6 +54,13 @@ export function guardTooltip(Button: { prototype: unknown }): void {
     const tooltip: ArgonTooltip = new this.tooltipCls(data, this.element, this.tooltipOrientation);
     this._tooltip = tooltip;
     await tooltip.render();
+    const root = (tooltip as unknown as { element: HTMLElement }).element;
+    if (onHide) {
+      addHideButton(root, () => {
+        dismissTooltip(this);
+        void onHide(this);
+      });
+    }
     if (seen !== (this._dismissals ?? 0)) dismissTooltip(this);
   };
 

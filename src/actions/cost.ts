@@ -16,6 +16,20 @@ export const COST_LABELS: Record<ActionCost, string> = {
   special: 'COSMERE.Actor.ActionCosts.Special',
 };
 
+/**
+ * Les glyphes de la police du système, *Cosmere Dingbats* (`--cosmere-font-icons`) : ceux de son
+ * gabarit de liste d'actions (`1`, `2`, `3` ; `cosmereDingbat` donne `r` et `0` pour la réaction et
+ * l'action libre, `*` pour la spéciale).
+ */
+export const COST_GLYPHS: Record<ActionCost, string> = {
+  act1: '1',
+  act2: '2',
+  act3: '3',
+  free: '0',
+  reaction: 'r',
+  special: '*',
+};
+
 /** Le panneau d'une action ; `null` quand elle n'a pas de coût d'activation. */
 export function actionCost(action: CosmereAction): ActionCost | null {
   const { type, value } = action.system.activation?.cost ?? {};
