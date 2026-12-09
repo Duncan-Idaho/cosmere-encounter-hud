@@ -105,6 +105,18 @@ Skill icons in `assets/icons/` come from [game-icons.net](https://game-icons.net
 - "Campfire" by Lorc: <https://game-icons.net/1x1/lorc/campfire.html>
 - "Light Bulb" by Lorc: <https://game-icons.net/1x1/lorc/light-bulb.html>
 - "Eyeball" by Lorc: <https://game-icons.net/1x1/lorc/eyeball.html>
+- "Run" by Lorc: <https://game-icons.net/1x1/lorc/run.html>
+- "Muscle Up" by Lorc: <https://game-icons.net/1x1/lorc/muscle-up.html>
+- "Battle Axe" by Lorc: <https://game-icons.net/1x1/lorc/battle-axe.html>
+- "Hood" by Lorc: <https://game-icons.net/1x1/lorc/hood.html>
+- "Lockpicks" by Delapouite: <https://game-icons.net/1x1/delapouite/lockpicks.html>
+- "Anvil Impact" by Lorc: <https://game-icons.net/1x1/lorc/anvil-impact.html>
+- "Brain" by Lorc: <https://game-icons.net/1x1/lorc/brain.html>
+- "Book Cover" by Lorc: <https://game-icons.net/1x1/lorc/book-cover.html>
+- "Hospital Cross" by Lorc: <https://game-icons.net/1x1/lorc/hospital-cross.html>
+- "Drama Masks" by Lorc: <https://game-icons.net/1x1/lorc/drama-masks.html>
+- "Flying Flag" by Lorc: <https://game-icons.net/1x1/lorc/flying-flag.html>
+- "Chat Bubble" by Delapouite: <https://game-icons.net/1x1/delapouite/chat-bubble.html>
 
 `knife.svg` and the action glyphs are drawn for this module.
 

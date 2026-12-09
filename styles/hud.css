@@ -162,6 +162,54 @@
   --ceh-icon: url('../assets/icons/campfire.svg');
 }
 
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-run {
+  --ceh-icon: url('../assets/icons/run.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-muscle-up {
+  --ceh-icon: url('../assets/icons/muscle-up.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-battle-axe {
+  --ceh-icon: url('../assets/icons/battle-axe.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-hood {
+  --ceh-icon: url('../assets/icons/hood.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-lockpicks {
+  --ceh-icon: url('../assets/icons/lockpicks.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-anvil-impact {
+  --ceh-icon: url('../assets/icons/anvil-impact.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-brain {
+  --ceh-icon: url('../assets/icons/brain.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-book-cover {
+  --ceh-icon: url('../assets/icons/book-cover.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-hospital-cross {
+  --ceh-icon: url('../assets/icons/hospital-cross.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-drama-masks {
+  --ceh-icon: url('../assets/icons/drama-masks.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-flying-flag {
+  --ceh-icon: url('../assets/icons/flying-flag.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-chat-bubble {
+  --ceh-icon: url('../assets/icons/chat-bubble.svg');
+}
+
 .extended-combat-hud .ceh-skills .ceh-skill-mod {
   font-size: 1.6rem;
   font-weight: 700;
