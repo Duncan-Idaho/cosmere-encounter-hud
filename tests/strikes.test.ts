@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../src/weapons/strikes';
+import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../src/weapons/strikes';
 import type { ArmedActor, CosmereWeaponConfig, HeldItem } from '../src/types/cosmere';
 import { fakeWeapon } from './fake-items';
 
@@ -133,5 +133,29 @@ describe('strikeTooltip', () => {
       { label: 'cosmere-encounter-hud.tooltip.damage', value: '1d4' },
     ]);
     expect(tooltip.properties).toEqual([]);
+  });
+});
+
+describe('strikeRanges', () => {
+  const withRange = (range: object | null | undefined) =>
+    ({ system: { attack: { range } } }) as unknown as HeldItem;
+
+  it('lit la portée normale et la longue dans attack.range', () => {
+    expect(strikeRanges(withRange({ value: 30, long: 120, unit: 'ft' }))).toEqual({
+      normal: 30,
+      long: 120,
+    });
+  });
+
+  it("laisse vides les portées que l'arme ne donne pas (0, null, absentes)", () => {
+    expect(strikeRanges(withRange({ value: 5, long: 0, unit: 'ft' }))).toEqual({
+      normal: 5,
+      long: null,
+    });
+    expect(strikeRanges(withRange(null))).toEqual({ normal: null, long: null });
+    expect(strikeRanges({ system: {} } as unknown as HeldItem)).toEqual({
+      normal: null,
+      long: null,
+    });
   });
 });
