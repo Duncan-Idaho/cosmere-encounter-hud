@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsView, defineMovementPanel, movementView } from '../src/argon/movement-hud';
+import {
+  actionsView,
+  defineMovementPanel,
+  movementView,
+  selectMode,
+} from '../src/argon/movement-hud';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
 
@@ -37,10 +42,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** Un composant posé sur l'acteur « a » (Argon donne `actor` et `token`). */
-function panel() {
+function panel(onToken: object = token) {
   const Panel = defineMovementPanel(asCoreHud(fakeCoreHud()));
   const component = new Panel();
-  Object.defineProperties(component, { actor: { value: actor }, token: { value: token } });
+  Object.defineProperties(component, { actor: { value: actor }, token: { value: onToken } });
   return component;
 }
 
@@ -92,6 +97,24 @@ describe('zone de déplacement', () => {
 
     expect(blink.label).toBe('[Blink]');
     expect(blink.grid.open).toBe(2);
+  });
+});
+
+describe('choix du mode d’un clic', () => {
+  it('pose le mode sur le jeton, sauf s’il y est déjà', () => {
+    const update = vi.fn();
+    const clicking = { ...token, document: { ...token.document, movementAction: 'walk', update } };
+    const component = panel(clicking);
+
+    selectMode(component, 'fly');
+    expect(update).toHaveBeenCalledWith({ movementAction: 'fly' });
+    update.mockClear();
+    selectMode(component, 'walk');
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('sans jeton, ne fait rien', () => {
+    expect(() => selectMode(panel(null as never), 'fly')).not.toThrow();
   });
 });
 

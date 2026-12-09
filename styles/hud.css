@@ -262,6 +262,10 @@
   opacity: 0.65;
 }
 
+.extended-combat-hud .cosmere-movement .cosmere-mode {
+  cursor: pointer;
+}
+
 .extended-combat-hud .cosmere-movement .cosmere-mode-active {
   opacity: 1;
 }
@@ -516,4 +520,10 @@
   width: 100%;
   height: 100%;
   background: url('../assets/icons/pack.svg') center / contain no-repeat;
+}
+
+/* Bouton grisé : impossible ou déconseillé ; il reste en place et peut être forcé selon le réglage. */
+.extended-combat-hud .action-hud .action-element.ceh-grayed {
+  opacity: 0.45;
+  filter: grayscale(1);
 }
