@@ -100,6 +100,19 @@ describe('zone de déplacement', () => {
   });
 });
 
+describe('prévisualisation du glissement', () => {
+  it('ajoute les cases consommées par le trajet, sans toucher à l’état réel', () => {
+    game.combat = combat([combatant({ actorId: 'a', flags: AE })]);
+
+    const walk = movementView(panel(), { walk: 15 })!.find(({ mode }) => mode === 'walk')!;
+
+    expect(walk.grid.preview).toBe(3);
+    expect(walk.grid.open).toBe(2);
+    expect(walk.grid.columns[0]).toEqual(['preview', 'preview', 'empty', 'empty', 'empty']);
+    expect(walk.grid.columns[1]!.filter((cell) => cell === 'preview')).toHaveLength(1);
+  });
+});
+
 describe('choix du mode d’un clic', () => {
   it('pose le mode sur le jeton, sauf s’il y est déjà', () => {
     const update = vi.fn();

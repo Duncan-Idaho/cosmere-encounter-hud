@@ -6,13 +6,15 @@
 import { pipRows } from '../combat/turn';
 import type { CosmereCombatant } from '../types/cosmere';
 
-export type CellKind = 'traveled' | 'open' | 'potential' | 'empty';
+export type CellKind = 'traveled' | 'open' | 'potential' | 'preview' | 'empty';
 
 export interface ModeGrid {
   /** Cases parcourues, ouvertes, potentielles. */
   traveled: number;
   open: number;
   potential: number;
+  /** Cases que le glissement en cours consommerait. */
+  preview: number;
   /** De gauche à droite, chaque colonne de bas en haut, toutes de même hauteur. */
   columns: CellKind[][];
 }
@@ -26,6 +28,8 @@ export interface ModeGridInput {
   actions: number;
   /** Distance d'une case. */
   unit: number;
+  /** Distance du glissement en cours : prend le budget ouvert, puis les actions restantes. */
+  preview?: number;
   /** Hauteur des colonnes d'un mode sans vitesse. */
   fallbackRate?: number;
 }
@@ -41,9 +45,12 @@ export function buildModeGrid(input: ModeGridInput): ModeGrid {
   // Une case entamée est parcourue ; une case incomplète n'est pas offerte.
   const traveled = Math.ceil(positive(input.traveled) / unit - EPSILON) || 0; // jamais -0
   const open = Math.floor(positive(input.open) / unit + EPSILON);
+  const wanted = Math.ceil(positive(input.preview ?? 0) / unit - EPSILON) || 0;
+  const fromOpen = Math.min(open, wanted);
   const used: CellKind[] = [
     ...Array<CellKind>(traveled).fill('traveled'),
-    ...Array<CellKind>(open).fill('open'),
+    ...Array<CellKind>(fromOpen).fill('preview'),
+    ...Array<CellKind>(open - fromOpen).fill('open'),
   ];
   const height =
     rateCells || Math.floor(positive(input.fallbackRate ?? 0) / unit) || used.length || 1;
@@ -57,7 +64,22 @@ export function buildModeGrid(input: ModeGridInput): ModeGrid {
   for (let index = 0; index < actions; index++) {
     columns.push(Array<CellKind>(height).fill('potential'));
   }
-  return { traveled, open, potential: actions * rateCells, columns };
+  // Le reste du glissement entame les actions, case après case.
+  let beyond = wanted - fromOpen;
+  for (const column of columns) {
+    for (let row = 0; row < column.length && beyond > 0; row++) {
+      if (column[row] !== 'potential') continue;
+      column[row] = 'preview';
+      beyond--;
+    }
+  }
+  return {
+    traveled,
+    open,
+    potential: actions * rateCells,
+    preview: wanted - Math.max(beyond, 0),
+    columns,
+  };
 }
 
 export type Distances = Record<string, number | undefined>;
