@@ -2,6 +2,7 @@
  * Panneau de frappe et jeux d'armes. Les classes se définissent à `argonInit` et héritent
  * directement de celles d'Argon (gabarit et hooks déduits du nom de la parente).
  */
+import { resolveDamage, type FormulaActor } from '../actions/formula';
 import { MODULE_ID } from '../constants';
 import type { ArgonCoreHud } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
@@ -40,9 +41,15 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       return strikeTooltip(item, {
         config: CONFIG.COSMERE,
         localize: (key) => game.i18n!.localize(key),
-        resolveFormula: (formula) => Roll.replaceFormulaData(formula, actor.getRollData()),
+        resolveFormula: () =>
+          resolveDamage(
+            strikeOf(item)?.system.damage,
+            actor as unknown as FormulaActor,
+            (f, data, o) => Roll.replaceFormulaData(f, data, o),
+          ),
         description: await TextEditor.enrichHTML(item.system.description?.value ?? '', {
           relativeTo: item as unknown as Item,
+          rollData: actor.getRollData(),
         }),
       });
     }

@@ -120,3 +120,108 @@ test('les boutons du HUD ne se voient pas à travers une infobulle', async ({ gm
   const after = await gm.screenshot({ clip, animations: 'disabled' });
   expect(after.equals(before)).toBe(true);
 });
+
+/** Ce qui fait le « gras » et la lisibilité : la même chose avant et après l'entrée dans l'infobulle. */
+const look = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        weight: style.fontWeight,
+        lineHeight: style.lineHeight,
+        color: style.color,
+        family: style.fontFamily,
+      };
+    });
+
+test('l’infobulle garde son style quand on y entre', async ({ gm }) => {
+  await openHud(gm);
+  try {
+    for (const { height, auto } of SCREENS) {
+      await showAt(gm, height, auto);
+      const hud = gm.locator('.extended-combat-hud');
+      await gm.mouse.move(800, 100);
+      await actionButton(hud, 'Brace').hover();
+      await expect(gm.locator('#tooltip .ech-tooltip')).toContainText('Brace');
+      await gm.waitForTimeout(800);
+      const parts = [
+        '.ech-tooltip',
+        '.ech-tooltip-description p',
+        '.ech-tooltip-description strong',
+      ];
+      const before = await Promise.all(parts.map((part) => look(gm, `#tooltip ${part}`)));
+      await enterTooltip(gm);
+      await expect(gm.locator('.locked-tooltip')).toHaveCount(1);
+      const after = await Promise.all(parts.map((part) => look(gm, `.locked-tooltip ${part}`)));
+      expect(after).toEqual(before);
+      await gm.mouse.move(800, 100);
+      await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
+    }
+  } finally {
+    await gm.evaluate(() => game.settings.set('enhancedcombathud', 'autoScale', true));
+  }
+});
+
+test('la formule de dégâts d’une frappe n’a plus de @', async ({ gm }) => {
+  const hud = await openHud(gm);
+  await gm.mouse.move(800, 100);
+  await hud.locator('.actions-container [data-uuid]').first().hover();
+  const tooltip = gm.locator('#tooltip .ech-tooltip');
+  await expect(tooltip).toBeVisible();
+  const damage = tooltip
+    .locator('.ech-tooltip-details > div')
+    .filter({ hasText: /Damage|Dégâts/i });
+  await expect(damage).toHaveCount(1);
+  const text = await damage.innerText();
+  expect(text).not.toContain('@');
+  expect(text).toMatch(/\d/);
+});
+
+test('on cache les infobulles par leur bouton, puis on les réaffiche depuis le HUD', async ({
+  gm,
+}, testInfo) => {
+  const hud = await openHud(gm);
+  const toggle = hud.locator('.player-button:has(.ceh-tooltips-icon)');
+  const hidden = () =>
+    gm.evaluate(() => game.settings.get('cosmere-encounter-hud', 'tooltipsHidden') as boolean);
+  try {
+    for (const { height, auto } of SCREENS) {
+      await showAt(gm, height, auto);
+      await enterTooltip(gm);
+      const hide = gm.locator('.locked-tooltip .ceh-tooltip-hide');
+      // Taille affichée (échelle du HUD et `tooltipScale` compris) : assez grand pour être cliqué.
+      const shown = (await hide.boundingBox())!;
+      expect(shown.width).toBeGreaterThanOrEqual(16);
+      expect(shown.width).toBeLessThanOrEqual(48);
+      await gm.screenshot({
+        path: testInfo.outputPath(`cacher-${height}-${auto ? 'auto' : 'fixe'}.png`),
+      });
+      await hide.click();
+      await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
+      expect(await hidden()).toBe(true);
+
+      // Plus d'infobulle au survol.
+      await gm.mouse.move(800, 100);
+      await actionButton(gm.locator('.extended-combat-hud'), 'Brace').hover();
+      await gm.waitForTimeout(1200);
+      await expect(gm.locator('.ech-tooltip')).toHaveCount(0);
+
+      // Le bouton du HUD, de taille visible, les réaffiche.
+      const box = (await toggle.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(12);
+      await toggle.click();
+      await expect.poll(hidden).toBe(false);
+      await showAt(gm, height, auto);
+      await gm.mouse.move(800, 100);
+      await actionButton(gm.locator('.extended-combat-hud'), 'Brace').hover();
+      await expect(gm.locator('#tooltip .ech-tooltip')).toContainText('Brace');
+    }
+  } finally {
+    await gm.evaluate(() => {
+      game.settings.set('cosmere-encounter-hud', 'tooltipsHidden', false);
+      game.settings.set('enhancedcombathud', 'autoScale', true);
+    });
+  }
+});

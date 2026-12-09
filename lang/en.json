@@ -55,5 +55,9 @@
   "cosmere-encounter-hud.weapons.refused.notHeld": "Weapon set refused: {names} cannot be held in hand.",
   "cosmere-encounter-hud.weapons.refused.sameItem": "Weapon set refused: {names} cannot be in both hands.",
   "cosmere-encounter-hud.weapons.refused.twoHanded": "Weapon set refused: {names} needs both hands.",
-  "cosmere-encounter-hud.weapons.refused.handsFull": "Weapon set refused: no free hand while holding {names}. Unequip it from the sheet first."
+  "cosmere-encounter-hud.weapons.refused.handsFull": "Weapon set refused: no free hand while holding {names}. Unequip it from the sheet first.",
+  "cosmere-encounter-hud.tooltip.hide": "Hide tooltips",
+  "cosmere-encounter-hud.tooltips.show": "Show tooltips",
+  "cosmere-encounter-hud.settings.tooltipsHidden.name": "Hide HUD tooltips",
+  "cosmere-encounter-hud.settings.tooltipsHidden.hint": "Also toggled by the small button next to the suitcase in the HUD, and by the eye button in a tooltip."
 }
