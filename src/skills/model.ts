@@ -27,27 +27,27 @@ export interface SkillGroup {
 }
 
 /**
- * Le système n'a pas d'icône par compétence : celles de Font Awesome, livré avec Foundry, et celles du
- * module (`ceh-icon-…`, dessinées dans `styles/hud.css`) quand la version gratuite n'a rien de parlant.
+ * Le système n'a pas d'icône par compétence : celles du module (`ceh-icon-…`, SVG de `assets/icons/`,
+ * masqués par `styles/hud.css`). `fa-star` (Font Awesome) ne sert que de repli.
  */
 const ICONS: Record<string, string> = {
-  agi: 'fa-person-running',
-  ath: 'fa-dumbbell',
-  hwp: 'fa-gavel',
+  agi: 'ceh-icon-run',
+  ath: 'ceh-icon-muscle-up',
+  hwp: 'ceh-icon-battle-axe',
   lwp: 'ceh-icon-knife',
-  stl: 'fa-user-ninja',
-  thv: 'fa-sack-dollar',
-  cra: 'fa-screwdriver-wrench',
-  ded: 'fa-magnifying-glass',
+  stl: 'ceh-icon-hood',
+  thv: 'ceh-icon-lockpicks',
+  cra: 'ceh-icon-anvil-impact',
+  ded: 'ceh-icon-brain',
   dis: 'ceh-icon-yin-yang',
   inm: 'ceh-icon-screaming',
-  lor: 'fa-book',
-  med: 'fa-kit-medical',
-  dec: 'fa-masks-theater',
+  lor: 'ceh-icon-book-cover',
+  med: 'ceh-icon-hospital-cross',
+  dec: 'ceh-icon-drama-masks',
   ins: 'ceh-icon-light-bulb',
-  lea: 'fa-flag',
+  lea: 'ceh-icon-flying-flag',
   prc: 'ceh-icon-eyeball',
-  prs: 'fa-comments',
+  prs: 'ceh-icon-chat-bubble',
   sur: 'ceh-icon-campfire',
 };
 const DEFAULT_ICON = 'fa-star';

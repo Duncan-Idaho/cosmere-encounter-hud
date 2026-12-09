@@ -17,7 +17,14 @@ describe('icônes', () => {
 
   it('montre un couteau aux armes légères et un butin au vol', () => {
     expect(iconOf('lwp')).toBe('ceh-icon-knife');
-    expect(iconOf('thv')).toBe('fa-sack-dollar');
+    expect(iconOf('thv')).toBe('ceh-icon-lockpicks');
+  });
+
+  it('donne à chaque compétence du système une icône du module', () => {
+    const ids = 'agi ath hwp lwp stl thv cra ded dis inm lor med dec ins lea prc prs sur'.split(
+      ' ',
+    );
+    for (const id of ids) expect(iconOf(id), id).toMatch(/^ceh-icon-/);
   });
 });
 
@@ -62,7 +69,7 @@ describe('skillGroups', () => {
 
     expect(agility).toMatchObject({ name: 'SKILL.agi', modifier: 2, untrained: true });
     expect(athletics).toMatchObject({ name: 'SKILL.ath', modifier: 5, untrained: false });
-    expect(athletics?.icon).toMatch(/^fa-/);
+    expect(athletics?.icon).toBe('ceh-icon-muscle-up');
     expect(athletics?.img).toBeUndefined();
   });
 
