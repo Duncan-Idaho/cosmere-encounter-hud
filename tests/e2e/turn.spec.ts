@@ -225,6 +225,14 @@ async function grayCount(page: Page, cost: string) {
   return { total, grayed };
 }
 
+/** Les frappes (une action) : panneau d'actions qui n'est pas un panneau de coût. */
+async function strikeCount(page: Page) {
+  const panel = '.actions-container:not(.cosmere-cost-panel)';
+  const total = await page.locator(`${panel} .item-button[data-uuid]`).count();
+  const grayed = await page.locator(`${panel} .item-button[data-uuid].ceh-grayed`).count();
+  return { total, grayed };
+}
+
 test('les boutons d’action se grisent selon le tour et les actions restantes', async ({
   gm,
   playerSession,
@@ -243,6 +251,12 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
   // Hors du tour : les actions sont grisées, la réaction non.
   await expect.poll(() => allGrayed('act1')).toBe(true);
   expect(await noneGrayed('reaction')).toBe(true);
+  await expect
+    .poll(async () => {
+      const { total, grayed } = await strikeCount(player);
+      return total > 0 && grayed === total;
+    })
+    .toBe(true);
 
   // Le boss joue d'abord ; le joueur passe en rapide et commence : tout se dégrise.
   await button((await label(player, 'slow'))!).click();
@@ -250,6 +264,7 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
   await expect(button(end!)).toBeVisible();
   await expect.poll(() => noneGrayed('act1')).toBe(true);
   expect(await noneGrayed('act2')).toBe(true);
+  await expect.poll(async () => (await strikeCount(player)).grayed).toBe(0);
 
   // Une action dépensée : il en reste une, les actions à deux se grisent.
   await useAction(player, 'disengage');
@@ -265,6 +280,12 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
   await button(end!).click();
   await expect.poll(() => allGrayed('act1')).toBe(true);
   expect(await allGrayed('reaction')).toBe(true);
+  await expect
+    .poll(async () => {
+      const { total, grayed } = await strikeCount(player);
+      return total > 0 && grayed === total;
+    })
+    .toBe(true);
 
   void gm;
   expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
