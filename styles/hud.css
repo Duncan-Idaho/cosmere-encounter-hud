@@ -513,3 +513,9 @@
 .extended-combat-hud .action-hud .cosmere-column > .action-element.cosmere-more {
   padding: 0;
 }
+
+/* Bouton grisé : impossible ou déconseillé ; il reste en place et peut être forcé selon le réglage. */
+.extended-combat-hud .action-hud .action-element.ceh-grayed {
+  opacity: 0.45;
+  filter: grayscale(1);
+}

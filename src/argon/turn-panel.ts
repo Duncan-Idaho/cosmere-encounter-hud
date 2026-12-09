@@ -1,13 +1,8 @@
 import { MODULE_ID } from '../constants';
-import {
-  actorCombatants,
-  canEndTurn,
-  canStartTurn,
-  canToggleSpeed,
-  turnEntry,
-} from '../combat/turn';
+import { actorCombatants, speedButtonState, turnButtonState, turnEntry } from '../combat/turn';
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
+import { turnRights } from '../settings';
 import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
@@ -41,64 +36,89 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
   const { ActionPanel } = coreHud.ARGON.MAIN;
   const { ActionButton } = coreHud.ARGON.MAIN.BUTTONS;
 
-  class CosmereStartTurnButton extends ActionButton {
+  /** Un bouton toujours visible ; l'aspect grisé et l'infobulle suivent l'état. */
+  class StateButton extends ActionButton {
+    protected get tooltip(): string {
+      return '';
+    }
+
+    protected get grayed(): boolean {
+      return false;
+    }
+
+    async _renderInner() {
+      await super._renderInner();
+      this.element.classList.toggle('ceh-grayed', this.grayed);
+      const text = this.tooltip;
+      if (text) this.element.dataset.tooltip = text;
+      else delete this.element.dataset.tooltip;
+    }
+  }
+
+  /** Commencer, puis finir, puis « tour terminé » (grisé) : un seul bouton. */
+  class CosmereTurnButton extends StateButton {
     private busy = false;
 
+    private get state() {
+      const turn = currentTurn(this);
+      return turn
+        ? { turn, state: turnButtonState(turn.combat, turn.combatant, turnRights()) }
+        : null;
+    }
+
     get label() {
-      return turnKey('start', currentTurn(this)?.combatant);
+      const current = this.state;
+      const phase = current?.state.phase ?? 'start';
+      return phase === 'done' ? key('done') : turnKey(phase, current?.turn.combatant);
     }
 
     get icon() {
-      return 'icons/svg/combat.svg';
+      return this.state?.state.phase === 'start'
+        ? 'icons/svg/combat.svg'
+        : 'modules/enhancedcombathud/icons/duration.webp';
+    }
+
+    get colorScheme() {
+      return this.state?.state.phase === 'end' ? 4 : 0;
     }
 
     get visible() {
-      const turn = currentTurn(this);
-      return !!turn && canStartTurn(turn.combat, turn.combatant);
+      return !!this.state;
+    }
+
+    protected get grayed() {
+      return this.state?.state.grayed ?? true;
     }
 
     async _onLeftClick() {
-      const turn = currentTurn(this);
-      if (this.busy || !turn || !canStartTurn(turn.combat, turn.combatant)) return;
+      const current = this.state;
+      if (this.busy || !current?.state.usable) return;
+      const { combat, combatant } = current.turn;
       this.busy = true;
       try {
-        // Comme le suivi d'Advanced Encounters.
-        await turn.combatant.markActivated();
-        await turn.combat.setCurrentTurnFromCombatant(turn.combatant);
+        if (current.state.phase === 'end') await combat.nextTurn();
+        else if (current.state.phase === 'start') {
+          // Comme le suivi d'Advanced Encounters.
+          await combatant.markActivated();
+          await combat.setCurrentTurnFromCombatant(combatant);
+        }
       } finally {
         this.busy = false;
       }
     }
   }
 
-  class CosmereEndTurnButton extends ActionButton {
-    get label() {
-      return turnKey('end', currentTurn(this)?.combatant);
-    }
-
-    get icon() {
-      return 'modules/enhancedcombathud/icons/duration.webp';
-    }
-
-    get colorScheme() {
-      return 4;
-    }
-
-    get visible() {
+  /** Le mode actuel ; un clic bascule, sauf si la phase visée est close. */
+  class CosmereTurnSpeedButton extends StateButton {
+    private get state() {
       const turn = currentTurn(this);
-      return !!turn && canEndTurn(turn.combat, turn.combatant);
+      return turn
+        ? { turn, state: speedButtonState(turn.combat, turn.combatant, turnRights()) }
+        : null;
     }
 
-    async _onLeftClick() {
-      const turn = currentTurn(this);
-      if (turn && canEndTurn(turn.combat, turn.combatant)) await turn.combat.nextTurn();
-    }
-  }
-
-  class CosmereTurnSpeedButton extends ActionButton {
-    /** La vitesse qu'un clic donnera. */
     get label() {
-      return key(currentTurn(this)?.combatant.turnSpeed === 'fast' ? 'toSlow' : 'toFast');
+      return key(currentTurn(this)?.combatant.turnSpeed === 'fast' ? 'fast' : 'slow');
     }
 
     get icon() {
@@ -107,13 +127,21 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     }
 
     get visible() {
-      const turn = currentTurn(this);
-      return !!turn && canToggleSpeed(turn.combatant);
+      return !!this.state?.state;
+    }
+
+    protected get grayed() {
+      return this.state?.state?.grayed ?? true;
+    }
+
+    protected get tooltip() {
+      const fast = currentTurn(this)?.combatant.turnSpeed === 'fast';
+      return game.i18n!.localize(key(fast ? 'toSlow' : 'toFast'));
     }
 
     async _onLeftClick() {
-      const turn = currentTurn(this);
-      if (turn && canToggleSpeed(turn.combatant)) await turn.combatant.toggleTurnSpeed();
+      const current = this.state;
+      if (current?.state?.usable) await current.turn.combatant.toggleTurnSpeed();
     }
   }
 
@@ -127,20 +155,16 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     }
 
     async _getButtons() {
-      return [
-        new CosmereStartTurnButton(),
-        new CosmereEndTurnButton(),
-        new CosmereTurnSpeedButton(),
-      ];
+      return [new CosmereTurnButton(), new CosmereTurnSpeedButton()];
     }
 
-    /** Les boutons en une colonne : la vitesse en haut, commencer ou finir en bas. */
+    /** Les boutons en une colonne : la vitesse en haut, le tour en bas. */
     async _renderInner() {
       await super._renderInner();
-      const [start, end, speed] = this.buttons;
+      const [turn, speed] = this.buttons;
       const column = document.createElement('div');
       column.className = 'cosmere-column action-element-container';
-      column.append(speed!.element, start!.element, end!.element);
+      column.append(speed!.element, turn!.element);
       this.element.append(column);
     }
 
