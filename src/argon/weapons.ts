@@ -7,7 +7,7 @@ import { MODULE_ID } from '../constants';
 import type { ArgonCoreHud } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
 import { matchesLoadout, planLoadout } from '../weapons/loadout';
-import { ammoOf, strikeItems, strikeOf, strikeTooltip } from '../weapons/strikes';
+import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 
 const ARGON_ID = 'enhancedcombathud';
@@ -28,6 +28,18 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
 
     get quantity() {
       return ammoOf(this.strikeItem);
+    }
+
+    /**
+     * Une frappe vise une cible : Argon ouvre son sélecteur avant le clic (réglage `rangepicker`) et
+     * le système lit ensuite les jetons ciblés. Sans jeton, le sélecteur ne peut pas s'ouvrir.
+     */
+    get targets() {
+      return (this as unknown as { token?: unknown }).token ? 1 : 0;
+    }
+
+    get ranges() {
+      return strikeRanges(this.strikeItem);
     }
 
     get hasTooltip() {

@@ -35,6 +35,15 @@ export function ammoOf(item: HeldItem): number | null {
   return ammo && ammo.max > 0 ? ammo.value : null;
 }
 
+/**
+ * Portées des anneaux du sélecteur de cibles d'Argon (`normal`, `long`), lues dans `attack.range`.
+ * Le système les note en pieds (`ft`), comme la distance d'une scène par défaut : aucune conversion.
+ */
+export function strikeRanges(item: HeldItem): { normal: number | null; long: number | null } {
+  const range = item.system.attack?.range;
+  return { normal: range?.value || null, long: range?.long || null };
+}
+
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
