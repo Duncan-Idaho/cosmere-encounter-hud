@@ -6,55 +6,98 @@ import { combat, combatant } from './fake-combat';
 interface Button {
   label: string;
   visible: boolean;
+  grayed: boolean;
+  tooltip: string;
   _onLeftClick(): Promise<void>;
 }
 
 const actor = { id: 'a' };
-const game: { combat: ReturnType<typeof combat> | null } = { combat: null };
+const game: Record<string, unknown> = {};
+const setup = (
+  encounter: ReturnType<typeof combat> | null,
+  { isGM = false, force = 'gm' }: { isGM?: boolean; force?: string } = {},
+) => {
+  game.combat = encounter;
+  game.user = { isGM };
+  game.settings = { get: () => force };
+  game.i18n = { localize: (text: string) => text };
+};
 
 beforeEach(() => vi.stubGlobal('game', game));
 afterEach(() => vi.unstubAllGlobals());
 
-/** Les trois boutons du panneau, posés sur l'acteur « a » (Argon donne `actor` et `token`). */
+/** Les deux boutons du panneau, posés sur l'acteur « a » (Argon donne `actor` et `token`). */
 async function buttons() {
   const Panel = defineTurnPanel(asCoreHud(fakeCoreHud()));
   const panel = new Panel() as unknown as { _getButtons(): Promise<Button[]> };
   const list = await panel._getButtons();
   for (const button of list) Object.assign(button, { actor, token: null });
-  const [start, end, speed] = list as [Button, Button, Button];
-  return { start, end, speed };
+  const [turn, speed] = list as [Button, Button];
+  return { turn, speed };
 }
 
 const key = (name: string) => `cosmere-encounter-hud.turn.${name}`;
 
 describe('panneau de tour', () => {
   it('ne montre rien hors combat', async () => {
-    game.combat = null;
+    setup(null);
 
-    const { start, end, speed } = await buttons();
+    const { turn, speed } = await buttons();
 
-    expect([start.visible, end.visible, speed.visible]).toEqual([false, false, false]);
+    expect([turn.visible, speed.visible]).toEqual([false, false]);
   });
 
   it('commence le tour : activé, puis tour courant', async () => {
     const me = combatant({ actorId: 'a' });
-    const encounter = (game.combat = combat([me]));
-    const { start, end } = await buttons();
-    expect([start.visible, end.visible, start.label]).toEqual([true, false, key('start')]);
+    const encounter = combat([me]);
+    setup(encounter);
+    const { turn } = await buttons();
+    expect([turn.visible, turn.grayed, turn.label]).toEqual([true, false, key('start')]);
 
-    await start._onLeftClick();
+    await turn._onLeftClick();
 
     expect(me.markActivated).toHaveBeenCalledOnce();
     expect(encounter.setCurrentTurnFromCombatant).toHaveBeenCalledWith(me);
   });
 
+  it('reste visible mais grisé, sans effet pour un joueur, quand ce n’est pas son tour', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow' });
+    const first = combatant({ actorId: 'b', type: 'adversary', turnSpeed: 'fast' });
+    const encounter = combat([me, first]);
+    setup(encounter);
+    const { turn } = await buttons();
+
+    await turn._onLeftClick();
+
+    expect([turn.visible, turn.grayed]).toEqual([true, true]);
+    expect(me.markActivated).not.toHaveBeenCalled();
+  });
+
+  it('laisse le MJ arracher le tour, sauf réglage « personne »', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow' });
+    const first = combatant({ actorId: 'b', type: 'adversary', turnSpeed: 'fast' });
+    const encounter = combat([me, first]);
+    setup(encounter, { isGM: true });
+    const { turn } = await buttons();
+    expect(turn.grayed).toBe(true);
+
+    await turn._onLeftClick();
+    expect(encounter.setCurrentTurnFromCombatant).toHaveBeenCalledWith(me);
+
+    setup(encounter, { isGM: true, force: 'none' });
+    me.markActivated.mockClear();
+    await turn._onLeftClick();
+    expect(me.markActivated).not.toHaveBeenCalled();
+  });
+
   it('ne commence pas si la situation a changé depuis l’affichage', async () => {
     const me = combatant({ actorId: 'a' });
-    const encounter = (game.combat = combat([me]));
-    const { start } = await buttons();
+    const encounter = combat([me]);
+    setup(encounter);
+    const { turn } = await buttons();
     me.activated = true;
 
-    await start._onLeftClick();
+    await turn._onLeftClick();
 
     expect(me.markActivated).not.toHaveBeenCalled();
     expect(encounter.setCurrentTurnFromCombatant).not.toHaveBeenCalled();
@@ -62,55 +105,70 @@ describe('panneau de tour', () => {
 
   it('ne commence qu’une fois sur un double clic', async () => {
     const me = combatant({ actorId: 'a' });
-    game.combat = combat([me]);
-    const { start } = await buttons();
+    setup(combat([me]));
+    const { turn } = await buttons();
 
-    await Promise.all([start._onLeftClick(), start._onLeftClick()]);
+    await Promise.all([turn._onLeftClick(), turn._onLeftClick()]);
 
     expect(me.markActivated).toHaveBeenCalledOnce();
   });
 
-  it('finit le tour par nextTurn, seulement pendant le sien', async () => {
+  it('finit le tour, puis reste en place grisé : « tour terminé »', async () => {
     const me = combatant({ actorId: 'a', activated: true });
-    const mine = (game.combat = combat([me], { turn: 0 }));
-    const { end, speed } = await buttons();
-    expect([end.visible, speed.visible, end.label]).toEqual([true, false, key('end')]);
+    const mine = combat([me], { turn: 0 });
+    setup(mine);
+    const { turn } = await buttons();
+    expect([turn.label, turn.grayed]).toEqual([key('end'), false]);
 
-    await end._onLeftClick();
+    await turn._onLeftClick();
     expect(mine.nextTurn).toHaveBeenCalledOnce();
 
-    const nobody = (game.combat = combat([me]));
-    await end._onLeftClick();
-    expect(nobody.nextTurn).not.toHaveBeenCalled();
+    const over = combat([me]);
+    setup(over);
+    await turn._onLeftClick();
+    expect(over.nextTurn).not.toHaveBeenCalled();
+    expect([turn.visible, turn.label, turn.grayed]).toEqual([true, key('done'), true]);
   });
 
-  it('change la vitesse et annonce celle qu’on obtiendra', async () => {
+  it('montre le mode actuel, l’infobulle annonce le changement', async () => {
     const me = combatant({ actorId: 'a' });
-    game.combat = combat([me]);
+    setup(combat([me]));
     const { speed } = await buttons();
-    expect(speed.label).toBe(key('toFast'));
+    expect([speed.label, speed.tooltip, speed.grayed]).toEqual([key('slow'), key('toFast'), false]);
 
     await speed._onLeftClick();
 
     expect(me.toggleTurnSpeed).toHaveBeenCalledOnce();
     me.turnSpeed = 'fast';
-    expect(speed.label).toBe(key('toSlow'));
+    expect([speed.label, speed.tooltip]).toEqual([key('fast'), key('toSlow')]);
   });
 
-  it('nomme le tour d’un boss par sa vitesse', async () => {
+  it('grise la vitesse quand la phase visée est close, et la force selon les droits', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow' });
+    const npc = combatant({ actorId: 'b', type: 'adversary', turnSpeed: 'fast', activated: true });
+    const encounter = combat([me, npc]);
+    setup(encounter);
+    const { speed } = await buttons();
+
+    await speed._onLeftClick();
+    expect([speed.visible, speed.grayed]).toEqual([true, true]);
+    expect(me.toggleTurnSpeed).not.toHaveBeenCalled();
+
+    setup(encounter, { isGM: true });
+    await speed._onLeftClick();
+    expect(me.toggleTurnSpeed).toHaveBeenCalledOnce();
+  });
+
+  it('nomme le tour d’un boss par sa vitesse, sans changement de vitesse', async () => {
     const boss = { actorId: 'a', type: 'adversary' as const, isBoss: true };
     const fast = combatant({ ...boss, turnSpeed: 'fast' });
     const slow = combatant({ ...boss, turnSpeed: 'slow' });
-    game.combat = combat([slow, fast]);
-    const { start, end, speed } = await buttons();
+    setup(combat([slow, fast]));
+    const { turn, speed } = await buttons();
 
-    expect([start.label, end.label, speed.visible]).toEqual([
-      key('startFast'),
-      key('endFast'),
-      false,
-    ]);
+    expect([turn.label, speed.visible]).toEqual([key('startFast'), false]);
     fast.activated = true;
-    expect([start.label, end.label]).toEqual([key('startSlow'), key('endSlow')]);
+    expect(turn.label).toBe(key('startSlow'));
   });
 });
 

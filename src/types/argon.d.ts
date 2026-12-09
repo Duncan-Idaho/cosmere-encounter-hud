@@ -135,6 +135,7 @@ export interface ArgonActionButton extends ArgonComponent {
   /** 4 : fin de tour. */
   get colorScheme(): number;
   _onLeftClick(event?: MouseEvent): Promise<void>;
+  _renderInner(): Promise<void>;
 }
 
 export interface ArgonWeaponSet {

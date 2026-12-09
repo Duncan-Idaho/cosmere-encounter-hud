@@ -20,6 +20,7 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-encounter-hud.playersCanGrantPacks': boolean;
     'cosmere-encounter-hud.tooltipsHidden': boolean;
+    'cosmere-encounter-hud.forceGrayed': 'none' | 'gm' | 'all';
   }
 
   namespace Hooks {

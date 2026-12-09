@@ -14,8 +14,8 @@
   "cosmere-encounter-hud.turn.startFast": "Start fast turn",
   "cosmere-encounter-hud.turn.startSlow": "Start slow turn",
   "cosmere-encounter-hud.turn.end": "End turn",
-  "cosmere-encounter-hud.turn.toFast": "Switch to fast",
-  "cosmere-encounter-hud.turn.toSlow": "Switch to slow",
+  "cosmere-encounter-hud.turn.toFast": "Click to switch to fast turn",
+  "cosmere-encounter-hud.turn.toSlow": "Click to switch to slow turn",
   "cosmere-encounter-hud.turn.fast": "Fast turn",
   "cosmere-encounter-hud.turn.slow": "Slow turn",
   "cosmere-encounter-hud.pips.action": "Actions",
@@ -59,5 +59,11 @@
   "cosmere-encounter-hud.tooltip.hide": "Hide tooltips",
   "cosmere-encounter-hud.tooltips.show": "Show tooltips",
   "cosmere-encounter-hud.settings.tooltipsHidden.name": "Hide HUD tooltips",
-  "cosmere-encounter-hud.settings.tooltipsHidden.hint": "Also toggled by the small button next to the suitcase in the HUD, and by the eye button in a tooltip."
+  "cosmere-encounter-hud.settings.tooltipsHidden.hint": "Also toggled by the small button next to the suitcase in the HUD, and by the eye button in a tooltip.",
+  "cosmere-encounter-hud.turn.done": "Turn over",
+  "cosmere-encounter-hud.settings.forceGrayed.name": "Who can use a greyed-out turn button",
+  "cosmere-encounter-hud.settings.forceGrayed.hint": "Turn buttons are greyed out when the rules do not allow them (not your phase, speed locked). Choose who can click them anyway, for example to take a turn.",
+  "cosmere-encounter-hud.settings.forceGrayed.none": "Nobody",
+  "cosmere-encounter-hud.settings.forceGrayed.gm": "GM only",
+  "cosmere-encounter-hud.settings.forceGrayed.all": "Everyone"
 }
