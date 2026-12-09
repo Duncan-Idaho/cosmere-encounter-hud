@@ -9,6 +9,8 @@ export interface TooltipContext {
   localize(key: string): string;
   /** Argon n'échappe pas le HTML des infobulles. */
   escape(text: string): string;
+  /** Les `@…` d'une formule de dégâts, remplacés par les valeurs de l'acteur. */
+  resolveDamage(damage: NonNullable<CosmereAction['system']['damage']>): string;
   /** Liens, jets et enrichisseurs du système. */
   enrich(html: string): Promise<string>;
   /** Extraits de `CONFIG.COSMERE`. */
@@ -17,7 +19,7 @@ export interface TooltipContext {
 
 export async function actionTooltipData(
   action: CosmereAction,
-  { localize, escape, enrich, config }: TooltipContext,
+  { localize, escape, enrich, resolveDamage, config }: TooltipContext,
 ): Promise<ArgonTooltipData> {
   const { activation, skillTest, damage, resources, description } = action.system;
   const name = (labels: Labels, id: string) => {
@@ -34,7 +36,7 @@ export async function actionTooltipData(
   }
   if (damage?.formula) {
     const type = damage.type ? ` ${name(config.damageTypes, damage.type)}` : '';
-    details.push(detail('damage', `${escape(damage.formula)}${type}`));
+    details.push(detail('damage', `${escape(resolveDamage(damage))}${type}`));
   }
   if (resources?.uses) {
     details.push(detail('uses', `${resources.uses.value} / ${resources.uses.max}`));

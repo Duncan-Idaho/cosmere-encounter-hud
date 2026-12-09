@@ -1,4 +1,5 @@
 import { ACTION_COSTS, COST_LABELS, groupActionsByCost, type ActionCost } from '../actions/cost';
+import { resolveDamage, type FormulaActor } from '../actions/formula';
 import { actionTooltipData, type TooltipContext } from '../actions/tooltip';
 import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
@@ -28,6 +29,10 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       return actionTooltipData(this.item, {
         localize: (key) => game.i18n!.localize(key),
         escape: (text) => foundry.utils.escapeHTML(text),
+        resolveDamage: (damage) =>
+          resolveDamage(damage, this.actor as unknown as FormulaActor, (formula, data, options) =>
+            Roll.replaceFormulaData(formula, data, options),
+          ),
         enrich: (html) =>
           foundry.applications.ux.TextEditor.implementation.enrichHTML(html, {
             relativeTo: this.item as unknown as Item,

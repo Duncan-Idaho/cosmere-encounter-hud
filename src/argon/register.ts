@@ -6,6 +6,7 @@ import { defineActionPanels } from './action-panels';
 import { createDrawerPanel } from './drawer';
 import { defineMovementPanel, watchMovement } from './movement-hud';
 import { packButton } from './pack-button';
+import { tooltipsButton } from './tooltips-button';
 import { defineTurnPanel, watchTurn } from './turn-panel';
 import { defineStrikePanel, defineWeaponSetsClass } from './weapons';
 import type { CosmereActionActor, CosmereActor, CosmereInjuryTypes } from '../types/cosmere';
@@ -61,6 +62,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
           onClick: () => void this.actor.sheet?.render(true),
         },
         ...(pack ? [pack] : []),
+        tooltipsButton(),
         {
           id: 'toggle-minimize',
           icon: 'fas fa-caret-down',

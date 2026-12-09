@@ -363,6 +363,55 @@
   border: 3px solid var(--ceh-potential);
 }
 
+/* Infobulles : la copie verrouillée perd ce que `#tooltip` donne (graisse, interligne, couleur). */
+#tooltip.ech-tooltip-container,
+.locked-tooltip.ech-tooltip-container {
+  color: var(--color-light-1, #f0f0e0);
+  font-size: var(--font-size-14, 14px);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.ech-tooltip-container .ech-tooltip {
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* Cacher l'infobulle : petit bouton en haut à droite (taille avant l'échelle `tooltipScale`). */
+.ech-tooltip .ceh-tooltip-hide {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  line-height: 30px;
+  font-size: 16px;
+  color: var(--ech-tooltip-header-color);
+  background: transparent;
+  border: 1px solid var(--ech-tooltip-header-border);
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.ech-tooltip .ceh-tooltip-hide:hover {
+  opacity: 1;
+}
+
+/* Bouton des infobulles, à droite de la valise : comme celui du pack. */
+.extended-combat-hud .portrait-hud .player-button:has(.ceh-tooltips-icon) {
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  padding: 0.25rem;
+}
+
+.extended-combat-hud .ceh-tooltips-icon {
+  font-size: 20px;
+}
+
 /*
  * Infobulles d'Argon, dans `#tooltip` puis dans sa copie verrouillée (`tooltip-hover.ts`). Les couleurs
  * du thème sont translucides : sans fond plein, les boutons du HUD (la valise) se voient au travers.

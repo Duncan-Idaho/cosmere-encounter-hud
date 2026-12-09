@@ -84,6 +84,7 @@ describe('registerArgon', () => {
     expect((await portrait._getButtons()).map(({ id }) => id)).toEqual([
       'open-sheet',
       'action-pack',
+      'toggle-tooltips',
       'toggle-minimize',
     ]);
   });
@@ -119,7 +120,10 @@ describe('registerArgon', () => {
     const coreHud = fakeCoreHud();
     const render = vi.fn();
     const toggleMinimize = vi.fn();
-    vi.stubGlobal('game', { i18n: { localize: (key: string) => key } });
+    vi.stubGlobal('game', {
+      i18n: { localize: (key: string) => key },
+      settings: { get: () => false },
+    });
     vi.stubGlobal('ui', { ARGON: { toggleMinimize } });
 
     registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
@@ -139,11 +143,12 @@ describe('registerArgon', () => {
     const buttons = await portrait._getButtons();
     expect(buttons.map(({ id, label }) => [id, label])).toEqual([
       ['open-sheet', 'cosmere-encounter-hud.portrait.sheet'],
+      ['toggle-tooltips', 'cosmere-encounter-hud.tooltip.hide'],
       ['toggle-minimize', 'cosmere-encounter-hud.portrait.minimize'],
     ]);
     buttons[0]!.onClick();
     expect(render).toHaveBeenCalledWith(true);
-    buttons[1]!.onClick();
+    buttons[2]!.onClick();
     expect(toggleMinimize).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
