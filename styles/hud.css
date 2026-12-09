@@ -461,7 +461,7 @@
   line-height: inherit;
 }
 
-/* Cacher l'infobulle : petit bouton en haut à droite (taille avant l'échelle `tooltipScale`). */
+/* Masquer l'action : petit bouton en haut à droite (taille avant l'échelle `tooltipScale`). */
 .ech-tooltip .ceh-tooltip-hide {
   position: absolute;
   top: 6px;
@@ -482,18 +482,6 @@
 
 .ech-tooltip .ceh-tooltip-hide:hover {
   opacity: 1;
-}
-
-/* Bouton des infobulles, à droite de la valise : comme celui du pack. */
-.extended-combat-hud .portrait-hud .player-button:has(.ceh-tooltips-icon) {
-  align-self: center;
-  width: 34px;
-  height: 34px;
-  padding: 0.25rem;
-}
-
-.extended-combat-hud .ceh-tooltips-icon {
-  font-size: 20px;
 }
 
 /*

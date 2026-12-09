@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineActionPanels, defineMoreButton } from '../src/argon/action-panels';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeAction } from './fake-action';
@@ -21,11 +21,17 @@ interface Component {
   getTooltipData(): Promise<unknown>;
 }
 
+beforeEach(() =>
+  vi.stubGlobal('game', {
+    settings: { get: () => ({}) },
+    i18n: { localize: (key: string) => key },
+  }),
+);
 afterEach(() => vi.unstubAllGlobals());
 
 function panels(actions = [fakeAction()]) {
   const classes = defineActionPanels(asCoreHud(fakeCoreHud()).ARGON);
-  const actor = { actions };
+  const actor = { uuid: 'Actor.a', actions };
   return classes.map((Panel) => {
     const panel = new Panel() as unknown as Component;
     Object.defineProperty(panel, 'actor', { value: actor });
@@ -51,6 +57,70 @@ function stubFoundry(argon: object = {}) {
   });
   return deactivate;
 }
+
+describe('actions masquées', () => {
+  it('ne montre pas une action masquée', async () => {
+    const keep = fakeAction({ name: 'Garder' });
+    const gone = fakeAction({ name: 'Cacher' });
+    vi.stubGlobal('game', {
+      settings: { get: () => ({ 'Actor.a': [gone.id] }) },
+      i18n: { localize: (key: string) => key },
+    });
+
+    const list = panels([keep, gone]);
+    const buttons = (await Promise.all(list.map((panel) => panel._getButtons()))).flat();
+
+    expect(buttons.map((button) => (button.item as { name: string }).name)).toEqual(['Garder']);
+  });
+
+  it('le bouton de l’infobulle retire l’action de la barre, par le réglage du client', async () => {
+    const action = fakeAction();
+    const set = vi.fn();
+    const deactivate = vi.fn();
+    vi.stubGlobal('ui', { ARGON: {} });
+    vi.stubGlobal('game', {
+      tooltip: { deactivate },
+      settings: { get: () => ({}), set },
+      i18n: { localize: (key: string) => key },
+    });
+    const { button, actor } = await actionButton(action);
+    Object.assign(actor, { uuid: 'Actor.a' });
+    // Pas de DOM ici : un élément réduit à ce que le bouton utilise.
+    const created: Record<string, unknown>[] = [];
+    vi.stubGlobal('document', {
+      createElement: () => {
+        const element = { listeners: {} as Record<string, (event: object) => void> };
+        Object.assign(element, {
+          addEventListener: (name: string, fn: (event: object) => void) =>
+            (element.listeners[name] = fn),
+        });
+        created.push(element);
+        return element;
+      },
+    });
+    const root = { querySelector: () => null, append: vi.fn() };
+    button.getTooltipData = async () => ({ title: 'x' });
+    Object.defineProperty(button, 'tooltipCls', {
+      value: class {
+        element = root;
+        async render() {}
+        _destroy() {}
+      },
+    });
+
+    await button._onTooltipMouseEnter();
+    const hideButton = created[0] as {
+      title: string;
+      listeners: Record<string, (event: object) => void>;
+    };
+    expect(hideButton.title).toBe('cosmere-encounter-hud.tooltip.hide');
+    hideButton.listeners.click!({ preventDefault() {}, stopPropagation() {} });
+
+    expect(set).toHaveBeenCalledWith('cosmere-encounter-hud', 'hiddenActions', {
+      'Actor.a': [action.id],
+    });
+  });
+});
 
 describe('panneaux d’actions', () => {
   it('met les actions d’un coût en boutons directs, teintés, et masque un panneau vide', async () => {
