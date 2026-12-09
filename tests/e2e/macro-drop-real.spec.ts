@@ -81,3 +81,53 @@ test('glisser une macro du répertoire sur le panneau, scène chargée', async (
     await gm.evaluate(async (u) => (await fromUuid(u))?.delete(), uuid);
   }
 });
+
+// Recette 3 : une macro d'un compendium (id inconnu du monde) est d'abord importée dans le monde.
+test('glisser une macro de compendium sur le panneau l’importe et la range', async ({
+  gmSession,
+}) => {
+  const { page } = gmSession;
+  const packId = await page.evaluate(async () => {
+    await game.user.update({ hotbar: {} });
+    const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
+      name: 'essai-macros',
+      label: 'Essai macros',
+      type: 'Macro',
+      packageType: 'world',
+    });
+    await Macro.create(
+      { name: 'Essai compendium', type: 'script', command: '' },
+      { pack: pack.collection },
+    );
+    return pack.collection as string;
+  });
+  try {
+    const hud = await openHud(page);
+    await page.evaluate((id) => game.packs.get(id).render(true), packId);
+    const entry = page
+      .locator('.application', { hasText: 'Essai macros' })
+      .locator('li.directory-item[data-entry-id]', { hasText: 'Essai compendium' });
+    await entry.dragTo(hud.locator('.cosmere-macro-panel'), { timeout: 8000 });
+    await expect(
+      hud
+        .locator(
+          '.features-container.show .macro-element, .features-container.show .feature-element',
+        )
+        .filter({ hasText: 'Essai compendium' }),
+    ).toBeVisible();
+    // Deux dépôts : une seule macro importée.
+    await entry.dragTo(hud.locator('.cosmere-macro-panel'), { timeout: 8000 });
+    expect(
+      await page.evaluate(
+        () => game.macros.filter((m: any) => m.name === 'Essai compendium').length,
+      ),
+    ).toBe(1);
+  } finally {
+    await page.evaluate(async (id) => {
+      await game.user.update({ hotbar: {} });
+      for (const m of game.macros.filter((m: any) => m.name === 'Essai compendium'))
+        await m.delete();
+      await game.packs.get(id)?.deleteCompendium();
+    }, packId);
+  }
+});
