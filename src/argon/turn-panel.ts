@@ -36,27 +36,18 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
   const { ActionPanel } = coreHud.ARGON.MAIN;
   const { ActionButton } = coreHud.ARGON.MAIN.BUTTONS;
 
-  /** Un bouton toujours visible ; l'aspect grisé et l'infobulle suivent l'état. */
-  class StateButton extends ActionButton {
-    protected get tooltip(): string {
-      return '';
-    }
-
-    protected get grayed(): boolean {
-      return false;
-    }
-
-    async _renderInner() {
-      await super._renderInner();
-      this.element.classList.toggle('ceh-grayed', this.grayed);
-      const text = this.tooltip;
-      if (text) this.element.dataset.tooltip = text;
-      else delete this.element.dataset.tooltip;
-    }
+  /**
+   * L'aspect grisé et l'infobulle suivent l'état. Pas de classe intermédiaire : Argon déduit le gabarit
+   * du nom de la classe parente.
+   */
+  function decorate(button: ArgonComponent, grayed: boolean, tooltip: string) {
+    button.element.classList.toggle('ceh-grayed', grayed);
+    if (tooltip) button.element.dataset.tooltip = tooltip;
+    else delete button.element.dataset.tooltip;
   }
 
   /** Commencer, puis finir, puis « tour terminé » (grisé) : un seul bouton. */
-  class CosmereTurnButton extends StateButton {
+  class CosmereTurnButton extends ActionButton {
     private busy = false;
 
     private get state() {
@@ -86,7 +77,12 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
       return !!this.state;
     }
 
-    protected get grayed() {
+    async _renderInner() {
+      await super._renderInner();
+      decorate(this, this.grayed, '');
+    }
+
+    get grayed() {
       return this.state?.state.grayed ?? true;
     }
 
@@ -109,7 +105,7 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
   }
 
   /** Le mode actuel ; un clic bascule, sauf si la phase visée est close. */
-  class CosmereTurnSpeedButton extends StateButton {
+  class CosmereTurnSpeedButton extends ActionButton {
     private get state() {
       const turn = currentTurn(this);
       return turn
@@ -130,11 +126,16 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
       return !!this.state?.state;
     }
 
-    protected get grayed() {
+    async _renderInner() {
+      await super._renderInner();
+      decorate(this, this.grayed, this.tooltip);
+    }
+
+    get grayed() {
       return this.state?.state?.grayed ?? true;
     }
 
-    protected get tooltip() {
+    get tooltip() {
       const fast = currentTurn(this)?.combatant.turnSpeed === 'fast';
       return game.i18n!.localize(key(fast ? 'toSlow' : 'toFast'));
     }
