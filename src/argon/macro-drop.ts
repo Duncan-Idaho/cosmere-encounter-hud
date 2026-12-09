@@ -9,7 +9,7 @@ const SLOTS = 50;
 function dropdownId(hud: {
   components?: { main?: { constructor: { name: string }; buttons?: unknown[] }[] };
 }) {
-  const panel = hud.components?.main?.find((p) => p.constructor.name === 'MacroPanel');
+  const panel = hud.components?.main?.find((p) => /MacroPanel$/.test(p.constructor.name));
   return (panel?.buttons?.[0] as { panel?: { id?: string } } | undefined)?.panel?.id;
 }
 
@@ -71,7 +71,8 @@ export function watchMacroDrop(root: Document = document): void {
           const state = hud?.getState?.();
           const id = hud && dropdownId(hud);
           if (!hud || !state || !id) return;
-          state[id] = { visible: true };
+          // Argon relit `subPanels` (une case par page de macros) : sans elle la restauration échoue.
+          state[id] = { visible: true, subPanels: [true, true, true, true, true] };
           hud.refresh();
         },
       });

@@ -116,7 +116,9 @@ for (const who of ['gm', 'player'] as const) {
 test('bouton fiche, sans bouton d’initiative', async ({ gmSession }) => {
   const { page } = gmSession;
   const portrait = await openHud(page, DEMO.character);
-  await expect(portrait.locator('.player-button')).toHaveCount(2);
+  // Fiche, pack d'actions, infobulles (#50) ; pas de bouton d'initiative.
+  await expect(portrait.locator('.player-button')).toHaveCount(3);
+  await expect(portrait.locator('.player-button:has(.ceh-tooltips-icon)')).toHaveCount(1);
 
   await portrait.locator('.player-button').first().click();
 
