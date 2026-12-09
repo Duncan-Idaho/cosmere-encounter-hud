@@ -39,16 +39,16 @@ const ICONS: Record<string, string> = {
   thv: 'fa-sack-dollar',
   cra: 'fa-screwdriver-wrench',
   ded: 'fa-magnifying-glass',
-  dis: 'fa-hand-fist',
-  inm: 'fa-face-angry',
+  dis: 'ceh-icon-yin-yang',
+  inm: 'ceh-icon-screaming',
   lor: 'fa-book',
   med: 'fa-kit-medical',
   dec: 'fa-masks-theater',
-  ins: 'fa-lightbulb',
+  ins: 'ceh-icon-light-bulb',
   lea: 'fa-flag',
-  prc: 'fa-eye',
+  prc: 'ceh-icon-eyeball',
   prs: 'fa-comments',
-  sur: 'fa-campground',
+  sur: 'ceh-icon-campfire',
 };
 const DEFAULT_ICON = 'fa-star';
 /** L'image d'un objet auquel on n'en a pas donné. */

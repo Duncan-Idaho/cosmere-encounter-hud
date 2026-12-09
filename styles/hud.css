@@ -133,9 +133,33 @@
   text-align: center;
 }
 
-.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-knife {
+.extended-combat-hud .ceh-skills .ceh-skill i[class*='ceh-icon-'] {
   background-color: currentcolor;
-  mask: url('../assets/icons/knife.svg') center / contain no-repeat;
+  mask: var(--ceh-icon) center / contain no-repeat;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-knife {
+  --ceh-icon: url('../assets/icons/knife.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-yin-yang {
+  --ceh-icon: url('../assets/icons/yin-yang.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-screaming {
+  --ceh-icon: url('../assets/icons/screaming.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-light-bulb {
+  --ceh-icon: url('../assets/icons/light-bulb.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-eyeball {
+  --ceh-icon: url('../assets/icons/eyeball.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-campfire {
+  --ceh-icon: url('../assets/icons/campfire.svg');
 }
 
 .extended-combat-hud .ceh-skills .ceh-skill-mod {
