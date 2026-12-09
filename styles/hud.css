@@ -1,4 +1,14 @@
 /* Portrait : texte clair sur fond sombre, lisible quelle que soit l'image. */
+
+/*
+ * Argon estompe le bloc du bas par un dégradé (`mask-image`) qui mord aussi sur le texte : investiture et
+ * focalisation, en bas du bloc, devenaient peu lisibles. Pas de masque ; le fond uni d'Argon reste.
+ */
+.extended-combat-hud .portrait-hud .portrait-stat-block.player-details,
+.extended-combat-hud .portrait-hud .portrait-stat-block.player-details.player-details-bottom {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 .extended-combat-hud .ceh-details {
   display: flex;
   flex-direction: column;
