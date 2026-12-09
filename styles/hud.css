@@ -262,6 +262,10 @@
   opacity: 0.65;
 }
 
+.extended-combat-hud .cosmere-movement .cosmere-mode {
+  cursor: pointer;
+}
+
 .extended-combat-hud .cosmere-movement .cosmere-mode-active {
   opacity: 1;
 }
