@@ -31,23 +31,24 @@ export interface SkillGroup {
  * masqués par `styles/hud.css`). `fa-star` (Font Awesome) ne sert que de repli.
  */
 const ICONS: Record<string, string> = {
-  agi: 'ceh-icon-run',
-  ath: 'ceh-icon-muscle-up',
-  hwp: 'ceh-icon-battle-axe',
-  lwp: 'ceh-icon-knife',
-  stl: 'ceh-icon-hood',
-  thv: 'ceh-icon-lockpicks',
+  agi: 'ceh-icon-feather',
+  ath: 'ceh-icon-strong',
+  hwp: 'ceh-icon-hammer-drop',
+  lwp: 'ceh-icon-stiletto',
+  stl: 'ceh-icon-hidden',
+  thv: 'ceh-icon-hood',
   cra: 'ceh-icon-anvil-impact',
   ded: 'ceh-icon-brain',
-  dis: 'ceh-icon-yin-yang',
+  dis: 'ceh-icon-meditation',
   inm: 'ceh-icon-screaming',
-  lor: 'ceh-icon-book-cover',
-  med: 'ceh-icon-hospital-cross',
+  lor: 'ceh-icon-open-book',
+  med: 'ceh-icon-caduceus',
   dec: 'ceh-icon-drama-masks',
   ins: 'ceh-icon-light-bulb',
   lea: 'ceh-icon-flying-flag',
-  prc: 'ceh-icon-eyeball',
-  prs: 'ceh-icon-chat-bubble',
+  // Font Awesome (livré avec Foundry), comme avant : le choix de l'humain (#72).
+  prc: 'fa-eye',
+  prs: 'fa-comments',
   sur: 'ceh-icon-campfire',
 };
 const DEFAULT_ICON = 'fa-star';
