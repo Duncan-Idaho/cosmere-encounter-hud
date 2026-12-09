@@ -74,6 +74,18 @@ export function defineStrikePanel(coreHud: ArgonCoreHud) {
       return `${MODULE_ID}.panel.strikes`;
     }
 
+    /** Petits boutons carrés, deux par colonne (comme les panneaux d'actions). */
+    async _renderInner() {
+      await super._renderInner();
+      const buttons = this.buttons.map((button) => button.element);
+      for (let index = 0; index < buttons.length; index += 2) {
+        const column = document.createElement('div');
+        column.className = 'cosmere-column cosmere-square cosmere-small';
+        column.append(...buttons.slice(index, index + 2));
+        this.element.append(column);
+      }
+    }
+
     async _getButtons() {
       return strikeItems(asActor(this.actor)).map(
         (item) =>

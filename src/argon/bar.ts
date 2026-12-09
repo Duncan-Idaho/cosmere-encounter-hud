@@ -9,7 +9,7 @@ import type { ArgonActionPanel, ArgonComponent } from '../types/argon';
 import type { CostPanel } from './action-panels';
 
 /** Hauteur d'un panneau et de son titre, et marge avant l'obstacle (pixels du HUD). */
-const BAR_HEIGHT = 255;
+const BAR_HEIGHT = 310;
 const MARGIN = 8;
 
 interface Hud {
@@ -92,7 +92,6 @@ async function fit(): Promise<void> {
       costs.push(panel);
       continue;
     }
-    if (panel.constructor.name === 'MacroPanel') panel.element.classList.add('cosmere-macro-panel');
     others.push(panel.element);
   }
   watch(root, others);

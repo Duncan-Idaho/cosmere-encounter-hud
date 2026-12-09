@@ -1,4 +1,5 @@
 import { ENCOUNTERS_ID, MODULE_ID } from '../constants';
+import { COST_GLYPHS } from '../actions/cost';
 import { actionRows, type ActionRow } from '../combat/turn';
 import {
   buildModeGrid,
@@ -104,7 +105,12 @@ function renderGlyphs(line: HTMLElement, kind: 'action' | 'reaction', used: bool
   glyphs.setAttribute('role', 'img');
   glyphs.setAttribute('aria-label', label);
   for (const spent of used) {
-    child(glyphs, `cosmere-glyph cosmere-glyph-${kind}${spent ? ' cosmere-glyph-used' : ''}`);
+    // La police du système (*Cosmere Dingbats*) dessine `1` en flèche d'action et `r` en réaction.
+    child(
+      glyphs,
+      `cosmere-glyph cosmere-glyph-${kind}${spent ? ' cosmere-glyph-used' : ''}`,
+      kind === 'action' ? COST_GLYPHS.act1 : COST_GLYPHS.reaction,
+    );
   }
 }
 

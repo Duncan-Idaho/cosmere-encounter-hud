@@ -1,4 +1,10 @@
-import { ACTION_COSTS, COST_LABELS, groupActionsByCost, type ActionCost } from '../actions/cost';
+import {
+  ACTION_COSTS,
+  COST_GLYPHS,
+  COST_LABELS,
+  groupActionsByCost,
+  type ActionCost,
+} from '../actions/cost';
 import { actionTooltipData, type TooltipContext } from '../actions/tooltip';
 import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
@@ -93,8 +99,8 @@ export interface CostPanel extends ArgonComponent {
 }
 
 /**
- * Un panneau par coût, titré de son glyphe : les actions en boutons directs, deux par colonne (un
- * seul, plein, pour les actions à 3 actions) ; la place de chaque panneau vient de `bar.ts`.
+ * Un panneau par coût, titré de son glyphe : les actions en boutons directs, en boutons carrés, deux petits par
+ * colonne (un grand par colonne pour les actions à 3 actions) ; la place de chaque panneau vient de `bar.ts`.
  */
 export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   const { ActionPanel } = argon.MAIN;
@@ -134,6 +140,8 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
       async _renderInner() {
         await super._renderInner();
+        // Le titre est le glyphe du coût, écrit par `hud.css` dans la police du système.
+        this.element.dataset.glyph = COST_GLYPHS[cost];
         this.arranged = null;
         this.more = null;
         // Comme au dernier calcul ; la barre ajuste ensuite.
@@ -168,10 +176,7 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
         for (let index = 0; index < slots.length; index += plan.perColumn) {
           const column = document.createElement('div');
-          column.className =
-            plan.perColumn === 2
-              ? 'cosmere-column action-element-container'
-              : 'cosmere-column cosmere-column-full';
+          column.className = `cosmere-column cosmere-square cosmere-${plan.size}`;
           column.append(...slots.slice(index, index + plan.perColumn));
           this.element.append(column);
         }

@@ -23,7 +23,7 @@ describe('module construit', () => {
       'lang/fr.json',
       'templates/portrait.hbs',
       'styles/hud.css',
-      'assets/icons/act1.svg',
+      'assets/icons/pack.svg',
       'assets/icons/knife.svg',
       'README.md',
       'LICENSE',
@@ -53,9 +53,7 @@ describe('module construit', () => {
       coreHud.definePortraitPanel.mock.calls[0]?.[0],
       coreHud.defineDrawerPanel.mock.calls[0]?.[0],
       coreHud.defineWeaponSets.mock.calls[0]?.[0],
-      ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]).filter(
-        (panel) => panel !== coreHud.ARGON.PREFAB.MacroPanel,
-      ),
+      ...(coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown[]),
       coreHud.defineButtonHud.mock.calls[0]?.[0],
       coreHud.defineMovementHud.mock.calls[0]?.[0],
     ] as { name: string }[];
@@ -71,6 +69,7 @@ describe('module construit', () => {
       'CosmereActionPanelFree',
       'CosmereActionPanelReaction',
       'CosmereActionPanelSpecial',
+      'CosmereMacroPanel',
       'CosmereRestHud',
       'CosmereMovementHud',
     ]);

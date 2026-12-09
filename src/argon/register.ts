@@ -83,6 +83,15 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     }
   }
 
+  // Le bouton macro est petit dès son premier rendu : la classe ajoutée après coup le faisait
+  // passer de deux colonnes à une, en animation, à chaque sélection d'un personnage.
+  class CosmereMacroPanel extends coreHud.ARGON.PREFAB.MacroPanel {
+    get classes(): string[] {
+      const inherited = Reflect.get(coreHud.ARGON.PREFAB.MacroPanel.prototype, 'classes', this);
+      return [...(inherited as string[]), 'cosmere-macro-panel'];
+    }
+  }
+
   const CosmereTurnPanel = defineTurnPanel(coreHud);
   const CosmereMovementHud = defineMovementPanel(coreHud);
 
@@ -92,7 +101,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     CosmereTurnPanel,
     defineStrikePanel(coreHud),
     ...defineActionPanels(coreHud.ARGON),
-    coreHud.ARGON.PREFAB.MacroPanel,
+    CosmereMacroPanel,
   ]);
   coreHud.defineWeaponSets(defineWeaponSetsClass(coreHud));
   coreHud.defineMovementHud(CosmereMovementHud);
