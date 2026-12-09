@@ -100,25 +100,26 @@ looks for updates) and `download` to the zip of this very release.
 Skill icons in `assets/icons/` come from [game-icons.net](https://game-icons.net), licensed
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (recolored white, otherwise unmodified):
 
-- "Yin Yang" by Delapouite: <https://game-icons.net/1x1/delapouite/yin-yang.html>
-- "Screaming" by Lorc: <https://game-icons.net/1x1/lorc/screaming.html>
-- "Campfire" by Lorc: <https://game-icons.net/1x1/lorc/campfire.html>
-- "Light Bulb" by Lorc: <https://game-icons.net/1x1/lorc/light-bulb.html>
-- "Eyeball" by Lorc: <https://game-icons.net/1x1/lorc/eyeball.html>
-- "Run" by Lorc: <https://game-icons.net/1x1/lorc/run.html>
-- "Muscle Up" by Lorc: <https://game-icons.net/1x1/lorc/muscle-up.html>
-- "Battle Axe" by Lorc: <https://game-icons.net/1x1/lorc/battle-axe.html>
+- "Feather" by Lorc: <https://game-icons.net/1x1/lorc/feather.html>
+- "Strong" by Lorc: <https://game-icons.net/1x1/lorc/strong.html>
+- "Hammer Drop" by Lorc: <https://game-icons.net/1x1/lorc/hammer-drop.html>
+- "Stiletto" by Lorc: <https://game-icons.net/1x1/lorc/stiletto.html>
+- "Hidden" by Lorc: <https://game-icons.net/1x1/lorc/hidden.html>
 - "Hood" by Lorc: <https://game-icons.net/1x1/lorc/hood.html>
-- "Lockpicks" by Delapouite: <https://game-icons.net/1x1/delapouite/lockpicks.html>
 - "Anvil Impact" by Lorc: <https://game-icons.net/1x1/lorc/anvil-impact.html>
 - "Brain" by Lorc: <https://game-icons.net/1x1/lorc/brain.html>
-- "Book Cover" by Lorc: <https://game-icons.net/1x1/lorc/book-cover.html>
-- "Hospital Cross" by Lorc: <https://game-icons.net/1x1/lorc/hospital-cross.html>
+- "Meditation" by Lorc: <https://game-icons.net/1x1/lorc/meditation.html>
+- "Screaming" by Lorc: <https://game-icons.net/1x1/lorc/screaming.html>
+- "Open Book" by Lorc: <https://game-icons.net/1x1/lorc/open-book.html>
+- "Caduceus" by Delapouite: <https://game-icons.net/1x1/delapouite/caduceus.html>
 - "Drama Masks" by Lorc: <https://game-icons.net/1x1/lorc/drama-masks.html>
+- "Light Bulb" by Lorc: <https://game-icons.net/1x1/lorc/light-bulb.html>
 - "Flying Flag" by Lorc: <https://game-icons.net/1x1/lorc/flying-flag.html>
-- "Chat Bubble" by Delapouite: <https://game-icons.net/1x1/delapouite/chat-bubble.html>
+- "Eye Target" by Delapouite: <https://game-icons.net/1x1/delapouite/eye-target.html>
 
-`knife.svg` and the action glyphs are drawn for this module.
+Persuasion and Survival use Font Awesome icons (shipped with Foundry).
+
+The action glyphs are drawn for this module.
 
 ## License
 

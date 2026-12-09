@@ -5,3 +5,6 @@ dist/
 .cache/
 test-results/
 playwright-report/
+
+# Colonne V de la planche : capture de l'ancien HUD, non versionnée
+docs/icones-competences/v/
