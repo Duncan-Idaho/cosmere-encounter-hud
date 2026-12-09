@@ -105,6 +105,8 @@ export interface HeldItem extends CosmereItem {
 
 /** Un `Item` de type `action`, propre à l'acteur ou contenu dans l'un de ses objets. */
 export interface CosmereAction {
+  /** Identifiant de l'objet, propre à son acteur. */
+  id?: string;
   name: string;
   img: string;
   uuid: string;

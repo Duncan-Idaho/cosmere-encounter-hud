@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  actionButtonState,
   actorCombatants,
   canStartTurn,
   canToggleSpeed,
@@ -269,5 +270,82 @@ describe('pastilles', () => {
 
   it('ne rend rien sans flags', () => {
     expect(pipRows(combatant({}))).toEqual([]);
+  });
+});
+
+describe('boutons d’action grisés', () => {
+  const rights = { isGM: false, force: 'gm' as const };
+  const flags = (actions: number, reactions: number) => ({
+    actionsAvailableGroups: [{ name: 'base', max: 3, remaining: actions }],
+    reactionsAvailable: [{ name: 'base', max: 1, remaining: reactions }],
+  });
+  const mine = (actions = 3, reactions = 1) => combatant({ flags: flags(actions, reactions) });
+  const playing = (me: ReturnType<typeof mine>) => combat([me], { turn: 0 });
+
+  it('ne grise rien sans combat démarré ni entrée', () => {
+    const me = mine();
+    expect(actionButtonState('act1', null, me, rights)).toEqual({ grayed: false, usable: true });
+    expect(actionButtonState('act1', combat([me], { started: false }), me, rights).grayed).toBe(
+      false,
+    );
+  });
+
+  it.each(['act1', 'act2', 'act3', 'free'] as const)(
+    'grise %s hors du tour, réaction et spéciale non',
+    (cost) => {
+      const me = mine();
+      const encounter = combat([me]);
+      expect(actionButtonState(cost, encounter, me, rights).grayed).toBe(true);
+      expect(actionButtonState('reaction', encounter, me, rights).grayed).toBe(false);
+      expect(actionButtonState('special', encounter, me, rights).grayed).toBe(false);
+    },
+  );
+
+  it.each([
+    [3, 'act1', false],
+    [1, 'act1', false],
+    [0, 'act1', true],
+    [1, 'act2', true],
+    [2, 'act2', false],
+    [2, 'act3', true],
+    [3, 'act3', false],
+    [0, 'free', false],
+  ] as const)('%i action(s) restante(s) : %s grisé = %s', (remaining, cost, grayed) => {
+    const me = mine(remaining);
+    expect(actionButtonState(cost, playing(me), me, rights).grayed).toBe(grayed);
+  });
+
+  it('grise la réaction quand il n’en reste plus, même hors du tour', () => {
+    const me = mine(3, 0);
+    expect(actionButtonState('reaction', combat([me]), me, rights).grayed).toBe(true);
+    expect(actionButtonState('reaction', playing(me), me, rights).grayed).toBe(true);
+  });
+
+  it('additionne les groupes supplémentaires', () => {
+    const me = combatant({
+      flags: {
+        actionsAvailableGroups: [
+          { name: 'base', max: 3, remaining: 0 },
+          { name: 'bonus', max: 1, remaining: 1 },
+        ],
+      },
+    });
+    expect(actionButtonState('act1', playing(me), me, rights).grayed).toBe(false);
+  });
+
+  it('laisse cliquer selon le réglage « forcer »', () => {
+    const me = mine(0);
+    const encounter = playing(me);
+    const usable = (r: Parameters<typeof actionButtonState>[3]) =>
+      actionButtonState('act1', encounter, me, r).usable;
+    expect(usable({ isGM: false, force: 'gm' })).toBe(false);
+    expect(usable({ isGM: true, force: 'gm' })).toBe(true);
+    expect(usable({ isGM: false, force: 'all' })).toBe(true);
+    expect(usable({ isGM: true, force: 'none' })).toBe(false);
+  });
+
+  it('un bouton non grisé reste utilisable', () => {
+    const me = mine();
+    expect(actionButtonState('act1', playing(me), me, rights).usable).toBe(true);
   });
 });

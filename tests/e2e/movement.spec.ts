@@ -309,3 +309,52 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
   await setScale(player, null);
   expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
+
+/** Pose (ou retire, `null`) le trajet prévu du glissement, comme le fait Foundry avant de rafraîchir la règle. */
+const plan = (page: Page, costs: number[] | null) =>
+  page.evaluate(
+    ({ name, costs }) => {
+      const token = game.scenes.active.tokens.getName(name).object;
+      if (costs) {
+        const waypoint = (cost: number) => ({ x: token.x, y: token.y, action: 'walk', cost });
+        token._plannedMovement[game.user.id] = {
+          foundPath: [waypoint(0), ...costs.map(waypoint)],
+          unreachableWaypoints: [],
+          history: [],
+          hidden: false,
+          searching: false,
+        };
+      } else delete token._plannedMovement[game.user.id];
+      token.renderFlags.set({ refreshRuler: true });
+    },
+    { name: DEMO.character, costs },
+  );
+
+test('glisser le jeton : les cases du HUD se prévisualisent, sans rien écrire', async ({
+  gm,
+  seated,
+}) => {
+  const player = seated.page;
+  await startTurn(player);
+  await openTokenHud(player);
+  await useMove(player);
+  await expect.poll(() => counts(player)).toBe('0/5/10');
+  const preview = grid(player).locator('.cosmere-cell-preview');
+
+  // Trois cases : prises sur le budget ouvert.
+  await plan(player, [5, 5, 5]);
+  await expect(preview).toHaveCount(3);
+  await expect.poll(() => counts(player)).toBe('0/5/10');
+
+  // Huit cases : le budget est dépassé, l'action suivante est entamée.
+  await plan(player, [20, 20]);
+  await expect(preview).toHaveCount(8);
+
+  // Au dépôt ou à l'annulation, la prévisualisation disparaît ; rien n'a été écrit.
+  await plan(player, null);
+  await expect(preview).toHaveCount(0);
+  await expect.poll(() => counts(player)).toBe('0/5/10');
+  expect(await travel(gm)).toHaveLength(0);
+
+  expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
+});

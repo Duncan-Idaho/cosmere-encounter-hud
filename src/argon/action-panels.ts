@@ -1,11 +1,23 @@
-import { ACTION_COSTS, COST_LABELS, groupActionsByCost, type ActionCost } from '../actions/cost';
+import {
+  ACTION_COSTS,
+  actionCost,
+  COST_GLYPHS,
+  COST_LABELS,
+  groupActionsByCost,
+  type ActionCost,
+} from '../actions/cost';
 import { resolveDamage, type FormulaActor } from '../actions/formula';
 import { actionTooltipData, type TooltipContext } from '../actions/tooltip';
 import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
 import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
 import { scheduleBarFit } from './bar';
+import { actionButtonState } from '../combat/turn';
+import { turnRights } from '../settings';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
+import { hiddenActionIds, hideAction } from './hidden-actions';
+import { visibleActions } from '../actions/hidden';
+import { currentTurn } from './turn-panel';
 
 /** Teinte d'Argon : 2 action gratuite, 3 réaction, 0 style normal. */
 const COLOR_SCHEMES: Partial<Record<ActionCost, number>> = { free: 2, reaction: 3 };
@@ -42,7 +54,28 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       });
     }
 
+    /** Grisé selon le tour et les actions restantes ; le clic suit le réglage « forcer ». */
+    get gray() {
+      const turn = currentTurn(this);
+      return actionButtonState(
+        actionCost(this.item as unknown as CosmereAction) ?? 'special',
+        turn?.combat,
+        turn?.combatant,
+        turnRights(),
+      );
+    }
+
+    applyGrayed() {
+      this.element?.classList.toggle('ceh-grayed', this.gray.grayed);
+    }
+
+    async _renderInner() {
+      await super._renderInner();
+      this.applyGrayed();
+    }
+
     async _onLeftClick() {
+      if (!this.gray.usable) return;
       dismissTooltip(this);
       // `null` en retour n'est pas une erreur : action sans jet, abandonnée ou bloquée par Advanced
       // Encounters, qui avertit lui-même.
@@ -50,7 +83,9 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     }
   }
 
-  guardTooltip(CosmereActionButton);
+  guardTooltip(CosmereActionButton, (button) =>
+    hideAction((button as unknown as { actor: CosmereActionActor }).actor, button.item),
+  );
   return CosmereActionButton;
 }
 
@@ -98,8 +133,8 @@ export interface CostPanel extends ArgonComponent {
 }
 
 /**
- * Un panneau par coût, titré de son glyphe : les actions en boutons directs, deux par colonne (un
- * seul, plein, pour les actions à 3 actions) ; la place de chaque panneau vient de `bar.ts`.
+ * Un panneau par coût, titré de son glyphe : les actions en boutons directs, en boutons carrés, deux petits par
+ * colonne (un grand par colonne pour les actions à 3 actions) ; la place de chaque panneau vient de `bar.ts`.
  */
 export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   const { ActionPanel } = argon.MAIN;
@@ -131,14 +166,16 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
       // Appelé deux fois par rendu ; sans bouton, Argon n'affiche pas le panneau.
       async _getButtons() {
-        const actions = groupActionsByCost((this.actor as unknown as CosmereActionActor).actions)[
-          cost
-        ];
+        const actor = this.actor as unknown as CosmereActionActor;
+        const visible = visibleActions(actor.actions, hiddenActionIds(actor));
+        const actions = groupActionsByCost(visible)[cost];
         return actions.map((item) => new ActionButton({ item, inActionPanel: true }));
       }
 
       async _renderInner() {
         await super._renderInner();
+        // Le titre est le glyphe du coût, écrit par `hud.css` dans la police du système.
+        this.element.dataset.glyph = COST_GLYPHS[cost];
         this.arranged = null;
         this.more = null;
         // Comme au dernier calcul ; la barre ajuste ensuite.
@@ -173,10 +210,7 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
         for (let index = 0; index < slots.length; index += plan.perColumn) {
           const column = document.createElement('div');
-          column.className =
-            plan.perColumn === 2
-              ? 'cosmere-column action-element-container'
-              : 'cosmere-column cosmere-column-full';
+          column.className = `cosmere-column cosmere-square cosmere-${plan.size}`;
           column.append(...slots.slice(index, index + plan.perColumn));
           this.element.append(column);
         }
@@ -193,4 +227,15 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   }
 
   return ACTION_COSTS.map(costPanel);
+}
+
+/** Redonne leur aspect aux boutons d'action (tour ou actions restantes changés), sans redessin. */
+export function refreshActionGray(panels: Iterable<unknown>): void {
+  for (const panel of panels) {
+    const buttons = (panel as { cosmereCost?: string; buttons?: { applyGrayed?(): void }[] })
+      .cosmereCost
+      ? ((panel as { buttons?: { applyGrayed?(): void }[] }).buttons ?? [])
+      : [];
+    for (const button of buttons) button.applyGrayed?.();
+  }
 }

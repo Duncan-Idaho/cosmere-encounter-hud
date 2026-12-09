@@ -1,22 +1,87 @@
 import { describe, expect, it } from 'vitest';
-import { allocateColumns, barLimit, panelPlan, panelsWidth } from '../src/layout/bar';
+import {
+  allocateColumns,
+  barLimit,
+  LARGE_SIZE,
+  PANEL_PADDING,
+  panelPlan,
+  panelsWidth,
+  SMALL_SIZE,
+  strikesWidth,
+} from '../src/layout/bar';
+
+describe('boutons carrés', () => {
+  it('le grand bouton fait 2,5 fois le petit', () => {
+    expect(LARGE_SIZE).toBe(SMALL_SIZE * 2.5);
+  });
+});
 
 describe('panelPlan', () => {
   it('range deux petits boutons par colonne quand tout tient', () => {
-    expect(panelPlan('act1', 4, 2)).toEqual({ columns: 2, perColumn: 2, shown: 4, hidden: 0 });
-    // Impair : la dernière colonne n'a qu'un bouton, qui prend toute la hauteur.
-    expect(panelPlan('act2', 5, 9)).toEqual({ columns: 3, perColumn: 2, shown: 5, hidden: 0 });
+    expect(panelPlan('act1', 4, 2)).toEqual({
+      columns: 2,
+      perColumn: 2,
+      size: 'small',
+      shown: 4,
+      hidden: 0,
+    });
+    // Impair : le dernier reste petit, un vide dans la colonne.
+    expect(panelPlan('act2', 5, 9)).toEqual({
+      columns: 3,
+      perColumn: 2,
+      size: 'small',
+      shown: 5,
+      hidden: 0,
+    });
   });
 
   it('finit par un +N qui prend la dernière place', () => {
-    expect(panelPlan('act1', 14, 3)).toEqual({ columns: 3, perColumn: 2, shown: 5, hidden: 9 });
-    expect(panelPlan('reaction', 3, 1)).toEqual({ columns: 1, perColumn: 2, shown: 1, hidden: 2 });
+    expect(panelPlan('act1', 14, 3)).toEqual({
+      columns: 3,
+      perColumn: 2,
+      size: 'small',
+      shown: 5,
+      hidden: 9,
+    });
+    expect(panelPlan('reaction', 3, 1)).toEqual({
+      columns: 1,
+      perColumn: 2,
+      size: 'small',
+      shown: 1,
+      hidden: 2,
+    });
   });
 
-  it('garde les actions à 3 actions en boutons pleins', () => {
-    expect(panelPlan('act3', 2, 2)).toEqual({ columns: 2, perColumn: 1, shown: 2, hidden: 0 });
-    expect(panelPlan('act3', 3, 2)).toEqual({ columns: 2, perColumn: 1, shown: 1, hidden: 2 });
-    expect(panelPlan('act3', 2, 1)).toEqual({ columns: 1, perColumn: 1, shown: 0, hidden: 2 });
+  it('garde les actions à 3 actions en grands boutons, un par colonne', () => {
+    expect(panelPlan('act3', 2, 2)).toEqual({
+      columns: 2,
+      perColumn: 1,
+      size: 'large',
+      shown: 2,
+      hidden: 0,
+    });
+    expect(panelPlan('act3', 3, 2)).toEqual({
+      columns: 2,
+      perColumn: 1,
+      size: 'large',
+      shown: 1,
+      hidden: 2,
+    });
+  });
+
+  it('revient à de petits boutons quand la place ne donne qu’une colonne', () => {
+    expect(panelPlan('act3', 2, 1)).toMatchObject({ size: 'small', shown: 2, hidden: 0 });
+    expect(panelPlan('act3', 3, 1)).toMatchObject({ size: 'small', shown: 1, hidden: 2 });
+  });
+
+  it('garde un petit bouton à un panneau d’une seule action', () => {
+    expect(panelPlan('act3', 1, 3)).toEqual({
+      columns: 1,
+      perColumn: 2,
+      size: 'small',
+      shown: 1,
+      hidden: 0,
+    });
   });
 
   it('donne au moins une colonne', () => {
@@ -32,19 +97,20 @@ describe('allocateColumns', () => {
     { cost: 'reaction', count: 4 },
     { cost: 'special', count: 4 },
   ] as const;
+  const one = PANEL_PADDING + SMALL_SIZE;
 
   it('donne tout quand la place le permet', () => {
     expect(allocateColumns(counts, 10_000)).toEqual([7, 3, 2, 2, 2]);
   });
 
   it('répartit les colonnes tour à tour, sans servir un panneau au détriment des autres', () => {
-    // Une colonne partout (5 × 121), puis une de plus à chacun, puis le reste à « 1 action ».
-    const room = 5 * 121 + 5 * 105 + 105;
+    // Une colonne partout, puis une de plus à chacun, puis le reste à « 1 action ».
+    const room = 5 * one + 5 * SMALL_SIZE + SMALL_SIZE;
     expect(allocateColumns(counts, room)).toEqual([3, 2, 2, 2, 2]);
   });
 
   it('sert la réaction avant l’action libre', () => {
-    const room = 5 * 121 + 3 * 105;
+    const room = 5 * one + 3 * SMALL_SIZE;
     expect(allocateColumns(counts, room)).toEqual([2, 2, 1, 2, 1]);
   });
 
@@ -52,17 +118,30 @@ describe('allocateColumns', () => {
     expect(allocateColumns(counts, 0)).toEqual([1, 1, 1, 1, 1]);
   });
 
-  it('saute un panneau plein trop large sans arrêter les autres', () => {
+  it('saute un panneau à grands boutons trop large sans arrêter les autres', () => {
     const panels = [
       { cost: 'act1', count: 6 },
       { cost: 'act3', count: 2 },
     ] as const;
-    expect(allocateColumns(panels, 121 + 191 + 110)).toEqual([2, 1]);
+    // Le panneau de 3 actions passerait à 2 grands boutons (500) : trop large, il reste à un petit.
+    expect(allocateColumns(panels, one + one + SMALL_SIZE)).toEqual([2, 1]);
+  });
+
+  it('donne ses grands boutons au panneau de 3 actions quand la place est là', () => {
+    const panels = [{ cost: 'act3', count: 2 }] as const;
+    expect(allocateColumns(panels, PANEL_PADDING + 2 * LARGE_SIZE)).toEqual([2]);
   });
 
   it('occupe la largeur annoncée', () => {
-    expect(panelsWidth(counts, [1, 1, 1, 1, 1])).toBe(5 * 121);
-    expect(panelsWidth([{ cost: 'act3', count: 2 }], [2])).toBe(16 + 2 * 175);
+    expect(panelsWidth(counts, [1, 1, 1, 1, 1])).toBe(5 * one);
+    expect(panelsWidth([{ cost: 'act3', count: 2 }], [2])).toBe(PANEL_PADDING + 2 * LARGE_SIZE);
+    expect(panelsWidth([{ cost: 'act3', count: 2 }], [1])).toBe(one);
+  });
+
+  it('compte la largeur des petits boutons de frappe', () => {
+    expect(strikesWidth(0)).toBe(0);
+    expect(strikesWidth(1)).toBe(PANEL_PADDING + SMALL_SIZE);
+    expect(strikesWidth(5)).toBe(PANEL_PADDING + 3 * SMALL_SIZE);
   });
 });
 

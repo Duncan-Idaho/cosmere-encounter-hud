@@ -43,10 +43,11 @@ describe('registerArgon', () => {
       [declared(coreHud.definePortraitPanel), ARGON.PORTRAIT.PortraitPanel],
       [declared(coreHud.defineDrawerPanel), ARGON.DRAWER.DrawerPanel],
       [declared(coreHud.defineWeaponSets), ARGON.WeaponSets],
-      // Tous sauf les macros, prises telles quelles à Argon.
-      ...panels
-        .filter((panel) => panel !== ARGON.PREFAB.MacroPanel)
-        .map((panel) => [panel, ARGON.MAIN.ActionPanel]),
+      // Les macros dérivent de celles d'Argon, les autres panneaux du panneau d'action.
+      ...panels.map((panel) => [
+        panel,
+        panel.name === 'CosmereMacroPanel' ? ARGON.PREFAB.MacroPanel : ARGON.MAIN.ActionPanel,
+      ]),
       [declared(coreHud.defineButtonHud), ARGON.ButtonHud],
       [declared(coreHud.defineMovementHud), ARGON.MovementHud],
     ];
@@ -61,8 +62,19 @@ describe('registerArgon', () => {
       'CosmereActionPanelFree',
       'CosmereActionPanelReaction',
       'CosmereActionPanelSpecial',
-      'MacroPanel',
+      'CosmereMacroPanel',
     ]);
+  });
+
+  it('marque le panneau des macros dès son premier rendu', () => {
+    const coreHud = fakeCoreHud();
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const panels = coreHud.defineMainPanels.mock.calls[0]?.[0] as unknown as (new () => {
+      classes: string[];
+    })[];
+
+    const Macro = panels[panels.length - 1]!;
+    expect(new Macro().classes).toEqual(['actions-container', 'cosmere-macro-panel']);
   });
 
   it('met le bouton pack à côté de la valise, seulement sans pack', async () => {
@@ -70,7 +82,9 @@ describe('registerArgon', () => {
     vi.stubGlobal('game', {
       i18n: { localize: (key: string) => key },
       user: { isGM: true },
-      settings: { get: () => true },
+      settings: {
+        get: (_module: string, key: string) => (key === 'hiddenActions' ? { a: ['x'] } : true),
+      },
     });
     vi.stubGlobal('canvas', undefined);
 
@@ -84,7 +98,7 @@ describe('registerArgon', () => {
     expect((await portrait._getButtons()).map(({ id }) => id)).toEqual([
       'open-sheet',
       'action-pack',
-      'toggle-tooltips',
+      'restore-actions',
       'toggle-minimize',
     ]);
   });
@@ -143,12 +157,11 @@ describe('registerArgon', () => {
     const buttons = await portrait._getButtons();
     expect(buttons.map(({ id, label }) => [id, label])).toEqual([
       ['open-sheet', 'cosmere-encounter-hud.portrait.sheet'],
-      ['toggle-tooltips', 'cosmere-encounter-hud.tooltip.hide'],
       ['toggle-minimize', 'cosmere-encounter-hud.portrait.minimize'],
     ]);
     buttons[0]!.onClick();
     expect(render).toHaveBeenCalledWith(true);
-    buttons[2]!.onClick();
+    buttons[1]!.onClick();
     expect(toggleMinimize).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
