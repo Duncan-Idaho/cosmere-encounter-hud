@@ -15,6 +15,8 @@ import { scheduleBarFit } from './bar';
 import { actionButtonState } from '../combat/turn';
 import { turnRights } from '../settings';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
+import { hiddenActionIds, hideAction } from './hidden-actions';
+import { visibleActions } from '../actions/hidden';
 import { currentTurn } from './turn-panel';
 
 /** Teinte d'Argon : 2 action gratuite, 3 réaction, 0 style normal. */
@@ -81,7 +83,9 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     }
   }
 
-  guardTooltip(CosmereActionButton);
+  guardTooltip(CosmereActionButton, (button) =>
+    hideAction((button as unknown as { actor: CosmereActionActor }).actor, button.item),
+  );
   return CosmereActionButton;
 }
 
@@ -162,9 +166,9 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
       // Appelé deux fois par rendu ; sans bouton, Argon n'affiche pas le panneau.
       async _getButtons() {
-        const actions = groupActionsByCost((this.actor as unknown as CosmereActionActor).actions)[
-          cost
-        ];
+        const actor = this.actor as unknown as CosmereActionActor;
+        const visible = visibleActions(actor.actions, hiddenActionIds(actor));
+        const actions = groupActionsByCost(visible)[cost];
         return actions.map((item) => new ActionButton({ item, inActionPanel: true }));
       }
 
@@ -228,10 +232,12 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 /** Redonne leur aspect aux boutons d'action (tour ou actions restantes changés), sans redessin. */
 export function refreshActionGray(panels: Iterable<unknown>): void {
   for (const panel of panels) {
-    const buttons = (panel as { cosmereCost?: string; buttons?: { applyGrayed?(): void }[] })
-      .cosmereCost
-      ? ((panel as { buttons?: { applyGrayed?(): void }[] }).buttons ?? [])
-      : [];
+    const p = panel as {
+      cosmereCost?: string;
+      cosmereStrikes?: boolean;
+      buttons?: { applyGrayed?(): void }[];
+    };
+    const buttons = p.cosmereCost || p.cosmereStrikes ? (p.buttons ?? []) : [];
     for (const button of buttons) button.applyGrayed?.();
   }
 }

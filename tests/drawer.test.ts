@@ -68,7 +68,7 @@ describe('tiroir des compétences', () => {
     const knife = labels.find((label) => label.includes('data-skill="lwp"'));
     const unknown = labels.find((label) => label.includes('data-skill="xyz"'));
 
-    expect(knife).toContain('<i class="ceh-icon-knife" inert></i>');
+    expect(knife).toContain('<i class="ceh-icon-stiletto" inert></i>');
     expect(unknown).toContain('<i class="fa-solid fa-star" inert></i>');
   });
 

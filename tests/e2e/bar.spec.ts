@@ -79,6 +79,17 @@ function measure(page: Page) {
         outside: element.getBoundingClientRect().right > box(element.parentElement!).right + 1,
       };
     });
+    // Colonne de petits boutons avec un seul bouton : il est en bas, le vide au-dessus.
+    const lonely = [
+      ...hud.querySelectorAll<HTMLElement>('.action-hud .cosmere-square.cosmere-small'),
+    ]
+      .filter(
+        (column) => column.querySelectorAll(':scope > .action-element:not(.hidden)').length === 1,
+      )
+      .map((column) => {
+        const button = column.querySelector<HTMLElement>(':scope > .action-element:not(.hidden)')!;
+        return Math.abs(box(column).bottom - box(button).bottom) <= 1;
+      });
     const glyph = (selector: string, pseudo: '::before' | null) => {
       const element = hud.querySelector(selector);
       if (!element) return null;
@@ -96,6 +107,7 @@ function measure(page: Page) {
       end: Math.max(...panels.map((p) => p.rect.right)),
       limit: Math.min(window.innerWidth, ...obstacles),
       squares,
+      lonely,
       glyphs: {
         act1: glyph('.cosmere-cost-panel.cosmere-cost-act1', '::before'),
         reaction: glyph('.cosmere-cost-panel.cosmere-cost-reaction', '::before'),
@@ -190,6 +202,8 @@ test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’ét
           expect(m.glyphs.arrow!.font, label).toContain('Cosmere Dingbats');
           expect(m.glyphs.arrow!.text, label).toBe('1');
           expect(m.squares.length, label).toBeGreaterThan(0);
+          // Recette 3 : un bouton seul dans sa colonne est en bas.
+          expect(m.lonely.every(Boolean), `${label} bouton seul en bas`).toBe(true);
           for (const square of m.squares) {
             const large = square.width > 150 * m.scale;
             const side = (large ? 250 : 100) * m.scale;

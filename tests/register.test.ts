@@ -82,7 +82,9 @@ describe('registerArgon', () => {
     vi.stubGlobal('game', {
       i18n: { localize: (key: string) => key },
       user: { isGM: true },
-      settings: { get: () => true },
+      settings: {
+        get: (_module: string, key: string) => (key === 'hiddenActions' ? { a: ['x'] } : true),
+      },
     });
     vi.stubGlobal('canvas', undefined);
 
@@ -96,7 +98,7 @@ describe('registerArgon', () => {
     expect((await portrait._getButtons()).map(({ id }) => id)).toEqual([
       'open-sheet',
       'action-pack',
-      'toggle-tooltips',
+      'restore-actions',
       'toggle-minimize',
     ]);
   });
@@ -155,12 +157,11 @@ describe('registerArgon', () => {
     const buttons = await portrait._getButtons();
     expect(buttons.map(({ id, label }) => [id, label])).toEqual([
       ['open-sheet', 'cosmere-encounter-hud.portrait.sheet'],
-      ['toggle-tooltips', 'cosmere-encounter-hud.tooltip.hide'],
       ['toggle-minimize', 'cosmere-encounter-hud.portrait.minimize'],
     ]);
     buttons[0]!.onClick();
     expect(render).toHaveBeenCalledWith(true);
-    buttons[2]!.onClick();
+    buttons[1]!.onClick();
     expect(toggleMinimize).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

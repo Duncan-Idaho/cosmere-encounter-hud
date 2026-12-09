@@ -8,7 +8,10 @@ import type { ArgonCoreHud } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
 import { matchesLoadout, planLoadout } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
+import { actionButtonState } from '../combat/turn';
+import { turnRights } from '../settings';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
+import { currentTurn } from './turn-panel';
 
 const ARGON_ID = 'enhancedcombathud';
 
@@ -66,13 +69,25 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       });
     }
 
+    /** Une frappe coûte une action : même grisé et même clic que les boutons d'action. */
+    get gray() {
+      const turn = currentTurn(this);
+      return actionButtonState('act1', turn?.combat, turn?.combatant, turnRights());
+    }
+
+    applyGrayed() {
+      this.element?.classList.toggle('ceh-grayed', this.gray.grayed);
+    }
+
     async _renderInner() {
       await super._renderInner();
       const uuid = strikeOf(this.strikeItem)?.uuid;
       if (uuid) this.element.dataset.uuid = uuid;
+      this.applyGrayed();
     }
 
     async _onLeftClick() {
+      if (!this.gray.usable) return;
       dismissTooltip(this);
       // Coût, test, dégâts et munitions : le système et Advanced Encounters s'en chargent.
       // `null` en retour (abandon, blocage) n'est pas une erreur.
@@ -89,6 +104,10 @@ export function defineStrikePanel(coreHud: ArgonCoreHud) {
   const CosmereStrikeButton = defineStrikeButton(coreHud);
 
   class CosmereStrikePanel extends ActionPanel {
+    get cosmereStrikes() {
+      return true;
+    }
+
     get label() {
       return `${MODULE_ID}.panel.strikes`;
     }

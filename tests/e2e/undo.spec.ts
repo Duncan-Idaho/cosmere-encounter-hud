@@ -52,13 +52,19 @@ test.afterEach(async ({ gmCanvas }) => {
   );
 });
 
-test('Ctrl+Z en MJ annule le déplacement et retire le parcours', async ({ gmCanvas }) => {
+test('Ctrl+Z (touche physique KeyZ, QWERTY) annule le déplacement et le parcours', async ({
+  gmCanvas,
+}) => {
   const page = gmCanvas.page;
   await startTurn(page);
   const before = await tokenY(page);
   await moveUp(page);
   await expect.poll(() => flag(page).then((f) => f.length)).toBe(1);
-
+  await moveUp(page);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => tokenY(page)).toBe(before - 100);
+  await page.waitForTimeout(500);
+  expect(await tokenY(page)).toBe(before - 100);
   await page.keyboard.press('Control+z');
   await expect.poll(() => tokenY(page)).toBe(before);
   await expect.poll(() => flag(page).then((f) => f.length)).toBe(0);

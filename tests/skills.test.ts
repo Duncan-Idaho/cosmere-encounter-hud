@@ -15,16 +15,34 @@ describe('icônes', () => {
     return physical!.skills.find((skill) => skill.id === id)?.icon;
   };
 
-  it('montre un couteau aux armes légères et un butin au vol', () => {
-    expect(iconOf('lwp')).toBe('ceh-icon-knife');
-    expect(iconOf('thv')).toBe('ceh-icon-lockpicks');
+  const CHOIX: Record<string, string> = {
+    agi: 'ceh-icon-feather',
+    ath: 'ceh-icon-strong',
+    hwp: 'ceh-icon-hammer-drop',
+    lwp: 'ceh-icon-stiletto',
+    stl: 'ceh-icon-hidden',
+    thv: 'ceh-icon-hood',
+    cra: 'ceh-icon-anvil-impact',
+    ded: 'ceh-icon-brain',
+    dis: 'ceh-icon-meditation',
+    inm: 'ceh-icon-screaming',
+    lor: 'ceh-icon-open-book',
+    med: 'ceh-icon-caduceus',
+    dec: 'ceh-icon-drama-masks',
+    ins: 'ceh-icon-light-bulb',
+    lea: 'ceh-icon-flying-flag',
+    prc: 'fa-eye',
+    prs: 'fa-comments',
+    sur: 'ceh-icon-campfire',
+  };
+
+  it("donne à chaque compétence l'icône choisie par l'humain (#72)", () => {
+    for (const [id, icon] of Object.entries(CHOIX)) expect(iconOf(id), id).toBe(icon);
   });
 
-  it('donne à chaque compétence du système une icône du module', () => {
-    const ids = 'agi ath hwp lwp stl thv cra ded dis inm lor med dec ins lea prc prs sur'.split(
-      ' ',
-    );
-    for (const id of ids) expect(iconOf(id), id).toMatch(/^ceh-icon-/);
+  it('ne garde Font Awesome que pour la perception et la persuasion', () => {
+    const fa = Object.keys(CHOIX).filter((id) => iconOf(id)?.startsWith('fa-'));
+    expect(fa.sort()).toEqual(['prc', 'prs']);
   });
 });
 
@@ -69,7 +87,7 @@ describe('skillGroups', () => {
 
     expect(agility).toMatchObject({ name: 'SKILL.agi', modifier: 2, untrained: true });
     expect(athletics).toMatchObject({ name: 'SKILL.ath', modifier: 5, untrained: false });
-    expect(athletics?.icon).toBe('ceh-icon-muscle-up');
+    expect(athletics?.icon).toBe('ceh-icon-strong');
     expect(athletics?.img).toBeUndefined();
   });
 
@@ -162,13 +180,13 @@ describe('icônes du module', () => {
     const { readFileSync, existsSync } = await import('node:fs');
     const model = readFileSync('src/skills/model.ts', 'utf8');
     const names = [...model.matchAll(/'ceh-icon-([a-z-]+)'/g)].map((match) => match[1]!);
-    expect(names).toEqual(expect.arrayContaining(['yin-yang', 'screaming', 'light-bulb']));
+    expect(names).toEqual(expect.arrayContaining(['meditation', 'screaming', 'light-bulb']));
     const css = readFileSync('styles/hud.css', 'utf8');
     const readme = readFileSync('README.md', 'utf8');
     for (const name of names) {
       expect(existsSync(`assets/icons/${name}.svg`), name).toBe(true);
       expect(css, name).toContain(`ceh-icon-${name}`);
-      if (name !== 'knife') expect(readme, name).toContain(`/${name}.html`);
+      expect(readme, name).toContain(`/${name}.html`);
     }
   });
 });

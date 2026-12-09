@@ -5,11 +5,36 @@ import { combatant } from './fake-combat';
 /** Une colonne en une lettre par case, de bas en haut : parcourue, ouverte, potentielle, vide. */
 const draw = (columns: string[][]) =>
   columns.map((column) =>
-    column.map((cell) => ({ traveled: 'T', open: 'O', potential: 'P', empty: '.' })[cell]).join(''),
+    column
+      .map((cell) => ({ traveled: 'T', open: 'O', potential: 'P', empty: '.', preview: 'V' })[cell])
+      .join(''),
   );
 
 const grid = (input: Partial<Parameters<typeof buildModeGrid>[0]>) =>
   buildModeGrid({ rate: 25, traveled: 0, open: 0, actions: 0, unit: 5, ...input });
+
+describe('prévisualisation du glissement', () => {
+  it('prend d’abord le budget ouvert, après le parcouru', () => {
+    const result = grid({ traveled: 10, open: 15, actions: 1, preview: 10 });
+
+    expect(draw(result.columns)).toEqual(['TTVVO', 'PPPPP']);
+    expect([result.traveled, result.open, result.potential, result.preview]).toEqual([2, 3, 5, 2]);
+  });
+
+  it('entame l’action suivante quand le budget ne suffit pas', () => {
+    const result = grid({ traveled: 10, open: 5, actions: 2, preview: 20 });
+
+    expect(draw(result.columns)).toEqual(['TTV..', 'VVVPP', 'PPPPP']);
+  });
+
+  it('se borne à ce qui existe', () => {
+    expect(draw(grid({ open: 5, actions: 0, preview: 50 }).columns)).toEqual(['V....']);
+  });
+
+  it('sans glissement, rien ne change', () => {
+    expect(grid({ open: 5, actions: 1 }).preview).toBe(0);
+  });
+});
 
 describe('grille d’un mode', () => {
   it('montre le potentiel : une colonne par action restante, haute de la vitesse', () => {

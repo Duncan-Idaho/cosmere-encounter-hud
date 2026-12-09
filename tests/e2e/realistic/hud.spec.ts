@@ -114,3 +114,65 @@ test('un clic sur la colonne vol choisit le mode, et le déplacement y est compt
     );
   }
 });
+
+test('une action de surge n’ajoute aucune case de déplacement, ni en marche ni en vol', async ({
+  seated,
+}) => {
+  const { page } = seated;
+  await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
+  await page.evaluate(async (name) => {
+    const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
+    token.control({ releaseOthers: true });
+    await ui.ARGON.bind(token);
+  }, REALISTIC.radiant);
+
+  const used = async (mode: string, action: string) =>
+    page.evaluate(
+      async ({ name, mode, action }) => {
+        const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+        await combatant.markActivated();
+        await game.combat.setCurrentTurnFromCombatant(combatant);
+        await combatant.token.update({ movementAction: mode });
+        const actor = game.actors.getName(name);
+        const item = actor.actions.find((a: any) => a.name === action);
+        const flag = () =>
+          combatant.getFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction');
+        const clear = () =>
+          combatant.setFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction', {
+            walk: 0,
+            swim: 0,
+            fly: 0,
+            blink: 0,
+          });
+        await clear();
+        await item.use({ actor, configurable: false, shouldConsume: false });
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        const after = { ...flag() };
+        await clear();
+        return { type: item.parent?.type, after };
+      },
+      { name: REALISTIC.radiant, mode, action },
+    );
+
+  try {
+    for (const mode of ['walk', 'fly']) {
+      const { type, after } = await used(mode, 'Gravitation');
+      expect(type).toBe('power');
+      expect(after).toEqual({ walk: 0, swim: 0, fly: 0, blink: 0 });
+    }
+    // Une vraie action de déplacement continue d'ouvrir son budget.
+    const { after } = await used('walk', 'Move');
+    expect(after.walk).toBeGreaterThan(0);
+    // La colonne de vol reste là, avec son taux.
+    await expect(page.locator('.cosmere-movement .cosmere-mode[data-mode="fly"]')).toBeVisible();
+  } finally {
+    await page.evaluate(async (name) => {
+      await game.combat.update({ round: 1, turn: null });
+      for (const combatant of game.combat.combatants) {
+        await combatant.resetActivation();
+        await combatant.onTurnStart();
+      }
+      await game.scenes.active.tokens.getName(name).update({ movementAction: null });
+    }, REALISTIC.radiant);
+  }
+});
