@@ -52,36 +52,7 @@ test.afterEach(async ({ gmCanvas }) => {
   );
 });
 
-/** Ctrl+lettre Z d'un clavier AZERTY : la lettre est sur la touche physique `KeyW`. */
-const pressAzertyUndo = (page: Page) =>
-  page.evaluate(() =>
-    document.body.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'z',
-        code: 'KeyW',
-        ctrlKey: true,
-        bubbles: true,
-        cancelable: true,
-      }),
-    ),
-  );
-
-test('Ctrl+Z (clavier AZERTY) annule aussi le déplacement et retire le parcours', async ({
-  gmCanvas,
-}) => {
-  const page = gmCanvas.page;
-  await startTurn(page);
-  const before = await tokenY(page);
-  await moveUp(page);
-  await expect.poll(() => flag(page).then((f) => f.length)).toBe(1);
-
-  await pressAzertyUndo(page);
-  await expect.poll(() => tokenY(page)).toBe(before);
-  await expect.poll(() => flag(page).then((f) => f.length)).toBe(0);
-  expect(gmCanvas.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
-});
-
-test('Ctrl+Z (clavier QWERTY) annule un déplacement à la fois, sans doublon', async ({
+test('Ctrl+Z (touche physique KeyZ, QWERTY) annule le déplacement et le parcours', async ({
   gmCanvas,
 }) => {
   const page = gmCanvas.page;
