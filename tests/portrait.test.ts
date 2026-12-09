@@ -93,3 +93,13 @@ describe('formatPortrait : blessures', () => {
     );
   });
 });
+
+describe('feuille de style : lisibilité du bloc du portrait', () => {
+  it("supprime le dégradé (mask-image) d'Argon sur le bloc de détails", async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('styles/hud.css', 'utf8');
+    expect(css).toMatch(
+      /\.portrait-stat-block\.player-details\.player-details-bottom\s*\{[^}]*mask-image:\s*none/,
+    );
+  });
+});
