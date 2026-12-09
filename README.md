@@ -95,6 +95,19 @@ looks for updates) and `download` to the zip of this very release.
    npm run test:release
    ```
 
+## Icons
+
+Skill icons in `assets/icons/` come from [game-icons.net](https://game-icons.net), licensed
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (recolored white, otherwise unmodified):
+
+- "Yin Yang" by Delapouite: <https://game-icons.net/1x1/delapouite/yin-yang.html>
+- "Screaming" by Lorc: <https://game-icons.net/1x1/lorc/screaming.html>
+- "Campfire" by Lorc: <https://game-icons.net/1x1/lorc/campfire.html>
+- "Light Bulb" by Lorc: <https://game-icons.net/1x1/lorc/light-bulb.html>
+- "Eyeball" by Lorc: <https://game-icons.net/1x1/lorc/eyeball.html>
+
+`knife.svg` and the action glyphs are drawn for this module.
+
 ## License
 
 [MIT](LICENSE)

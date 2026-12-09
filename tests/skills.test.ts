@@ -149,3 +149,19 @@ describe('rows', () => {
     expect(rows([], 2)).toEqual([]);
   });
 });
+
+describe('icônes du module', () => {
+  it('chaque icône du module a son SVG, son style et son attribution au README', async () => {
+    const { readFileSync, existsSync } = await import('node:fs');
+    const model = readFileSync('src/skills/model.ts', 'utf8');
+    const names = [...model.matchAll(/'ceh-icon-([a-z-]+)'/g)].map((match) => match[1]!);
+    expect(names).toEqual(expect.arrayContaining(['yin-yang', 'screaming', 'light-bulb']));
+    const css = readFileSync('styles/hud.css', 'utf8');
+    const readme = readFileSync('README.md', 'utf8');
+    for (const name of names) {
+      expect(existsSync(`assets/icons/${name}.svg`), name).toBe(true);
+      expect(css, name).toContain(`ceh-icon-${name}`);
+      if (name !== 'knife') expect(readme, name).toContain(`/${name}.html`);
+    }
+  });
+});

@@ -25,6 +25,11 @@ describe('module construit', () => {
       'styles/hud.css',
       'assets/icons/pack.svg',
       'assets/icons/knife.svg',
+      'assets/icons/yin-yang.svg',
+      'assets/icons/screaming.svg',
+      'assets/icons/light-bulb.svg',
+      'assets/icons/eyeball.svg',
+      'assets/icons/campfire.svg',
       'README.md',
       'LICENSE',
     ];
