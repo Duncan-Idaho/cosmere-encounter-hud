@@ -116,9 +116,9 @@ for (const who of ['gm', 'player'] as const) {
 test('bouton fiche, sans bouton d’initiative', async ({ gmSession }) => {
   const { page } = gmSession;
   const portrait = await openHud(page, DEMO.character);
-  // Fiche, pack d'actions, infobulles (#50) ; pas de bouton d'initiative.
-  await expect(portrait.locator('.player-button')).toHaveCount(3);
-  await expect(portrait.locator('.player-button:has(.ceh-tooltips-icon)')).toHaveCount(1);
+  // Fiche et pack d'actions ; pas de bouton d'initiative, ni de réaffichage sans action masquée.
+  await expect(portrait.locator('.player-button')).toHaveCount(2);
+  await expect(portrait.locator('.player-button:has(.ceh-restore-icon)')).toHaveCount(0);
 
   await portrait.locator('.player-button').first().click();
 
@@ -128,6 +128,36 @@ test('bouton fiche, sans bouton d’initiative', async ({ gmSession }) => {
     )
     .toBe(true);
   await page.evaluate((name) => game.actors.getName(name).sheet.close(), DEMO.character);
+  noModuleError(gmSession);
+});
+
+test('bouton de réaffichage : seulement avec une action masquée', async ({ gmSession }) => {
+  const { page } = gmSession;
+  const key = 'cosmere-encounter-hud.hiddenActions';
+  const before = await page.evaluate(
+    (k) => game.settings.get(...(k.split('.') as [string, string])),
+    key,
+  );
+  try {
+    await page.evaluate(
+      async ({ k, name }) => {
+        const [scope, setting] = k.split('.');
+        await game.settings.set(scope, setting, { [game.actors.getName(name).uuid]: ['absent'] });
+      },
+      { k: key, name: DEMO.character },
+    );
+    const portrait = await openHud(page, DEMO.character);
+    await expect(portrait.locator('.player-button')).toHaveCount(3);
+    await expect(portrait.locator('.player-button:has(.ceh-restore-icon)')).toHaveCount(1);
+  } finally {
+    await page.evaluate(
+      async ({ k, v }) => {
+        const [scope, setting] = k.split('.');
+        await game.settings.set(scope, setting, v);
+      },
+      { k: key, v: before },
+    );
+  }
   noModuleError(gmSession);
 });
 
