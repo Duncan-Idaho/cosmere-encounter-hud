@@ -44,7 +44,11 @@ async function actionButton(action = fakeAction()) {
 function stubFoundry(argon: object = {}) {
   const deactivate = vi.fn();
   vi.stubGlobal('ui', { ARGON: argon });
-  vi.stubGlobal('game', { tooltip: { deactivate } });
+  vi.stubGlobal('game', {
+    tooltip: { deactivate },
+    settings: { get: () => false },
+    i18n: { localize: (key: string) => key },
+  });
   return deactivate;
 }
 

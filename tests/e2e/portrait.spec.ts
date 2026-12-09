@@ -200,3 +200,37 @@ test('repos : masqués en combat, lancés hors combat', async ({ gmSession }, te
   }
   noModuleError(gmSession);
 });
+
+for (const height of [758, 1440]) {
+  test(`portrait : investiture et focalisation sans dégradé, lisibles à ${height} px de haut`, async ({
+    gmSession,
+  }) => {
+    const { page } = gmSession;
+    const original = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 1600, height });
+      // Argon n'écoute pas le redimensionnement : on redessine le HUD avant de mesurer.
+      const portrait = await openHud(page, DEMO.character);
+      const block = portrait.locator('.portrait-stat-block.player-details');
+      for (const bottom of [false, true]) {
+        await block.evaluate((el, on) => el.classList.toggle('player-details-bottom', on), bottom);
+        const mask = await block.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return `${style.maskImage}|${style.webkitMaskImage}`;
+        });
+        expect(mask).toBe('none|none');
+        for (const id of ['hea', 'foc']) {
+          const row = portrait.locator(`.ceh-resource[data-resource="${id}"]`);
+          await expect(row).toBeVisible();
+          await expect(row.locator('dd')).toHaveCSS('opacity', '1');
+          const box = await row.boundingBox();
+          // Taille affichée (après l'échelle d'Argon) : une ligne lisible, pas écrasée.
+          expect(box!.height).toBeGreaterThan(8);
+        }
+      }
+    } finally {
+      if (original) await page.setViewportSize(original);
+    }
+    noModuleError(gmSession);
+  });
+}
