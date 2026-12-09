@@ -5,6 +5,7 @@ import { fakeAction } from './fake-action';
 const context = {
   localize: (key: string) => `[${key}]`,
   escape: (text: string) => text.replaceAll('<', '&lt;'),
+  resolveDamage: ({ formula }: { formula?: string | null }) => (formula ?? '').replace('@mod', '3'),
   enrich: async (html: string) => `enrichi:${html}`,
   config: {
     skills: { ath: { label: 'Athlétisme' } },
@@ -38,7 +39,7 @@ describe('actionTooltipData', () => {
           consumption: [{ type: 'resource', resource: 'foc', value: { min: 1, max: 1 } }],
         },
         skillTest: { skill: 'ath' },
-        damage: { formula: '1d6', type: 'impact' },
+        damage: { formula: '1d6 + @mod', type: 'impact' },
         resources: { uses: { value: 1, max: 3 } },
       },
     });
@@ -47,7 +48,7 @@ describe('actionTooltipData', () => {
 
     expect(details).toEqual([
       { label: 'cosmere-encounter-hud.tooltip.test', value: '[Athlétisme]' },
-      { label: 'cosmere-encounter-hud.tooltip.damage', value: '1d6 [Contondant]' },
+      { label: 'cosmere-encounter-hud.tooltip.damage', value: '1d6 + 3 [Contondant]' },
       { label: 'cosmere-encounter-hud.tooltip.uses', value: '1 / 3' },
       { label: 'cosmere-encounter-hud.tooltip.consumes', value: '1 [Focalisation]' },
     ]);

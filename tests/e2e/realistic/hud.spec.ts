@@ -50,3 +50,67 @@ test('le Radieux a ses grilles de marche et de vol', async ({ seated }, info) =>
   }
   await page.screenshot({ path: info.outputPath('radieux.png') });
 });
+
+test('un clic sur la colonne vol choisit le mode, et le déplacement y est compté', async ({
+  seated,
+}) => {
+  const { page } = seated;
+  await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
+  await page.evaluate(async (name) => {
+    const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
+    token.control({ releaseOthers: true });
+    await token.document.update({ movementAction: 'walk' });
+    await ui.ARGON.bind(token);
+  }, REALISTIC.radiant);
+
+  const fly = page.locator('.cosmere-movement .cosmere-mode[data-mode="fly"]');
+  await fly.click();
+  await expect(fly).toHaveClass(/cosmere-mode-active/);
+  expect(
+    await page.evaluate(
+      (name) =>
+        (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name).document
+          .movementAction,
+      REALISTIC.radiant,
+    ),
+  ).toBe('fly');
+
+  // Le tour du Radieux, une action de déplacement, puis un déplacement : il est noté en vol.
+  const origin = await page.evaluate(async (name) => {
+    const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+    await combatant.markActivated();
+    await game.combat.setCurrentTurnFromCombatant(combatant);
+    const actor = game.actors.getName(name);
+    const action = actor.actions.find((a: any) => a.system.id === 'move');
+    await action.use({ actor, configurable: false, shouldConsume: false });
+    const { x, y } = combatant.token;
+    return { x, y };
+  }, REALISTIC.radiant);
+  try {
+    await page.evaluate(async (name) => {
+      const doc = game.scenes.active.tokens.getName(name);
+      await doc.move({ x: doc.x + doc.parent.grid.size * 2, y: doc.y });
+    }, REALISTIC.radiant);
+    await expect(
+      page.locator('.cosmere-movement .cosmere-mode[data-mode="fly"] .cosmere-count-traveled'),
+    ).not.toHaveText('0');
+    await expect(
+      page.locator('.cosmere-movement .cosmere-mode[data-mode="walk"] .cosmere-count-traveled'),
+    ).toHaveText('0');
+  } finally {
+    await page.evaluate(
+      async ({ name, origin }) => {
+        await game.combat.update({ round: 1, turn: null });
+        for (const combatant of game.combat.combatants) {
+          await combatant.resetActivation();
+          await combatant.onTurnStart();
+          await combatant.unsetFlag('cosmere-encounter-hud', 'travel');
+        }
+        const doc = game.scenes.active.tokens.getName(name);
+        await doc.update({ ...origin, movementAction: null }, { animate: false });
+        await doc.clearMovementHistory();
+      },
+      { name: REALISTIC.radiant, origin },
+    );
+  }
+});

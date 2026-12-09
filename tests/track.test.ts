@@ -166,4 +166,46 @@ describe('suivi du parcours', () => {
 
     expect(me.travel()).toHaveLength(1);
   });
+
+  describe('tour annulé (Unturn)', () => {
+    const unturn = { flags: { 'cosmere-rpg': { activated: false } } };
+
+    it('remet à zéro le parcours du combattant dont l’activation est annulée', async () => {
+      const monster = combatant('c1');
+      const hero = combatant('c2', 'u');
+      combats = [{ started: true, combatant: monster, combatants: [monster, hero] }];
+      await move([step('a', 10)]);
+      await hero.setFlag(MODULE, 'travel', [{ id: 'z', mode: 'walk', distance: 5 }]);
+
+      hooks.get('updateCombatant')!(monster, unturn);
+      await settle();
+
+      expect(monster.travel()).toEqual([]);
+      expect(hero.travel()).toHaveLength(1);
+    });
+
+    it('ignore les autres changements et les activations', async () => {
+      const me = combatant('c1');
+      combats = [{ started: true, combatant: me, combatants: [me] }];
+      await move([step('a', 10)]);
+
+      hooks.get('updateCombatant')!(me, { flags: { 'cosmere-rpg': { activated: true } } });
+      hooks.get('updateCombatant')!(me, { initiative: 3 });
+      await settle();
+
+      expect(me.travel()).toHaveLength(1);
+    });
+
+    it('laisse la remise à zéro au MJ actif', async () => {
+      users.activeGM.isSelf = false;
+      const me = combatant('c1');
+      combats = [{ started: true, combatant: me, combatants: [me] }];
+      await move([step('a', 10)]);
+
+      hooks.get('updateCombatant')!(me, unturn);
+      await settle();
+
+      expect(me.travel()).toHaveLength(1);
+    });
+  });
 });

@@ -38,7 +38,11 @@ export function fakeCoreHud() {
   class ButtonPanel {
     constructor(readonly options: unknown) {}
   }
-  class MacroPanel {}
+  class MacroPanel {
+    get classes() {
+      return ['actions-container'];
+    }
+  }
   class CoreHud {
     performModuleCheck() {}
   }

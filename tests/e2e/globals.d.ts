@@ -7,6 +7,8 @@ declare const Hooks: any;
 declare const foundry: any;
 declare const quench: any;
 declare const Actor: any;
+declare const Macro: any;
+declare const fromUuidSync: any;
 declare const User: any;
 declare const Scene: any;
 declare const Combat: any;

@@ -1,4 +1,5 @@
 import { ENCOUNTERS_ID, MODULE_ID } from '../constants';
+import { COST_GLYPHS } from '../actions/cost';
 import { actionRows, type ActionRow } from '../combat/turn';
 import {
   buildModeGrid,
@@ -7,6 +8,7 @@ import {
   type Distances,
   type ModeGrid,
 } from '../movement/grid';
+import { previewDistances, type PlannedMovement } from '../movement/preview';
 import { TRAVEL_FLAG } from '../movement/track';
 import { readTravel, travelByMode } from '../movement/travel';
 import type { ArgonComponent, ArgonCoreHud } from '../types/argon';
@@ -28,9 +30,13 @@ interface MovingActor {
 interface MovingToken {
   document: {
     movementAction?: string;
+    update?(changes: { movementAction: string }): Promise<unknown>;
     parent?: { grid?: { distance?: number } } | null;
   };
 }
+
+/** Ce que le glissement en cours du jeton consommerait, par mode ; vide hors d'un glissement. */
+let dragPreview: Distances = {};
 
 type Labels = Record<string, { label?: string } | undefined>;
 
@@ -45,7 +51,10 @@ function modeLabel(mode: string): string {
 }
 
 /** Ce que montre la grille ; `null` hors d'un combat démarré où se trouve l'acteur. */
-export function movementView(component: ArgonComponent): ModeView[] | null {
+export function movementView(
+  component: ArgonComponent,
+  preview: Distances = dragPreview,
+): ModeView[] | null {
   const turn = currentTurn(component);
   if (!turn?.combat.started) return null;
   const { combatant } = turn;
@@ -70,6 +79,7 @@ export function movementView(component: ArgonComponent): ModeView[] | null {
       rate: rates[mode] ?? 0,
       traveled: traveled[mode] ?? 0,
       open: budget[mode] ?? 0,
+      preview: preview[mode] ?? 0,
       actions,
       unit,
       fallbackRate: rates.walk,
@@ -104,7 +114,12 @@ function renderGlyphs(line: HTMLElement, kind: 'action' | 'reaction', used: bool
   glyphs.setAttribute('role', 'img');
   glyphs.setAttribute('aria-label', label);
   for (const spent of used) {
-    child(glyphs, `cosmere-glyph cosmere-glyph-${kind}${spent ? ' cosmere-glyph-used' : ''}`);
+    // La police du système (*Cosmere Dingbats*) dessine `1` en flèche d'action et `r` en réaction.
+    child(
+      glyphs,
+      `cosmere-glyph cosmere-glyph-${kind}${spent ? ' cosmere-glyph-used' : ''}`,
+      kind === 'action' ? COST_GLYPHS.act1 : COST_GLYPHS.reaction,
+    );
   }
 }
 
@@ -121,11 +136,21 @@ function renderActions(element: HTMLElement, rows: ActionRow[], speed?: 'fast' |
   }
 }
 
-function renderModes(parent: HTMLElement, view: ModeView[]): void {
+/** Un clic sur la grille d'un mode : le jeton se déplace désormais dans ce mode (comme le clic droit de Foundry). */
+export function selectMode(component: ArgonComponent, mode: string): void {
+  const token = component.token as MovingToken | null | undefined;
+  if (!token?.document.update || (token.document.movementAction ?? 'walk') === mode) return;
+  void token.document.update({ movementAction: mode });
+}
+
+function renderModes(parent: HTMLElement, view: ModeView[], choose?: (mode: string) => void): void {
   const element = child(parent, 'cosmere-modes');
   for (const { mode, label, active, grid } of view) {
     const block = child(element, active ? 'cosmere-mode cosmere-mode-active' : 'cosmere-mode');
     block.dataset.mode = mode;
+    if (choose) {
+      block.addEventListener('click', () => choose(mode));
+    }
     child(block, 'cosmere-mode-label', label);
     const counts = child(block, 'cosmere-mode-counts');
     for (const kind of COUNTS) {
@@ -133,6 +158,12 @@ function renderModes(parent: HTMLElement, view: ModeView[]): void {
       const name = game.i18n!.localize(`${MODULE_ID}.movement.${kind}`);
       count.title = name;
       count.setAttribute('aria-label', `${name} : ${grid[kind]}`);
+    }
+    if (grid.preview) {
+      const count = child(counts, 'cosmere-count-preview', String(grid.preview));
+      const name = game.i18n!.localize(`${MODULE_ID}.movement.preview`);
+      count.title = name;
+      count.setAttribute('aria-label', `${name} : ${grid.preview}`);
     }
     const columns = child(block, 'cosmere-mode-grid');
     for (const cells of grid.columns) {
@@ -164,7 +195,7 @@ export function defineMovementPanel(coreHud: ArgonCoreHud) {
     updateMovement() {
       this.element.replaceChildren();
       renderActions(this.element, actionsView(this), currentTurn(this)?.combatant.turnSpeed);
-      renderModes(this.element, movementView(this) ?? []);
+      renderModes(this.element, movementView(this) ?? [], (mode) => selectMode(this, mode));
     }
 
     // Argon n'y redessine que le parcours ; le mode actif et le budget changent aussi.
@@ -174,6 +205,12 @@ export function defineMovementPanel(coreHud: ArgonCoreHud) {
   }
 
   return CosmereMovementHud;
+}
+
+interface DraggedToken {
+  id: string;
+  document: { movementAction?: string };
+  _plannedMovement?: Record<string, PlannedMovement | undefined>;
 }
 
 type MovementPanelClass = ReturnType<typeof defineMovementPanel>;
@@ -201,7 +238,25 @@ export function watchMovement(panelClass: MovementPanelClass): void {
     pending = true;
     setTimeout(redraw, 50);
   };
-  const hooks = Hooks as unknown as { on(name: string, callback: () => void): void };
+  const hooks = Hooks as unknown as {
+    on(name: string, callback: (...args: never[]) => void): void;
+  };
+  // Glissement d'un jeton : Foundry rafraîchit la règle à chaque changement du trajet prévu, et une
+  // dernière fois au dépôt ou à l'annulation (trajet retiré). Aucune écriture : l'affichage seul.
+  hooks.on('refreshToken', (token: DraggedToken, flags: { refreshRuler?: boolean }) => {
+    if (!flags?.refreshRuler) return;
+    const panel = (ui as unknown as { ARGON?: { components?: { movement?: unknown } } }).ARGON
+      ?.components?.movement;
+    if (!(panel instanceof panelClass)) return;
+    if ((panel as { token?: { id?: string } | null }).token?.id !== token.id) return;
+    const next = previewDistances(
+      token._plannedMovement?.[game.user!.id],
+      token.document.movementAction ?? 'walk',
+    );
+    if (JSON.stringify(next) === JSON.stringify(dragPreview)) return;
+    dragPreview = next;
+    (panel as InstanceType<MovementPanelClass>).updateMovement();
+  });
   for (const name of [
     'createCombat',
     'updateCombat',

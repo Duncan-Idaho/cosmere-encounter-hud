@@ -201,3 +201,34 @@ export function actionRows(combatant: CosmereCombatant): ActionRow[] {
   }
   return [...rows.values()];
 }
+
+/** Actions (ou réactions) restantes, tous groupes confondus. */
+function remaining(combatant: CosmereCombatant, kind: PipRow['kind']): number {
+  return pipRows(combatant)
+    .filter((row) => row.kind === kind)
+    .reduce((sum, row) => sum + Math.max(0, row.remaining), 0);
+}
+
+/** Actions nécessaires par panneau ; les actions libres et spéciales n'en coûtent pas. */
+const ACTIONS_NEEDED: Record<string, number> = { act1: 1, act2: 2, act3: 3 };
+
+/**
+ * Bouton d'action : grisé hors du tour (sauf réaction et spéciale), quand il reste trop peu d'actions,
+ * ou plus de réaction. Indication seulement : le clic reste permis selon le réglage « forcer ».
+ * Sans combat démarré ni entrée, rien n'est grisé.
+ */
+export function actionButtonState(
+  cost: string,
+  combat: CosmereCombat | null | undefined,
+  combatant: CosmereCombatant | null | undefined,
+  rights: TurnRights,
+): ButtonState {
+  if (!combat?.started || !combatant) return { grayed: false, usable: true };
+  let grayed = false;
+  if (cost === 'reaction') grayed = remaining(combatant, 'reaction') < 1;
+  else if (cost !== 'special') {
+    grayed =
+      !isCurrent(combat, combatant) || remaining(combatant, 'action') < (ACTIONS_NEEDED[cost] ?? 0);
+  }
+  return { grayed, usable: !grayed || mayForce(rights) };
+}

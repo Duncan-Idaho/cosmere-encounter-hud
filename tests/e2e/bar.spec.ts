@@ -26,7 +26,7 @@ const SCALES = ['auto', 0.5] as const;
 const EXTRA = [
   { type: 'act', value: 1, count: 14 },
   { type: 'act', value: 2, count: 5 },
-  { type: 'act', value: 3, count: 1 },
+  { type: 'act', value: 3, count: 2 },
   { type: 'fre', value: null, count: 3 },
   { type: 'rea', value: null, count: 4 },
 ];
@@ -63,6 +63,39 @@ function measure(page: Page) {
       return rect && rect.left > box(hud).left + 100 ? [rect.left] : [];
     });
     const small = hud.querySelector('.cosmere-cost-act1 .cosmere-column > *');
+    // Tout bouton de la barre qui se range en colonne carrée : petits, grands, frappes, macro.
+    const squares = [
+      ...hud.querySelectorAll<HTMLElement>(
+        '.action-hud .cosmere-square > .action-element:not(.hidden), .action-hud .cosmere-macro-panel > .action-element',
+      ),
+    ].map((element) => {
+      const { width, height } = box(element);
+      return {
+        panel: element.closest<HTMLElement>('.actions-container')?.dataset.title ?? '',
+        width,
+        height,
+        // Rien de tronqué : le contenu tient dans le bouton, et le bouton dans son panneau.
+        clipped: element.scrollWidth > element.clientWidth + 1,
+        outside: element.getBoundingClientRect().right > box(element.parentElement!).right + 1,
+      };
+    });
+    // Colonne de petits boutons avec un seul bouton : il est en bas, le vide au-dessus.
+    const lonely = [
+      ...hud.querySelectorAll<HTMLElement>('.action-hud .cosmere-square.cosmere-small'),
+    ]
+      .filter(
+        (column) => column.querySelectorAll(':scope > .action-element:not(.hidden)').length === 1,
+      )
+      .map((column) => {
+        const button = column.querySelector<HTMLElement>(':scope > .action-element:not(.hidden)')!;
+        return Math.abs(box(column).bottom - box(button).bottom) <= 1;
+      });
+    const glyph = (selector: string, pseudo: '::before' | null) => {
+      const element = hud.querySelector(selector);
+      if (!element) return null;
+      const style = getComputedStyle(element, pseudo);
+      return { font: style.fontFamily, content: style.content, text: element.textContent };
+    };
     const columns = [...hud.querySelectorAll('.cosmere-cost-panel')].map(
       (element) => element.querySelectorAll('.cosmere-column').length,
     );
@@ -73,6 +106,13 @@ function measure(page: Page) {
       titles: panels.map((p) => p.title),
       end: Math.max(...panels.map((p) => p.rect.right)),
       limit: Math.min(window.innerWidth, ...obstacles),
+      squares,
+      lonely,
+      glyphs: {
+        act1: glyph('.cosmere-cost-panel.cosmere-cost-act1', '::before'),
+        reaction: glyph('.cosmere-cost-panel.cosmere-cost-reaction', '::before'),
+        arrow: glyph('.cosmere-glyph-action', null),
+      },
       small: small ? { width: box(small).width, height: box(small).height } : null,
       more: hud.querySelectorAll('.action-hud .cosmere-more').length,
       scale: Number(/scale\(([\d.]+)\)/.exec(hud.style.transform)![1]),
@@ -92,6 +132,15 @@ test('le tour en début de barre, des boutons directs et le coût une seule fois
   await expect(
     panel(hud, '1 action').locator('.action-element', { hasText: '1 action' }),
   ).toHaveCount(0);
+  const glyphs = (await measure(gm)).glyphs;
+  // Les glyphes sont ceux de la police du système, pas des images du module.
+  for (const [glyph, text] of [
+    [glyphs.act1, '1'],
+    [glyphs.reaction, 'r'],
+  ] as const) {
+    expect(glyph!.font).toContain('Cosmere Dingbats');
+    expect(glyph!.content).toBe(`"${text}"`);
+  }
   const column = hud.locator('.cosmere-turn-panel .cosmere-column');
   await expect(column).toHaveCount(1);
   // Le personnage de démonstration a son pack.
@@ -108,7 +157,8 @@ test('le petit bouton pack, à côté de la valise, sur un acteur sans pack', as
     packButton(hud).boundingBox(),
   ]);
   expect(pack!.x).toBeGreaterThanOrEqual(suitcase!.x + suitcase!.width - 1);
-  expect(pack!.width).toBeLessThan(suitcase!.width * 0.8);
+  // Même hauteur que le bouton de la fiche.
+  expect(pack!.height).toBeCloseTo(suitcase!.height, 0);
   await gm.screenshot({ path: testInfo.outputPath('pack.png') });
 });
 
@@ -145,9 +195,28 @@ test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’ét
           // Rien ne dépasse, sauf quand une colonne par panneau, le minimum, ne tient déjà pas.
           const minimum = m.columns.every((count) => count === 1);
           if (!minimum) expect(m.end, label).toBeLessThanOrEqual(m.limit + 0.5);
-          // La taille affichée suit l'échelle d'Argon : un petit bouton de 105 × 100.
-          expect(m.small!.width).toBeCloseTo(105 * m.scale, 0);
+          // La taille affichée suit l'échelle d'Argon : des boutons carrés, 100 px ou 250 (2,5 ×).
+          expect(m.small!.width).toBeCloseTo(100 * m.scale, 0);
           expect(m.small!.height).toBeCloseTo(100 * m.scale, 0);
+          // La flèche d'action de la colonne de gauche vient aussi de la police du système.
+          expect(m.glyphs.arrow!.font, label).toContain('Cosmere Dingbats');
+          expect(m.glyphs.arrow!.text, label).toBe('1');
+          expect(m.squares.length, label).toBeGreaterThan(0);
+          // Recette 3 : un bouton seul dans sa colonne est en bas.
+          expect(m.lonely.every(Boolean), `${label} bouton seul en bas`).toBe(true);
+          for (const square of m.squares) {
+            const large = square.width > 150 * m.scale;
+            const side = (large ? 250 : 100) * m.scale;
+            expect(square.width, `${label} ${square.panel}`).toBeCloseTo(side, 0);
+            expect(square.height, `${label} ${square.panel}`).toBeCloseTo(side, 0);
+            expect(square.outside, `${label} ${square.panel}`).toBe(false);
+          }
+          // Un panneau n'a pas deux tailles de boutons, et le petit reste petit sans place.
+          const sizes = new Map<string, Set<boolean>>();
+          for (const { panel, width } of m.squares) {
+            sizes.set(panel, (sizes.get(panel) ?? new Set()).add(width > 150 * m.scale));
+          }
+          for (const [name, kinds] of sizes) expect(kinds.size, `${label} ${name}`).toBe(1);
           await gm.screenshot({ path: testInfo.outputPath(`barre-${label}.png`) });
         }
       }
@@ -185,4 +254,37 @@ test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’ét
     );
   }
   expect(gmSession.errors.filter((error) => error.includes('cosmere-encounter-hud'))).toEqual([]);
+});
+
+test('le bouton macro est petit et carré dès le rendu, sans animation entre deux personnages', async ({
+  gm,
+}) => {
+  await openHud(gm);
+  const macro = gm.locator('.extended-combat-hud .cosmere-macro-panel > .action-element');
+  const sample = () => macro.evaluate((el) => `${el.getBoundingClientRect().width}`);
+  const before = await sample();
+  // Un autre personnage, puis le premier : la largeur ne doit jamais changer, même à l'instant du rendu.
+  const widths = await gm.evaluate(
+    async ([a, b]) => {
+      const seen = new Set<number>();
+      const observer = new MutationObserver(() => {
+        const el = document.querySelector(
+          '.extended-combat-hud .cosmere-macro-panel > .action-element',
+        );
+        if (el) seen.add(Math.round(el.getBoundingClientRect().width * 100));
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+      for (const name of [a, b]) {
+        ui.ARGON.bind(game.actors.getName(name));
+        await new Promise((resolve) => setTimeout(resolve, 600));
+      }
+      observer.disconnect();
+      return [...seen];
+    },
+    [DEMO.adversary, DEMO.character],
+  );
+  expect(widths.length).toBeLessThanOrEqual(1);
+  expect(Number(await sample())).toBeCloseTo(Number(before), 0);
+  const box = await macro.boundingBox();
+  expect(box!.width).toBeCloseTo(box!.height, 0);
 });

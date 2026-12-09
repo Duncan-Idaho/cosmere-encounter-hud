@@ -18,6 +18,7 @@ export function fakeAction({
   system = {},
 }: Options = {}): CosmereAction {
   return {
+    id: name,
     name,
     img: `${name}.webp`,
     uuid: `Item.${name}`,

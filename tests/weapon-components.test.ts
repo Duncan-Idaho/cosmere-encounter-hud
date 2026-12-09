@@ -117,4 +117,24 @@ describe('panneau de frappe', () => {
     await buttons[0]!._onLeftClick();
     expect(use).toHaveBeenCalledWith({ actor });
   });
+
+  it('demande une cible au sélecteur d\u2019Argon, avec les portées de l\u2019arme', async () => {
+    const bow = fakeWeapon('bow', {
+      equipped: true,
+      strikeAction: { uuid: 'u', use: vi.fn() },
+    });
+    (bow.system as { attack?: object }).attack = { range: { value: 30, long: 120, unit: 'ft' } };
+    const Panel = defineStrikePanel(asCoreHud(fakeCoreHud())) as unknown as new () => {
+      _getButtons(): Promise<{ targets: number; ranges: object }[]>;
+    };
+    const panel = new Panel();
+    Object.defineProperty(panel, 'actor', { value: fakeActor([bow]) });
+    const [button] = await panel._getButtons();
+
+    // Sans jeton (HUD ouvert sans canvas), le sélecteur ne peut pas s'ouvrir : pas de cible demandée.
+    expect(button!.targets).toBe(0);
+    Object.defineProperty(button, 'token', { value: { id: 't' } });
+    expect(button!.targets).toBe(1);
+    expect(button!.ranges).toEqual({ normal: 30, long: 120 });
+  });
 });

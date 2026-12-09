@@ -6,6 +6,7 @@ import { defineActionPanels } from './action-panels';
 import { createDrawerPanel } from './drawer';
 import { defineMovementPanel, watchMovement } from './movement-hud';
 import { packButton } from './pack-button';
+import { restoreButton } from './hidden-actions';
 import { defineTurnPanel, watchTurn } from './turn-panel';
 import { defineStrikePanel, defineWeaponSetsClass } from './weapons';
 import type { CosmereActionActor, CosmereActor, CosmereInjuryTypes } from '../types/cosmere';
@@ -52,7 +53,9 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
 
     // Remplace les boutons d'Argon : l'initiative ne se tire pas dans ce système.
     async _getButtons() {
-      const pack = packButton(this.actor as unknown as CosmereActionActor);
+      const displayed = this.actor as unknown as CosmereActionActor;
+      const pack = packButton(displayed);
+      const restore = restoreButton(displayed);
       return [
         {
           id: 'open-sheet',
@@ -61,6 +64,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
           onClick: () => void this.actor.sheet?.render(true),
         },
         ...(pack ? [pack] : []),
+        ...(restore ? [restore] : []),
         {
           id: 'toggle-minimize',
           icon: 'fas fa-caret-down',
@@ -83,6 +87,21 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     }
   }
 
+  // Le bouton macro est petit dès son premier rendu : la classe ajoutée après coup le faisait
+  // passer de deux colonnes à une, en animation, à chaque sélection d'un personnage.
+  class CosmereMacroPanel extends coreHud.ARGON.PREFAB.MacroPanel {
+    // Argon cherche le gabarit au nom de la parente (`MacroPanel.hbs`, qui n'existe pas) : celui
+    // des macros est le gabarit du panneau d'action.
+    get template(): string {
+      return (new coreHud.ARGON.MAIN.ActionPanel() as unknown as { template: string }).template;
+    }
+
+    get classes(): string[] {
+      const inherited = Reflect.get(coreHud.ARGON.PREFAB.MacroPanel.prototype, 'classes', this);
+      return [...(inherited as string[]), 'cosmere-macro-panel'];
+    }
+  }
+
   const CosmereTurnPanel = defineTurnPanel(coreHud);
   const CosmereMovementHud = defineMovementPanel(coreHud);
 
@@ -92,7 +111,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     CosmereTurnPanel,
     defineStrikePanel(coreHud),
     ...defineActionPanels(coreHud.ARGON),
-    coreHud.ARGON.PREFAB.MacroPanel,
+    CosmereMacroPanel,
   ]);
   coreHud.defineWeaponSets(defineWeaponSetsClass(coreHud));
   coreHud.defineMovementHud(CosmereMovementHud);

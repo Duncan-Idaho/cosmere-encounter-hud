@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTION_COSTS, actionCost, groupActionsByCost } from '../src/actions/cost';
+import { ACTION_COSTS, actionCost, COST_GLYPHS, groupActionsByCost } from '../src/actions/cost';
 import { fakeAction } from './fake-action';
 
 describe('actionCost : choix du panneau', () => {
@@ -61,5 +61,11 @@ describe('groupActionsByCost : tri par coût', () => {
     ];
 
     expect(groupActionsByCost(actions).act1.map((a) => a.name)).toEqual(['Portée', 'Propre']);
+  });
+});
+
+describe('glyphes de coût (police Cosmere Dingbats)', () => {
+  it('donne un glyphe distinct à chaque panneau', () => {
+    expect(ACTION_COSTS.map((cost) => COST_GLYPHS[cost])).toEqual(['1', '2', '3', '0', 'r', '*']);
   });
 });
