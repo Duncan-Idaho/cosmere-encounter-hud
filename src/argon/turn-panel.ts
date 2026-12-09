@@ -93,8 +93,8 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
       this.busy = true;
       try {
         if (current.state.phase === 'end') await combat.nextTurn();
-        else if (current.state.phase === 'start') {
-          // Comme le suivi d'Advanced Encounters.
+        else {
+          // Début, ou reprise forcée d'un tour joué ; comme le suivi d'Advanced Encounters.
           await combatant.markActivated();
           await combat.setCurrentTurnFromCombatant(combatant);
         }

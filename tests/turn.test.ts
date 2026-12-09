@@ -92,8 +92,9 @@ describe('bouton de tour', () => {
     expect(turnButtonState(combat([me]), me, rights(true))).toEqual({
       phase: 'done',
       grayed: true,
-      usable: false,
+      usable: true,
     });
+    expect(turnButtonState(combat([me]), me, rights(false)).usable).toBe(false);
   });
 
   it('grise commencer tant que les phases précédentes n’ont pas joué', () => {

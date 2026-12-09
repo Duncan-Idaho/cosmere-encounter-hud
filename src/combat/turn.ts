@@ -79,7 +79,10 @@ export function turnButtonState(
 ): TurnButtonState {
   const owner = mayAct(combatant, rights);
   if (isCurrent(combat, combatant)) return { phase: 'end', grayed: false, usable: owner };
-  if (combatant.activated) return { phase: 'done', grayed: true, usable: false };
+  // Tour déjà joué : grisé, mais le réglage « forcer » permet de le reprendre.
+  if (combatant.activated) {
+    return { phase: 'done', grayed: true, usable: owner && combat.started && mayForce(rights) };
+  }
   const allowed = canStartTurn(combat, combatant);
   return {
     phase: 'start',
