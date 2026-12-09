@@ -28,6 +28,7 @@ interface MovingActor {
 interface MovingToken {
   document: {
     movementAction?: string;
+    update?(changes: { movementAction: string }): Promise<unknown>;
     parent?: { grid?: { distance?: number } } | null;
   };
 }
@@ -121,11 +122,21 @@ function renderActions(element: HTMLElement, rows: ActionRow[], speed?: 'fast' |
   }
 }
 
-function renderModes(parent: HTMLElement, view: ModeView[]): void {
+/** Un clic sur la grille d'un mode : le jeton se déplace désormais dans ce mode (comme le clic droit de Foundry). */
+export function selectMode(component: ArgonComponent, mode: string): void {
+  const token = component.token as MovingToken | null | undefined;
+  if (!token?.document.update || (token.document.movementAction ?? 'walk') === mode) return;
+  void token.document.update({ movementAction: mode });
+}
+
+function renderModes(parent: HTMLElement, view: ModeView[], choose?: (mode: string) => void): void {
   const element = child(parent, 'cosmere-modes');
   for (const { mode, label, active, grid } of view) {
     const block = child(element, active ? 'cosmere-mode cosmere-mode-active' : 'cosmere-mode');
     block.dataset.mode = mode;
+    if (choose) {
+      block.addEventListener('click', () => choose(mode));
+    }
     child(block, 'cosmere-mode-label', label);
     const counts = child(block, 'cosmere-mode-counts');
     for (const kind of COUNTS) {
@@ -164,7 +175,7 @@ export function defineMovementPanel(coreHud: ArgonCoreHud) {
     updateMovement() {
       this.element.replaceChildren();
       renderActions(this.element, actionsView(this), currentTurn(this)?.combatant.turnSpeed);
-      renderModes(this.element, movementView(this) ?? []);
+      renderModes(this.element, movementView(this) ?? [], (mode) => selectMode(this, mode));
     }
 
     // Argon n'y redessine que le parcours ; le mode actif et le budget changent aussi.
