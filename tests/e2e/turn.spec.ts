@@ -129,6 +129,15 @@ test('le joueur choisit sa vitesse, commence, dépense et finit son tour', async
   expect(await glyphs(player, 'action')).toBe('1/2');
   expect(await glyphs(player, 'reaction')).toBe('0/1');
 
+  // « Forcer » (MJ seul par défaut) : le joueur ne reprend pas son tour joué, le MJ le peut.
+  const current = () => gm.evaluate(() => game.combat.combatant?.actor.name ?? null);
+  await button(done!).click();
+  expect(await current()).toBeNull();
+  await openTokenHud(gm, DEMO.character);
+  await turnPanel(gm).button(done!).click();
+  await expect.poll(current).toBe(DEMO.character);
+  await expect(turnPanel(gm).button(end!)).toBeVisible();
+
   expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 

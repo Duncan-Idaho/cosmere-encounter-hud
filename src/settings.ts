@@ -1,7 +1,7 @@
 import { PACK_SETTING } from './actions/pack';
 import { argonHud } from './argon/hud';
 import { MODULE_ID } from './constants';
-import { TOOLTIPS_HIDDEN_SETTING } from './argon/tooltip-guard';
+import { HIDDEN_ACTIONS_SETTING } from './argon/hidden-actions';
 import type { TurnRights } from './combat/turn';
 
 export const FORCE_SETTING = 'forceGrayed';
@@ -25,13 +25,12 @@ export function registerSettings(): void {
       if (hud?._actor) hud.refresh();
     },
   });
-  game.settings!.register(MODULE_ID, TOOLTIPS_HIDDEN_SETTING, {
-    name: `${MODULE_ID}.settings.${TOOLTIPS_HIDDEN_SETTING}.name`,
-    hint: `${MODULE_ID}.settings.${TOOLTIPS_HIDDEN_SETTING}.hint`,
+  // Les actions retirées de la barre par ce joueur ; se gère par l'infobulle et le bouton du HUD.
+  game.settings!.register(MODULE_ID, HIDDEN_ACTIONS_SETTING, {
     scope: 'client',
-    config: true,
-    type: Boolean,
-    default: false,
+    config: false,
+    type: Object,
+    default: {},
     onChange: () => {
       const hud = argonHud();
       if (hud?._actor) hud.refresh();

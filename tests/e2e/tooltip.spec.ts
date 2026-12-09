@@ -1,5 +1,5 @@
 // Infobulles d'Argon : on y entre, on les fait défiler, rien ne reste ni ne se voit au travers.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MODULE_ID } from './demo';
 import { actionButton, openHud } from './hud';
@@ -179,49 +179,71 @@ test('la formule de dégâts d’une frappe n’a plus de @', async ({ gm }) => 
   expect(text).toMatch(/\d/);
 });
 
-test('on cache les infobulles par leur bouton, puis on les réaffiche depuis le HUD', async ({
+test('le bouton de l’infobulle masque l’action de la barre ; un seul bouton les rétablit', async ({
   gm,
 }, testInfo) => {
   const hud = await openHud(gm);
-  const toggle = hud.locator('.player-button:has(.ceh-tooltips-icon)');
-  const hidden = () =>
-    gm.evaluate(() => game.settings.get('cosmere-encounter-hud', 'tooltipsHidden') as boolean);
+  const restore = hud.locator('.player-button:has(.ceh-restore-icon)');
+  const sheet = hud.locator('.player-button:has(.fa-suitcase)');
+  const size = async (button: Locator) => (await button.boundingBox())!;
+  const hiddenIds = () =>
+    gm.evaluate(() => game.settings.get('cosmere-encounter-hud', 'hiddenActions') as object);
+  const reset = () =>
+    gm.evaluate(() => game.settings.set('cosmere-encounter-hud', 'hiddenActions', {}));
   try {
     for (const { height, auto } of SCREENS) {
+      await reset();
       await showAt(gm, height, auto);
+      await expect(restore).toHaveCount(0);
+      const sheetBox = await size(sheet);
+
       await enterTooltip(gm);
       const hide = gm.locator('.locked-tooltip .ceh-tooltip-hide');
+      await expect(hide).toHaveAttribute('title', /Hide action|Masquer l’action/);
       // Taille affichée (échelle du HUD et `tooltipScale` compris) : assez grand pour être cliqué.
       const shown = (await hide.boundingBox())!;
       expect(shown.width).toBeGreaterThanOrEqual(16);
       expect(shown.width).toBeLessThanOrEqual(48);
       await gm.screenshot({
-        path: testInfo.outputPath(`cacher-${height}-${auto ? 'auto' : 'fixe'}.png`),
+        path: testInfo.outputPath(`masquer-${height}-${auto ? 'auto' : 'fixe'}.png`),
       });
       await hide.click();
       await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
-      expect(await hidden()).toBe(true);
+      await expect(actionButton(hud, 'Brace')).toHaveCount(0);
+      expect(Object.keys(await hiddenIds())).toHaveLength(1);
 
-      // Plus d'infobulle au survol.
-      await gm.mouse.move(800, 100);
-      await actionButton(gm.locator('.extended-combat-hud'), 'Brace').hover();
-      await gm.waitForTimeout(1200);
-      await expect(gm.locator('.ech-tooltip')).toHaveCount(0);
+      // Le bouton de réaffichage : même taille que la valise, sans chevaucher ses voisins.
+      await expect(restore).toHaveCount(1);
+      const box = await size(restore);
+      expect(box.width).toBeCloseTo(sheetBox.width, 0);
+      expect(box.height).toBeCloseTo(sheetBox.height, 0);
+      const buttons = await hud.locator('.portrait-hud .player-button').all();
+      const boxes = await Promise.all(buttons.map(size));
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const apart = a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1;
+          const stacked = a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+          expect(apart || stacked).toBe(true);
+        }
+      }
 
-      // Le bouton du HUD, de taille visible, les réaffiche.
-      const box = (await toggle.boundingBox())!;
-      expect(box.width).toBeGreaterThanOrEqual(12);
-      await toggle.click();
-      await expect.poll(hidden).toBe(false);
-      await showAt(gm, height, auto);
-      await gm.mouse.move(800, 100);
-      await actionButton(gm.locator('.extended-combat-hud'), 'Brace').hover();
-      await expect(gm.locator('#tooltip .ech-tooltip')).toContainText('Brace');
+      await restore.click();
+      await expect(actionButton(hud, 'Brace')).toHaveCount(1);
+      await expect(restore).toHaveCount(0);
+      expect(await hiddenIds()).toEqual({});
     }
   } finally {
     await gm.evaluate(() => {
-      game.settings.set('cosmere-encounter-hud', 'tooltipsHidden', false);
+      game.settings.set('cosmere-encounter-hud', 'hiddenActions', {});
       game.settings.set('enhancedcombathud', 'autoScale', true);
     });
   }
+});
+
+test('une frappe n’a pas de bouton pour masquer', async ({ gm }) => {
+  const hud = await openHud(gm);
+  await gm.mouse.move(800, 100);
+  await hud.locator('.actions-container [data-uuid]').first().hover();
+  await expect(gm.locator('#tooltip .ech-tooltip')).toBeVisible();
+  await expect(gm.locator('.ech-tooltip .ceh-tooltip-hide')).toHaveCount(0);
 });

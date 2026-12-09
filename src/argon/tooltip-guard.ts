@@ -2,13 +2,7 @@ import type { ArgonItemButton, ArgonTooltip } from '../types/argon';
 import { MODULE_ID } from '../constants';
 import { argonHud } from './hud';
 
-export const TOOLTIPS_HIDDEN_SETTING = 'tooltipsHidden';
-
-/** Réglage du client : les infobulles d'Argon sont cachées. */
-export const tooltipsHidden = (): boolean =>
-  game.settings!.get(MODULE_ID, TOOLTIPS_HIDDEN_SETTING) === true;
-
-/** Petit bouton en haut à droite de l'infobulle : la cache jusqu'à ce qu'on la réaffiche. */
+/** Petit bouton en haut à droite de l'infobulle d'une action : la retire de la barre. */
 export function addHideButton(root: HTMLElement, onHide: () => void): void {
   const label = game.i18n!.localize(`${MODULE_ID}.tooltip.hide`);
   const button = document.createElement('button');
@@ -45,12 +39,15 @@ export function dismissTooltip(button: ArgonItemButton): void {
  * et rien ne la retirerait plus. Posé sur le prototype : une classe intermédiaire ferait chercher à
  * Argon un gabarit à son nom.
  */
-export function guardTooltip(Button: { prototype: unknown }): void {
+export function guardTooltip(
+  Button: { prototype: unknown },
+  /** Pour une infobulle d'action : le bouton « masquer l'action » ; sans lui, aucun bouton. */
+  onHide?: (button: ArgonItemButton) => void | Promise<void>,
+): void {
   const prototype = Button.prototype as Guarded;
   const leave = prototype._onMouseLeave;
 
   prototype._onTooltipMouseEnter = async function (this: Guarded) {
-    if (tooltipsHidden()) return;
     const seen = this._dismissals ?? 0;
     const data = await this.getTooltipData();
     if (!data || seen !== (this._dismissals ?? 0)) return;
@@ -58,10 +55,12 @@ export function guardTooltip(Button: { prototype: unknown }): void {
     this._tooltip = tooltip;
     await tooltip.render();
     const root = (tooltip as unknown as { element: HTMLElement }).element;
-    addHideButton(root, () => {
-      void game.settings!.set(MODULE_ID, TOOLTIPS_HIDDEN_SETTING, true);
-      dismissTooltip(this);
-    });
+    if (onHide) {
+      addHideButton(root, () => {
+        dismissTooltip(this);
+        void onHide(this);
+      });
+    }
     if (seen !== (this._dismissals ?? 0)) dismissTooltip(this);
   };
 
