@@ -1,5 +1,6 @@
 import {
   ACTION_COSTS,
+  actionCost,
   COST_GLYPHS,
   COST_LABELS,
   groupActionsByCost,
@@ -11,7 +12,10 @@ import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
 import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
 import { scheduleBarFit } from './bar';
+import { actionButtonState } from '../combat/turn';
+import { turnRights } from '../settings';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
+import { currentTurn } from './turn-panel';
 
 /** Teinte d'Argon : 2 action gratuite, 3 réaction, 0 style normal. */
 const COLOR_SCHEMES: Partial<Record<ActionCost, number>> = { free: 2, reaction: 3 };
@@ -48,7 +52,28 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       });
     }
 
+    /** Grisé selon le tour et les actions restantes ; le clic suit le réglage « forcer ». */
+    get gray() {
+      const turn = currentTurn(this);
+      return actionButtonState(
+        actionCost(this.item as unknown as CosmereAction) ?? 'special',
+        turn?.combat,
+        turn?.combatant,
+        turnRights(),
+      );
+    }
+
+    applyGrayed() {
+      this.element?.classList.toggle('ceh-grayed', this.gray.grayed);
+    }
+
+    async _renderInner() {
+      await super._renderInner();
+      this.applyGrayed();
+    }
+
     async _onLeftClick() {
+      if (!this.gray.usable) return;
       dismissTooltip(this);
       // `null` en retour n'est pas une erreur : action sans jet, abandonnée ou bloquée par Advanced
       // Encounters, qui avertit lui-même.
@@ -198,4 +223,15 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   }
 
   return ACTION_COSTS.map(costPanel);
+}
+
+/** Redonne leur aspect aux boutons d'action (tour ou actions restantes changés), sans redessin. */
+export function refreshActionGray(panels: Iterable<unknown>): void {
+  for (const panel of panels) {
+    const buttons = (panel as { cosmereCost?: string; buttons?: { applyGrayed?(): void }[] })
+      .cosmereCost
+      ? ((panel as { buttons?: { applyGrayed?(): void }[] }).buttons ?? [])
+      : [];
+    for (const button of buttons) button.applyGrayed?.();
+  }
 }

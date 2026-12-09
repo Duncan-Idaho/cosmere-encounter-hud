@@ -207,3 +207,56 @@ test('le boss joue en deux entrées, la rapide puis la lente', async ({ gm, play
 
   await expect(button(startSlow!)).toBeVisible();
 });
+
+/** Nombre de boutons d'action grisés et non grisés dans le panneau d'un coût. */
+async function grayCount(page: Page, cost: string) {
+  const buttons = page.locator(`.cosmere-cost-${cost} .item-button`);
+  const total = await buttons.count();
+  const grayed = await page.locator(`.cosmere-cost-${cost} .item-button.ceh-grayed`).count();
+  return { total, grayed };
+}
+
+test('les boutons d’action se grisent selon le tour et les actions restantes', async ({
+  gm,
+  playerSession,
+}) => {
+  const player = playerSession.page;
+  await openTokenHud(player, DEMO.character);
+  const { button } = turnPanel(player);
+  const [start, end] = await Promise.all(['start', 'end'].map((name) => label(player, name)));
+  const allGrayed = async (cost: string) => {
+    const { total, grayed } = await grayCount(player, cost);
+    expect(total).toBeGreaterThan(0);
+    return grayed === total;
+  };
+  const noneGrayed = async (cost: string) => (await grayCount(player, cost)).grayed === 0;
+
+  // Hors du tour : les actions sont grisées, la réaction non.
+  await expect.poll(() => allGrayed('act1')).toBe(true);
+  expect(await noneGrayed('reaction')).toBe(true);
+
+  // Le boss joue d'abord ; le joueur passe en rapide et commence : tout se dégrise.
+  await button((await label(player, 'slow'))!).click();
+  await button(start!).click();
+  await expect(button(end!)).toBeVisible();
+  await expect.poll(() => noneGrayed('act1')).toBe(true);
+  expect(await noneGrayed('act2')).toBe(true);
+
+  // Une action dépensée : il en reste une, les actions à deux se grisent.
+  await useAction(player, 'disengage');
+  await expect.poll(() => glyphs(player, 'action')).toBe('1/2');
+  await expect.poll(() => allGrayed('act2')).toBe(true);
+  expect(await noneGrayed('act1')).toBe(true);
+
+  // La réaction dépensée : grisée ; le MJ peut encore forcer (réglage par défaut), pas le joueur.
+  await useAction(player, 'dodge');
+  await expect.poll(() => allGrayed('reaction')).toBe(true);
+
+  // Fin du tour : tout est grisé.
+  await button(end!).click();
+  await expect.poll(() => allGrayed('act1')).toBe(true);
+  expect(await allGrayed('reaction')).toBe(true);
+
+  void gm;
+  expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
+});
