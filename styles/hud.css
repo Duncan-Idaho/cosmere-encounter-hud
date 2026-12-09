@@ -385,6 +385,7 @@
   --ceh-traveled: #aeb7c0;
   --ceh-open: #9fdcff;
   --ceh-potential: #4aa8ec;
+  --ceh-preview: #ffc857;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-count-traveled {
@@ -393,6 +394,10 @@
 
 .extended-combat-hud .cosmere-movement .cosmere-count-open {
   color: var(--ceh-open);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-count-preview {
+  color: var(--ceh-preview);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-count-potential {
@@ -431,6 +436,11 @@
 
 .extended-combat-hud .cosmere-movement .cosmere-cell-open {
   background-color: var(--ceh-open);
+}
+
+/* Glissement en cours : ce que le dépôt consommerait, en plus de l'état réel. */
+.extended-combat-hud .cosmere-movement .cosmere-cell-preview {
+  background-color: var(--ceh-preview);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-cell-potential {

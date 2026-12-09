@@ -8,6 +8,7 @@ import {
   type Distances,
   type ModeGrid,
 } from '../movement/grid';
+import { previewDistances, type PlannedMovement } from '../movement/preview';
 import { TRAVEL_FLAG } from '../movement/track';
 import { readTravel, travelByMode } from '../movement/travel';
 import type { ArgonComponent, ArgonCoreHud } from '../types/argon';
@@ -34,6 +35,9 @@ interface MovingToken {
   };
 }
 
+/** Ce que le glissement en cours du jeton consommerait, par mode ; vide hors d'un glissement. */
+let dragPreview: Distances = {};
+
 type Labels = Record<string, { label?: string } | undefined>;
 
 /** Les noms viennent du système, sinon des actions de déplacement de Foundry. */
@@ -47,7 +51,10 @@ function modeLabel(mode: string): string {
 }
 
 /** Ce que montre la grille ; `null` hors d'un combat démarré où se trouve l'acteur. */
-export function movementView(component: ArgonComponent): ModeView[] | null {
+export function movementView(
+  component: ArgonComponent,
+  preview: Distances = dragPreview,
+): ModeView[] | null {
   const turn = currentTurn(component);
   if (!turn?.combat.started) return null;
   const { combatant } = turn;
@@ -72,6 +79,7 @@ export function movementView(component: ArgonComponent): ModeView[] | null {
       rate: rates[mode] ?? 0,
       traveled: traveled[mode] ?? 0,
       open: budget[mode] ?? 0,
+      preview: preview[mode] ?? 0,
       actions,
       unit,
       fallbackRate: rates.walk,
@@ -151,6 +159,12 @@ function renderModes(parent: HTMLElement, view: ModeView[], choose?: (mode: stri
       count.title = name;
       count.setAttribute('aria-label', `${name} : ${grid[kind]}`);
     }
+    if (grid.preview) {
+      const count = child(counts, 'cosmere-count-preview', String(grid.preview));
+      const name = game.i18n!.localize(`${MODULE_ID}.movement.preview`);
+      count.title = name;
+      count.setAttribute('aria-label', `${name} : ${grid.preview}`);
+    }
     const columns = child(block, 'cosmere-mode-grid');
     for (const cells of grid.columns) {
       const column = child(columns, 'cosmere-mode-column');
@@ -193,6 +207,12 @@ export function defineMovementPanel(coreHud: ArgonCoreHud) {
   return CosmereMovementHud;
 }
 
+interface DraggedToken {
+  id: string;
+  document: { movementAction?: string };
+  _plannedMovement?: Record<string, PlannedMovement | undefined>;
+}
+
 type MovementPanelClass = ReturnType<typeof defineMovementPanel>;
 
 /**
@@ -218,7 +238,25 @@ export function watchMovement(panelClass: MovementPanelClass): void {
     pending = true;
     setTimeout(redraw, 50);
   };
-  const hooks = Hooks as unknown as { on(name: string, callback: () => void): void };
+  const hooks = Hooks as unknown as {
+    on(name: string, callback: (...args: never[]) => void): void;
+  };
+  // Glissement d'un jeton : Foundry rafraîchit la règle à chaque changement du trajet prévu, et une
+  // dernière fois au dépôt ou à l'annulation (trajet retiré). Aucune écriture : l'affichage seul.
+  hooks.on('refreshToken', (token: DraggedToken, flags: { refreshRuler?: boolean }) => {
+    if (!flags?.refreshRuler) return;
+    const panel = (ui as unknown as { ARGON?: { components?: { movement?: unknown } } }).ARGON
+      ?.components?.movement;
+    if (!(panel instanceof panelClass)) return;
+    if ((panel as { token?: { id?: string } | null }).token?.id !== token.id) return;
+    const next = previewDistances(
+      token._plannedMovement?.[game.user!.id],
+      token.document.movementAction ?? 'walk',
+    );
+    if (JSON.stringify(next) === JSON.stringify(dragPreview)) return;
+    dragPreview = next;
+    (panel as InstanceType<MovementPanelClass>).updateMovement();
+  });
   for (const name of [
     'createCombat',
     'updateCombat',
