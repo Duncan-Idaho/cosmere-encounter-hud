@@ -554,6 +554,8 @@
 }
 
 .extended-combat-hud .action-hud .cosmere-square.cosmere-small {
+  /* Un bouton seul (impair) reste en bas de la colonne, le vide est au-dessus. */
+  justify-content: flex-end;
   width: 100px;
   height: 200px;
 }
