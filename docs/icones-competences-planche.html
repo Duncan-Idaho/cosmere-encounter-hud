@@ -1,8 +1,4 @@
 <!doctype html><meta charset="utf-8" /><title>Planche des icônes de compétences (#53, #72)</title>
-<link
-  rel="stylesheet"
-  href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-/>
 <style>
   body {
     background: #15181d;
@@ -24,18 +20,20 @@
     text-align: left;
     color: #ddd;
   }
-  td .g,
+  td .g {
+    display: block;
+    margin: auto;
+    width: 56px;
+    height: 56px;
+    background: center / contain no-repeat;
+  }
   td svg {
     display: block;
     margin: auto;
   }
-  td i {
-    font-size: 44px;
-  }
   td img {
     display: block;
     margin: auto;
-    image-rendering: auto;
   }
   td.r {
     background: #243044;
@@ -50,11 +48,9 @@
 <p>
   <b>O</b> : ce que le module affichait avant #53 (<code>v0.0.3</code> : Font Awesome, plus le
   couteau du module aux armes légères, seule icône du module de cette version). <b>V</b> : l’ancien
-  HUD, recadré d’une capture locale (non versionnée : <code>docs/icones-competences/v/</code> est
-  ignoré, la source de l’ancien HUD n’est pas reprise). <b>A, B, C</b> : propositions de
-  game-icons.net ; <b>D</b> : dessinée pour le module. <b>Retenue</b> : ce que le module affiche,
-  avec la lettre d’origine. Perception : <code>v0.0.3</code> donnait bien <code>fa-eye</code> ; V
-  est un œil amande avec cible, l’équivalent libre le plus proche est <code>eye-target</code>.
+  HUD, recadré d’une capture. <b>A, B, C</b> : propositions de game-icons.net ; <b>D</b> : dessinée
+  pour le module. <b>Retenue</b> : ce que le module affiche, avec l’origine. Toutes les icônes sont
+  des images SVG ou PNG locales (aucune police).
 </p>
 <table>
   <tr>
@@ -69,26 +65,16 @@
   </tr>
   <tr>
     <td>Agilité</td>
-    <td><i class="fa-solid fa-person-running"></i></td>
+    <td>
+      <span
+        class="g"
+        style="background-image: url(icones-competences/fa/person-running.svg)"
+      ></span>
+    </td>
     <td><img src="icones-competences/v/agi.png" alt="V" /></td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/run.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/sprint.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/run.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/run.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/sprint.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/run.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -106,39 +92,24 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/feather.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/feather.svg)"></span
       ><small>V</small>
     </td>
   </tr>
   <tr>
     <td>Athlétisme</td>
-    <td><i class="fa-solid fa-dumbbell"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/dumbbell.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/ath.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/muscle-up.svg)"></span></td>
     <td>
       <span
         class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/muscle-up.svg)"
+        style="background-image: url(icones-competences/weight-lifting-up.svg)"
       ></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/weight-lifting-up.svg);
-        "
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/strong.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/strong.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -161,38 +132,22 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/strong.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/strong.svg)"></span
       ><small>C</small>
     </td>
   </tr>
   <tr>
     <td>Armes lourdes</td>
-    <td><i class="fa-solid fa-gavel"></i></td>
+    <td><span class="g" style="background-image: url(icones-competences/fa/gavel.svg)"></span></td>
     <td><img src="icones-competences/v/hwp.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/battle-axe.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/battle-axe.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/hammer-drop.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/hammer-drop.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/battered-axe.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/battered-axe.svg)"></span>
     </td>
     <td>
       <svg
@@ -216,47 +171,20 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/hammer-drop.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/hammer-drop.svg)"></span
       ><small>B</small>
     </td>
   </tr>
   <tr>
     <td>Armes légères</td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/o-knife.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/o-knife.svg)"></span></td>
     <td><img src="icones-competences/v/lwp.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/plain-dagger.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/plain-dagger.svg)"></span>
     </td>
+    <td><span class="g" style="background-image: url(icones-competences/stiletto.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/stiletto.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/crossed-swords.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/crossed-swords.svg)"></span>
     </td>
     <td>
       <svg
@@ -280,34 +208,20 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/stiletto.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/stiletto.svg)"></span
       ><small>B</small>
     </td>
   </tr>
   <tr>
     <td>Discrétion</td>
-    <td><i class="fa-solid fa-user-ninja"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/user-ninja.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/stl.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/hood.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/hidden.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/hood.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/hidden.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/ninja-mask.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/ninja-mask.svg)"></span>
     </td>
     <td>
       <svg
@@ -333,35 +247,19 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/hidden.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/hidden.svg)"></span
       ><small>B</small>
     </td>
   </tr>
   <tr>
     <td>Larcin</td>
-    <td><i class="fa-solid fa-sack-dollar"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/sack-dollar.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/thv.png" alt="V" /></td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/lockpicks.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/unlocking.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/coins.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/lockpicks.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/unlocking.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/coins.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -377,42 +275,25 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/hood.svg)"
-      ></span
-      ><small>A (Discrétion)</small>
+      <span class="g" style="background-image: url(../assets/icons/hood.svg)"></span
+      ><small>A de Discrétion</small>
     </td>
   </tr>
   <tr>
     <td>Artisanat</td>
-    <td><i class="fa-solid fa-screwdriver-wrench"></i></td>
+    <td>
+      <span
+        class="g"
+        style="background-image: url(icones-competences/fa/screwdriver-wrench.svg)"
+      ></span>
+    </td>
     <td><img src="icones-competences/v/cra.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/anvil-impact.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/anvil-impact.svg)"></span>
     </td>
+    <td><span class="g" style="background-image: url(icones-competences/tinker.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/tinker.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/hammer-nails.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/hammer-nails.svg)"></span>
     </td>
     <td>
       <svg
@@ -436,42 +317,25 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/anvil-impact.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/anvil-impact.svg)"></span
       ><small>A</small>
     </td>
   </tr>
   <tr>
     <td>Déduction</td>
-    <td><i class="fa-solid fa-magnifying-glass"></i></td>
+    <td>
+      <span
+        class="g"
+        style="background-image: url(icones-competences/fa/magnifying-glass.svg)"
+      ></span>
+    </td>
     <td><img src="icones-competences/v/ded.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/brain.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/brain.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/sherlock-holmes.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/sherlock-holmes.svg);
-        "
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/magnifying-glass.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/magnifying-glass.svg)"></span>
     </td>
     <td>
       <svg
@@ -488,35 +352,21 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/brain.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/brain.svg)"></span
       ><small>A</small>
     </td>
   </tr>
   <tr>
     <td>Discipline</td>
-    <td><i class="fa-solid fa-hand-fist"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/hand-fist.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/dis.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/yin-yang.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/yin-yang.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/meditation.svg)"></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/meditation.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/lotus.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/lotus.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -534,39 +384,21 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/meditation.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/meditation.svg)"></span
       ><small>B</small>
     </td>
   </tr>
   <tr>
     <td>Intimidation</td>
-    <td><i class="fa-solid fa-face-angry"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/face-angry.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/inm.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/screaming.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/screaming.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/horned-skull.svg)"></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/horned-skull.svg);
-        "
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/fist.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/fist.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -584,38 +416,20 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/screaming.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/screaming.svg)"></span
       ><small>A</small>
     </td>
   </tr>
   <tr>
     <td>Savoir</td>
-    <td><i class="fa-solid fa-book"></i></td>
+    <td><span class="g" style="background-image: url(icones-competences/fa/book.svg)"></span></td>
     <td><img src="icones-competences/v/lor.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/book-cover.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/book-cover.svg)"></span>
     </td>
+    <td><span class="g" style="background-image: url(icones-competences/open-book.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/open-book.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/graduate-cap.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/graduate-cap.svg)"></span>
     </td>
     <td>
       <svg
@@ -632,39 +446,21 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/open-book.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/open-book.svg)"></span
       ><small>B</small>
     </td>
   </tr>
   <tr>
     <td>Médecine</td>
-    <td><i class="fa-solid fa-kit-medical"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/kit-medical.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/med.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/hospital-cross.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/hospital-cross.svg)"></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/caduceus.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/bandaged.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/caduceus.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/bandaged.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -687,34 +483,24 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/caduceus.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/caduceus.svg)"></span
       ><small>B</small>
     </td>
   </tr>
   <tr>
     <td>Tromperie</td>
-    <td><i class="fa-solid fa-masks-theater"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/masks-theater.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/dec.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/drama-masks.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/drama-masks.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/drama-masks.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/drama-masks.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/drama-masks.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/drama-masks.svg)"></span>
     </td>
     <td>
       <svg
@@ -740,42 +526,24 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/drama-masks.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/drama-masks.svg)"></span
       ><small>A</small>
     </td>
   </tr>
   <tr>
     <td>Intuition</td>
-    <td><i class="fa-solid fa-lightbulb"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/lightbulb.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/ins.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/light-bulb.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/light-bulb.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/bright-explosion.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/bright-explosion.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/lantern-flame.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/lantern-flame.svg)"></span>
     </td>
     <td>
       <svg
@@ -801,39 +569,21 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/light-bulb.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/light-bulb.svg)"></span
       ><small>A</small>
     </td>
   </tr>
   <tr>
     <td>Commandement</td>
-    <td><i class="fa-solid fa-flag"></i></td>
+    <td><span class="g" style="background-image: url(icones-competences/fa/flag.svg)"></span></td>
     <td><img src="icones-competences/v/lea.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/flying-flag.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/flying-flag.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/rally-the-troops.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/rally-the-troops.svg)"></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/crown.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/crown.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -856,34 +606,18 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/flying-flag.svg)"
-      ></span
+      <span class="g" style="background-image: url(../assets/icons/flying-flag.svg)"></span
       ><small>A</small>
     </td>
   </tr>
   <tr>
     <td>Perception</td>
-    <td><i class="fa-solid fa-eye"></i></td>
+    <td><span class="g" style="background-image: url(icones-competences/fa/eye.svg)"></span></td>
     <td><img src="icones-competences/v/prc.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/eyeball.svg)"></span></td>
+    <td><span class="g" style="background-image: url(icones-competences/third-eye.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/eyeball.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/third-eye.svg)"
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/eye-shield.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/eye-shield.svg)"></span>
     </td>
     <td>
       <svg
@@ -900,39 +634,23 @@
       </svg>
     </td>
     <td class="r">
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(../assets/icons/eye-target.svg)"
-      ></span
-      ><small>V (proche)</small>
+      <span class="g" style="background-image: url(icones-competences/fa/eye.svg)"></span
+      ><small>O, Font Awesome</small>
     </td>
   </tr>
   <tr>
     <td>Persuasion</td>
-    <td><i class="fa-solid fa-comments"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/comments.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/prs.png" alt="V" /></td>
     <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/conversation.svg);
-        "
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/conversation.svg)"></span>
     </td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/chat-bubble.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/chat-bubble.svg)"></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/lips.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/lips.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -954,34 +672,22 @@
         <path d="M7 9H41V30H22L12 39V30H7ZM15 18H33M15 23H27" />
       </svg>
     </td>
-    <td class="r"><i class="fa-solid fa-comments"></i><small>O</small></td>
+    <td class="r">
+      <span class="g" style="background-image: url(icones-competences/fa/comments.svg)"></span
+      ><small>O, Font Awesome</small>
+    </td>
   </tr>
   <tr>
     <td>Survie</td>
-    <td><i class="fa-solid fa-campground"></i></td>
+    <td>
+      <span class="g" style="background-image: url(icones-competences/fa/campground.svg)"></span>
+    </td>
     <td><img src="icones-competences/v/sur.png" alt="V" /></td>
+    <td><span class="g" style="background-image: url(icones-competences/campfire.svg)"></span></td>
     <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/campfire.svg)"
-      ></span>
+      <span class="g" style="background-image: url(icones-competences/camping-tent.svg)"></span>
     </td>
-    <td>
-      <span
-        class="g"
-        style="
-          width: 56px;
-          height: 56px;
-          background-image: url(icones-competences/camping-tent.svg);
-        "
-      ></span>
-    </td>
-    <td>
-      <span
-        class="g"
-        style="width: 56px; height: 56px; background-image: url(icones-competences/campfire.svg)"
-      ></span>
-    </td>
+    <td><span class="g" style="background-image: url(icones-competences/campfire.svg)"></span></td>
     <td>
       <svg
         viewBox="0 0 48 48"
@@ -1005,6 +711,9 @@
         />
       </svg>
     </td>
-    <td class="r"><i class="fa-solid fa-campground"></i><small>O</small></td>
+    <td class="r">
+      <span class="g" style="background-image: url(icones-competences/fa/campground.svg)"></span
+      ><small>O, Font Awesome</small>
+    </td>
   </tr>
 </table>

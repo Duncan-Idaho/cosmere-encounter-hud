@@ -198,10 +198,6 @@
   --ceh-icon: url('../assets/icons/flying-flag.svg');
 }
 
-.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-eye-target {
-  --ceh-icon: url('../assets/icons/eye-target.svg');
-}
-
 .extended-combat-hud .ceh-skills .ceh-skill-mod {
   font-size: 1.6rem;
   font-weight: 700;

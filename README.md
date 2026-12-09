@@ -115,11 +115,12 @@ Skill icons in `assets/icons/` come from [game-icons.net](https://game-icons.net
 - "Drama Masks" by Lorc: <https://game-icons.net/1x1/lorc/drama-masks.html>
 - "Light Bulb" by Lorc: <https://game-icons.net/1x1/lorc/light-bulb.html>
 - "Flying Flag" by Lorc: <https://game-icons.net/1x1/lorc/flying-flag.html>
-- "Eye Target" by Delapouite: <https://game-icons.net/1x1/delapouite/eye-target.html>
 
-Persuasion and Survival use Font Awesome icons (shipped with Foundry).
+Perception, Persuasion and Survival use Font Awesome icons (shipped with Foundry).
 
 The action glyphs are drawn for this module.
+
+The contact sheet in `docs/` also shows Font Awesome Free SVGs ([CC BY 4.0](https://fontawesome.com/license/free)).
 
 ## License
 

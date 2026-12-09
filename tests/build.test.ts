@@ -39,7 +39,6 @@ describe('module construit', () => {
       'assets/icons/drama-masks.svg',
       'assets/icons/light-bulb.svg',
       'assets/icons/flying-flag.svg',
-      'assets/icons/eye-target.svg',
       'README.md',
       'LICENSE',
     ];

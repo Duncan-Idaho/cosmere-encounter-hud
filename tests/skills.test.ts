@@ -31,7 +31,7 @@ describe('icônes', () => {
     dec: 'ceh-icon-drama-masks',
     ins: 'ceh-icon-light-bulb',
     lea: 'ceh-icon-flying-flag',
-    prc: 'ceh-icon-eye-target',
+    prc: 'fa-eye',
     prs: 'fa-comments',
     sur: 'fa-campground',
   };
@@ -40,9 +40,9 @@ describe('icônes', () => {
     for (const [id, icon] of Object.entries(CHOIX)) expect(iconOf(id), id).toBe(icon);
   });
 
-  it('ne garde Font Awesome que pour la persuasion et la survie', () => {
+  it('ne garde Font Awesome que pour la perception, la persuasion et la survie', () => {
     const fa = Object.keys(CHOIX).filter((id) => iconOf(id)?.startsWith('fa-'));
-    expect(fa.sort()).toEqual(['prs', 'sur']);
+    expect(fa.sort()).toEqual(['prc', 'prs', 'sur']);
   });
 });
 

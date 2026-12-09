@@ -46,7 +46,7 @@ const ICONS: Record<string, string> = {
   dec: 'ceh-icon-drama-masks',
   ins: 'ceh-icon-light-bulb',
   lea: 'ceh-icon-flying-flag',
-  prc: 'ceh-icon-eye-target',
+  prc: 'fa-eye',
   // Font Awesome (livré avec Foundry), comme avant : le choix de l'humain (#72).
   prs: 'fa-comments',
   sur: 'fa-campground',
