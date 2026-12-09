@@ -190,6 +190,10 @@
   --ceh-icon: url('../assets/icons/drama-masks.svg');
 }
 
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-campfire {
+  --ceh-icon: url('../assets/icons/campfire.svg');
+}
+
 .extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-light-bulb {
   --ceh-icon: url('../assets/icons/light-bulb.svg');
 }

@@ -33,16 +33,16 @@ describe('icônes', () => {
     lea: 'ceh-icon-flying-flag',
     prc: 'fa-eye',
     prs: 'fa-comments',
-    sur: 'fa-campground',
+    sur: 'ceh-icon-campfire',
   };
 
   it("donne à chaque compétence l'icône choisie par l'humain (#72)", () => {
     for (const [id, icon] of Object.entries(CHOIX)) expect(iconOf(id), id).toBe(icon);
   });
 
-  it('ne garde Font Awesome que pour la perception, la persuasion et la survie', () => {
+  it('ne garde Font Awesome que pour la perception et la persuasion', () => {
     const fa = Object.keys(CHOIX).filter((id) => iconOf(id)?.startsWith('fa-'));
-    expect(fa.sort()).toEqual(['prc', 'prs', 'sur']);
+    expect(fa.sort()).toEqual(['prc', 'prs']);
   });
 });
 

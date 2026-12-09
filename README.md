@@ -113,10 +113,11 @@ Skill icons in `assets/icons/` come from [game-icons.net](https://game-icons.net
 - "Open Book" by Lorc: <https://game-icons.net/1x1/lorc/open-book.html>
 - "Caduceus" by Delapouite: <https://game-icons.net/1x1/delapouite/caduceus.html>
 - "Drama Masks" by Lorc: <https://game-icons.net/1x1/lorc/drama-masks.html>
+- "Campfire" by Lorc: <https://game-icons.net/1x1/lorc/campfire.html>
 - "Light Bulb" by Lorc: <https://game-icons.net/1x1/lorc/light-bulb.html>
 - "Flying Flag" by Lorc: <https://game-icons.net/1x1/lorc/flying-flag.html>
 
-Perception, Persuasion and Survival use Font Awesome icons (shipped with Foundry).
+Perception and Persuasion use Font Awesome icons (shipped with Foundry).
 
 The action glyphs are drawn for this module.
 

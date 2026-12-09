@@ -37,6 +37,7 @@ describe('module construit', () => {
       'assets/icons/open-book.svg',
       'assets/icons/caduceus.svg',
       'assets/icons/drama-masks.svg',
+      'assets/icons/campfire.svg',
       'assets/icons/light-bulb.svg',
       'assets/icons/flying-flag.svg',
       'README.md',

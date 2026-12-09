@@ -46,10 +46,10 @@ const ICONS: Record<string, string> = {
   dec: 'ceh-icon-drama-masks',
   ins: 'ceh-icon-light-bulb',
   lea: 'ceh-icon-flying-flag',
-  prc: 'fa-eye',
   // Font Awesome (livré avec Foundry), comme avant : le choix de l'humain (#72).
+  prc: 'fa-eye',
   prs: 'fa-comments',
-  sur: 'fa-campground',
+  sur: 'ceh-icon-campfire',
 };
 const DEFAULT_ICON = 'fa-star';
 /** L'image d'un objet auquel on n'en a pas donné. */
