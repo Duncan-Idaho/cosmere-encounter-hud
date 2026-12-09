@@ -67,7 +67,7 @@ export interface ArgonHud {
   /** Temporisé ; reconstruit tout le HUD. */
   refresh(): void;
   /** L'état des panneaux (ouvert ou non) de l'acteur affiché, par identifiant de panneau. */
-  getState?(): Record<string, { visible: boolean }> | undefined;
+  getState?(): Record<string, { visible: boolean; subPanels?: boolean[] }> | undefined;
   updateSidePortraitHuds(): void;
 }
 

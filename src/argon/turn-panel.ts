@@ -3,6 +3,7 @@ import { actorCombatants, speedButtonState, turnButtonState, turnEntry } from '.
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 import { turnRights } from '../settings';
+import { refreshActionGray } from './action-panels';
 import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
@@ -93,8 +94,8 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
       this.busy = true;
       try {
         if (current.state.phase === 'end') await combat.nextTurn();
-        else if (current.state.phase === 'start') {
-          // Comme le suivi d'Advanced Encounters.
+        else {
+          // Début, ou reprise forcée d'un tour joué ; comme le suivi d'Advanced Encounters.
           await combatant.markActivated();
           await combat.setCurrentTurnFromCombatant(combatant);
         }
@@ -191,6 +192,7 @@ export function watchTurn(panelClass: TurnPanelClass): void {
     pending = false;
     const argon = (ui as unknown as { ARGON?: { components?: { main?: ArgonActionPanel[] } } })
       .ARGON;
+    refreshActionGray(argon?.components?.main ?? []);
     for (const panel of argon?.components?.main ?? []) {
       if (panel instanceof panelClass) void (panel as InstanceType<TurnPanelClass>).refresh();
     }

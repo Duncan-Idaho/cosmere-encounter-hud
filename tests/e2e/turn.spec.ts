@@ -129,6 +129,15 @@ test('le joueur choisit sa vitesse, commence, dépense et finit son tour', async
   expect(await glyphs(player, 'action')).toBe('1/2');
   expect(await glyphs(player, 'reaction')).toBe('0/1');
 
+  // « Forcer » (MJ seul par défaut) : le joueur ne reprend pas son tour joué, le MJ le peut.
+  const current = () => gm.evaluate(() => game.combat.combatant?.actor.name ?? null);
+  await button(done!).click();
+  expect(await current()).toBeNull();
+  await openTokenHud(gm, DEMO.character);
+  await turnPanel(gm).button(done!).click();
+  await expect.poll(current).toBe(DEMO.character);
+  await expect(turnPanel(gm).button(end!)).toBeVisible();
+
   expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
@@ -206,4 +215,78 @@ test('le boss joue en deux entrées, la rapide puis la lente', async ({ gm, play
   await mine.button(await label(player, 'end')).click();
 
   await expect(button(startSlow!)).toBeVisible();
+});
+
+/** Nombre de boutons d'action grisés et non grisés dans le panneau d'un coût. */
+async function grayCount(page: Page, cost: string) {
+  const buttons = page.locator(`.cosmere-cost-${cost} .item-button`);
+  const total = await buttons.count();
+  const grayed = await page.locator(`.cosmere-cost-${cost} .item-button.ceh-grayed`).count();
+  return { total, grayed };
+}
+
+/** Les frappes (une action) : panneau d'actions qui n'est pas un panneau de coût. */
+async function strikeCount(page: Page) {
+  const panel = '.actions-container:not(.cosmere-cost-panel)';
+  const total = await page.locator(`${panel} .item-button[data-uuid]`).count();
+  const grayed = await page.locator(`${panel} .item-button[data-uuid].ceh-grayed`).count();
+  return { total, grayed };
+}
+
+test('les boutons d’action se grisent selon le tour et les actions restantes', async ({
+  gm,
+  playerSession,
+}) => {
+  const player = playerSession.page;
+  await openTokenHud(player, DEMO.character);
+  const { button } = turnPanel(player);
+  const [start, end] = await Promise.all(['start', 'end'].map((name) => label(player, name)));
+  const allGrayed = async (cost: string) => {
+    const { total, grayed } = await grayCount(player, cost);
+    expect(total).toBeGreaterThan(0);
+    return grayed === total;
+  };
+  const noneGrayed = async (cost: string) => (await grayCount(player, cost)).grayed === 0;
+
+  // Hors du tour : les actions sont grisées, la réaction non.
+  await expect.poll(() => allGrayed('act1')).toBe(true);
+  expect(await noneGrayed('reaction')).toBe(true);
+  await expect
+    .poll(async () => {
+      const { total, grayed } = await strikeCount(player);
+      return total > 0 && grayed === total;
+    })
+    .toBe(true);
+
+  // Le boss joue d'abord ; le joueur passe en rapide et commence : tout se dégrise.
+  await button((await label(player, 'slow'))!).click();
+  await button(start!).click();
+  await expect(button(end!)).toBeVisible();
+  await expect.poll(() => noneGrayed('act1')).toBe(true);
+  expect(await noneGrayed('act2')).toBe(true);
+  await expect.poll(async () => (await strikeCount(player)).grayed).toBe(0);
+
+  // Une action dépensée : il en reste une, les actions à deux se grisent.
+  await useAction(player, 'disengage');
+  await expect.poll(() => glyphs(player, 'action')).toBe('1/2');
+  await expect.poll(() => allGrayed('act2')).toBe(true);
+  expect(await noneGrayed('act1')).toBe(true);
+
+  // La réaction dépensée : grisée ; le MJ peut encore forcer (réglage par défaut), pas le joueur.
+  await useAction(player, 'dodge');
+  await expect.poll(() => allGrayed('reaction')).toBe(true);
+
+  // Fin du tour : tout est grisé.
+  await button(end!).click();
+  await expect.poll(() => allGrayed('act1')).toBe(true);
+  expect(await allGrayed('reaction')).toBe(true);
+  await expect
+    .poll(async () => {
+      const { total, grayed } = await strikeCount(player);
+      return total > 0 && grayed === total;
+    })
+    .toBe(true);
+
+  void gm;
+  expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });

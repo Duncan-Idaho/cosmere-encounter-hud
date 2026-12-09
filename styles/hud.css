@@ -1,4 +1,14 @@
 /* Portrait : texte clair sur fond sombre, lisible quelle que soit l'image. */
+
+/*
+ * Argon estompe le bloc du bas par un dégradé (`mask-image`) qui mord aussi sur le texte : investiture et
+ * focalisation, en bas du bloc, devenaient peu lisibles. Pas de masque ; le fond uni d'Argon reste.
+ */
+.extended-combat-hud .portrait-hud .portrait-stat-block.player-details,
+.extended-combat-hud .portrait-hud .portrait-stat-block.player-details.player-details-bottom {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 .extended-combat-hud .ceh-details {
   display: flex;
   flex-direction: column;
@@ -123,9 +133,73 @@
   text-align: center;
 }
 
-.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-knife {
+.extended-combat-hud .ceh-skills .ceh-skill i[class*='ceh-icon-'] {
   background-color: currentcolor;
-  mask: url('../assets/icons/knife.svg') center / contain no-repeat;
+  mask: var(--ceh-icon) center / contain no-repeat;
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-feather {
+  --ceh-icon: url('../assets/icons/feather.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-strong {
+  --ceh-icon: url('../assets/icons/strong.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-hammer-drop {
+  --ceh-icon: url('../assets/icons/hammer-drop.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-stiletto {
+  --ceh-icon: url('../assets/icons/stiletto.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-hidden {
+  --ceh-icon: url('../assets/icons/hidden.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-hood {
+  --ceh-icon: url('../assets/icons/hood.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-anvil-impact {
+  --ceh-icon: url('../assets/icons/anvil-impact.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-brain {
+  --ceh-icon: url('../assets/icons/brain.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-meditation {
+  --ceh-icon: url('../assets/icons/meditation.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-screaming {
+  --ceh-icon: url('../assets/icons/screaming.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-open-book {
+  --ceh-icon: url('../assets/icons/open-book.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-caduceus {
+  --ceh-icon: url('../assets/icons/caduceus.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-drama-masks {
+  --ceh-icon: url('../assets/icons/drama-masks.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-campfire {
+  --ceh-icon: url('../assets/icons/campfire.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-light-bulb {
+  --ceh-icon: url('../assets/icons/light-bulb.svg');
+}
+
+.extended-combat-hud .ceh-skills .ceh-skill i.ceh-icon-flying-flag {
+  --ceh-icon: url('../assets/icons/flying-flag.svg');
 }
 
 .extended-combat-hud .ceh-skills .ceh-skill-mod {
@@ -207,33 +281,33 @@
   margin-left: auto;
 }
 
+/* Les glyphes de la police du système (*Cosmere Dingbats*) : `1` est la flèche d'action, `r` la réaction. */
 .extended-combat-hud .cosmere-movement .cosmere-glyph {
   flex: none;
-  background-color: currentcolor;
+  font-family: var(--cosmere-font-icons), sans-serif;
+  font-weight: 400;
+  text-shadow: none;
 }
 
-/* La flèche d'action du système (`assets/icons/act1.svg`), sans ses marges. */
 .extended-combat-hud .cosmere-movement .cosmere-glyph-action {
-  width: 20px;
-  height: 26px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  font-size: 26px;
+  line-height: 26px;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-glyph-reaction {
-  width: 30px;
-  height: 30px;
-  mask: url('../assets/icons/reaction.svg') center / contain no-repeat;
+  font-size: 30px;
+  line-height: 30px;
 }
 
 /* Dès deux modes, la colonne a la place de glyphes plus grands. */
 .extended-combat-hud .cosmere-movement:has(.cosmere-mode:nth-child(2)) .cosmere-glyph-action {
-  width: 32px;
-  height: 36px;
+  font-size: 36px;
+  line-height: 36px;
 }
 
 .extended-combat-hud .cosmere-movement:has(.cosmere-mode:nth-child(2)) .cosmere-glyph-reaction {
-  width: 44px;
-  height: 44px;
+  font-size: 44px;
+  line-height: 44px;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-glyph-used {
@@ -311,6 +385,7 @@
   --ceh-traveled: #aeb7c0;
   --ceh-open: #9fdcff;
   --ceh-potential: #4aa8ec;
+  --ceh-preview: #ffc857;
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-count-traveled {
@@ -319,6 +394,10 @@
 
 .extended-combat-hud .cosmere-movement .cosmere-count-open {
   color: var(--ceh-open);
+}
+
+.extended-combat-hud .cosmere-movement .cosmere-count-preview {
+  color: var(--ceh-preview);
 }
 
 .extended-combat-hud .cosmere-movement .cosmere-count-potential {
@@ -359,8 +438,50 @@
   background-color: var(--ceh-open);
 }
 
+/* Glissement en cours : ce que le dépôt consommerait, en plus de l'état réel. */
+.extended-combat-hud .cosmere-movement .cosmere-cell-preview {
+  background-color: var(--ceh-preview);
+}
+
 .extended-combat-hud .cosmere-movement .cosmere-cell-potential {
   border: 3px solid var(--ceh-potential);
+}
+
+/* Infobulles : la copie verrouillée perd ce que `#tooltip` donne (graisse, interligne, couleur). */
+#tooltip.ech-tooltip-container,
+.locked-tooltip.ech-tooltip-container {
+  color: var(--color-light-1, #f0f0e0);
+  font-size: var(--font-size-14, 14px);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.ech-tooltip-container .ech-tooltip {
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* Masquer l'action : petit bouton en haut à droite (taille avant l'échelle `tooltipScale`). */
+.ech-tooltip .ceh-tooltip-hide {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  line-height: 30px;
+  font-size: 16px;
+  color: var(--ech-tooltip-header-color);
+  background: transparent;
+  border: 1px solid var(--ech-tooltip-header-border);
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.ech-tooltip .ceh-tooltip-hide:hover {
+  opacity: 1;
 }
 
 /*
@@ -395,10 +516,11 @@
 }
 
 /*
- * Barre d'actions (#27). Tailles d'Argon, avant l'échelle du HUD : colonne de deux petits boutons de
- * 105 × 100 px, bouton plein de 175 × 200. Les largeurs sont fixes : `src/layout/bar.ts` les compte.
+ * Barre d'actions (#27, #46). Tailles avant l'échelle du HUD, en boutons carrés : le petit fait 100 px,
+ * le grand 250 (2,5 fois). Une colonne de petits boutons en empile deux (200 px) ; les largeurs sont
+ * fixes, `src/layout/bar.ts` les compte. Le panneau de tour garde sa colonne d'origine.
  */
-.extended-combat-hud .action-hud .cosmere-column {
+.extended-combat-hud .action-hud .cosmere-turn-panel .cosmere-column {
   display: flex;
   flex: 0 0 105px;
   flex-direction: column;
@@ -406,24 +528,55 @@
   height: 200px;
 }
 
-.extended-combat-hud .action-hud .cosmere-column-full {
-  flex-basis: 175px;
-  width: 175px;
-}
-
-.extended-combat-hud .action-hud .cosmere-column > .action-element {
+.extended-combat-hud .action-hud .cosmere-turn-panel .cosmere-column > .action-element {
   flex: 1 1 0;
   width: 100%;
   min-height: 0;
   cursor: pointer;
 }
 
-.extended-combat-hud .action-hud .cosmere-column > .action-element.hidden {
+.extended-combat-hud .action-hud .cosmere-square {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.extended-combat-hud .action-hud .cosmere-square.cosmere-small {
+  /* Un bouton seul (impair) reste en bas de la colonne, le vide est au-dessus. */
+  justify-content: flex-end;
+  width: 100px;
+  height: 200px;
+}
+
+.extended-combat-hud .action-hud .cosmere-square.cosmere-large {
+  width: 250px;
+  height: 250px;
+}
+
+/* Les marges d'Argon fausseraient le carré : le nom et l'image occupent tout le bouton. */
+.extended-combat-hud .action-hud .cosmere-square > .action-element {
+  flex: none;
+  box-sizing: border-box;
+  width: 100px;
+  min-width: 0;
+  height: 100px;
+  min-height: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.extended-combat-hud .action-hud .cosmere-square.cosmere-large > .action-element {
+  width: 250px;
+  height: 250px;
+}
+
+.extended-combat-hud .action-hud .cosmere-square > .action-element.hidden {
   display: none;
 }
 
 /* Le nom sur deux lignes au plus, au pied du bouton. */
-.extended-combat-hud .action-hud .cosmere-column.action-element-container .action-element-title {
+.extended-combat-hud .action-hud .cosmere-square .action-element-title,
+.extended-combat-hud .action-hud .cosmere-turn-panel .cosmere-column .action-element-title {
   display: -webkit-box;
   overflow: hidden;
   height: auto;
@@ -436,14 +589,19 @@
   -webkit-line-clamp: 2;
 }
 
+.extended-combat-hud .action-hud .cosmere-square.cosmere-large .action-element-title {
+  max-height: 3.6em;
+  font-size: 1.4rem;
+  -webkit-line-clamp: 3;
+}
+
 .extended-combat-hud .action-hud .cosmere-more {
   align-items: center;
   justify-content: center;
   padding: 0;
 }
 
-.extended-combat-hud .action-hud .cosmere-column .cosmere-more .action-element-title,
-.extended-combat-hud .action-hud .cosmere-column-full .cosmere-more .action-element-title {
+.extended-combat-hud .action-hud .cosmere-square .cosmere-more .action-element-title {
   display: flex;
   position: static;
   align-items: center;
@@ -453,42 +611,24 @@
   font-size: 2.2rem;
 }
 
-/* Le coût une seule fois : son glyphe, en titre du panneau (le libellé reste dans `data-title`). */
+/* Le coût une seule fois, en titre du panneau : son glyphe, dans la police du système. */
 .extended-combat-hud .action-hud .actions-container.cosmere-cost-panel::before {
-  content: '';
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: auto 80px;
+  content: attr(data-glyph);
+  color: #e8e8e8;
+  font-family: var(--cosmere-font-icons), sans-serif;
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
 }
 
-.extended-combat-hud .action-hud .actions-container.cosmere-cost-act1::before {
-  background-image: url('../assets/icons/act1.svg');
-}
-
-.extended-combat-hud .action-hud .actions-container.cosmere-cost-act2::before {
-  background-image: url('../assets/icons/act2.svg');
-}
-
-.extended-combat-hud .action-hud .actions-container.cosmere-cost-act3::before {
-  background-image: url('../assets/icons/act3.svg');
-}
-
-.extended-combat-hud .action-hud .actions-container.cosmere-cost-free::before {
-  background-image: url('../assets/icons/free.svg');
-}
-
-.extended-combat-hud .action-hud .actions-container.cosmere-cost-reaction::before {
-  background-image: url('../assets/icons/reaction.svg');
-}
-
-.extended-combat-hud .action-hud .actions-container.cosmere-cost-special::before {
-  background-image: url('../assets/icons/special.svg');
-}
-
-/* Le tiroir des macros : une colonne, comme les petits boutons. */
+/* Le bouton des macros : un petit bouton carré, dès le premier rendu (classe posée par `register.ts`). */
 .extended-combat-hud .action-hud .cosmere-macro-panel > .action-element {
-  width: 105px;
-  min-width: 105px;
+  box-sizing: border-box;
+  width: 100px;
+  min-width: 0;
+  height: 100px;
+  min-height: 0;
+  padding: 0.5rem 0.5rem 2rem;
 }
 
 /* Panneau de tour : une colonne, les libellés peuvent passer à la ligne. */
@@ -498,24 +638,11 @@
   -webkit-line-clamp: 3;
 }
 
-/* Pack d'actions : un très petit bouton entre la valise et la réduction. */
-.extended-combat-hud .portrait-hud .player-button:has(.ceh-pack-icon) {
-  align-self: center;
-  width: 34px;
-  height: 34px;
-  padding: 0.25rem;
-}
-
+/* Pack d'actions : comme le bouton de la fiche (50 × 50 px, les marges d'Argon), entre la valise et la réduction. */
 .extended-combat-hud .ceh-pack-icon {
-  width: 24px;
-  height: 24px;
+  width: 100%;
+  height: 100%;
   background: url('../assets/icons/pack.svg') center / contain no-repeat;
-}
-
-/* Le nom et l'image occupent tout le bouton : les marges d'Argon fausseraient le partage à deux. */
-.extended-combat-hud .action-hud .cosmere-column > .action-element.item-button,
-.extended-combat-hud .action-hud .cosmere-column > .action-element.cosmere-more {
-  padding: 0;
 }
 
 /* Bouton grisé : impossible ou déconseillé ; il reste en place et peut être forcé selon le réglage. */

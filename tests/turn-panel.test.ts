@@ -130,6 +130,21 @@ describe('panneau de tour', () => {
     expect([turn.visible, turn.label, turn.grayed]).toEqual([true, key('done'), true]);
   });
 
+  it('reprend un tour joué quand « forcer » le permet, sinon reste inerte', async () => {
+    const me = combatant({ actorId: 'a', activated: true });
+    const over = combat([me]);
+    setup(over, { isGM: true, force: 'gm' });
+    const { turn } = await buttons();
+
+    await turn._onLeftClick();
+    expect(over.setCurrentTurnFromCombatant).toHaveBeenCalledWith(me);
+
+    const none = combat([me]);
+    setup(none, { isGM: true, force: 'none' });
+    await turn._onLeftClick();
+    expect(none.setCurrentTurnFromCombatant).not.toHaveBeenCalled();
+  });
+
   it('montre le mode actuel, l’infobulle annonce le changement', async () => {
     const me = combatant({ actorId: 'a' });
     setup(combat([me]));
