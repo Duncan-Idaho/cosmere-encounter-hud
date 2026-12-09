@@ -8,6 +8,7 @@ import { registerArgon } from './argon/register';
 import { watchTooltipHover } from './argon/tooltip-hover';
 import { SYSTEM_ID } from './constants';
 import { watchTravel } from './movement/track';
+import { watchUndoKey } from './movement/undo-key';
 import { registerSettings } from './settings';
 
 Hooks.once('init', () => {
@@ -25,6 +26,7 @@ Hooks.on('argonInit', (coreHud) => {
   watchBar();
   watchDrawer();
   watchTravel();
+  watchUndoKey();
   watchMacroDrop();
   watchTooltipHover({ root: document, manager: () => game.tooltip!, Observer: MutationObserver });
 });
