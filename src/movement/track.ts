@@ -4,7 +4,7 @@
  * remet à zéro au début du tour du combattant et au changement de round, comme Advanced Encounters pour
  * les actions : après la fin du tour, le parcours reste affiché à côté des pastilles.
  */
-import { MODULE_ID } from '../constants';
+import { MODULE_ID, SYSTEM_ID } from '../constants';
 import {
   pruneTravel,
   readTravel,
@@ -89,4 +89,15 @@ export function watchTravel(): void {
     else if (typeof changes.turn === 'number' && combat.combatant) reset = [combat.combatant];
     for (const combatant of reset) writeTravel(combatant, () => []);
   });
+
+  // « Unturn » du suivi d'Advanced Encounters : il ne fait que repasser `activated` à faux, sans
+  // changer de tour. Le tour est repris, le parcours repart de zéro.
+  hooks.on(
+    'updateCombatant',
+    (combatant: TrackedCombatant, changes: { flags?: Record<string, { activated?: boolean }> }) => {
+      const users = game.users as unknown as { activeGM?: { isSelf: boolean } | null };
+      if (!users.activeGM?.isSelf || changes.flags?.[SYSTEM_ID]?.activated !== false) return;
+      writeTravel(combatant, () => []);
+    },
+  );
 }
