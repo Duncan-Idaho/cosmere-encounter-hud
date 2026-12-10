@@ -8,8 +8,11 @@ import { ENCOUNTERS_ID } from '../constants';
 
 export const BUDGET_FLAG = 'remainingMovementFromLastAction';
 
-/** Combien de temps l'ajout d'Advanced Encounters est attendu après l'usage. */
-export const GUARD_WINDOW = 3000;
+/**
+ * Combien de temps l'ajout d'Advanced Encounters est attendu après `useItem` : il peut d'abord
+ * demander au MJ le tour d'un boss.
+ */
+export const GUARD_WINDOW = 60_000;
 
 type Budget = Record<string, number | undefined>;
 
@@ -63,12 +66,17 @@ export function createSurgeGuard(window = GUARD_WINDOW) {
   };
 
   return {
-    /** Avant l'usage d'une action : retient le budget des combattants de l'acteur. */
-    preUse(combat: GuardedCombat | null | undefined, item: GuardedItem, actor: unknown): void {
-      if (!combat?.started || !isPowerAction(item)) return;
+    /**
+     * À l'usage d'une action (`useItem`, donc après les dialogues du système, qui durent ce que
+     * l'utilisateur veut) : retient le budget des combattants de l'acteur, avant qu'Advanced
+     * Encounters, qui attend d'abord le combattant, ne le modifie en place.
+     */
+    used(combat: GuardedCombat | null | undefined, item: GuardedItem, actor: unknown): void {
+      if (!combat?.started) return;
       for (const combatant of combat.getCombatantsByActor?.(actor) ?? []) {
         if (!combatant.id) continue;
         release(combatant.id);
+        if (!isPowerAction(item)) continue;
         const before = { ...((combatant.getFlag(ENCOUNTERS_ID, BUDGET_FLAG) ?? {}) as Budget) };
         const id = combatant.id;
         pending.set(id, { before, timer: setTimeout(() => release(id), window) });
@@ -80,12 +88,13 @@ export function createSurgeGuard(window = GUARD_WINDOW) {
       changes: { flags?: Record<string, Record<string, unknown> | undefined> },
     ): void {
       const entry = combatant.id ? pending.get(combatant.id) : undefined;
-      if (
-        !entry ||
-        !changes.flags?.[ENCOUNTERS_ID] ||
-        !(BUDGET_FLAG in changes.flags[ENCOUNTERS_ID]!)
-      )
+      const flags = changes.flags?.[ENCOUNTERS_ID];
+      if (!entry || !flags) return;
+      if (!(BUDGET_FLAG in flags)) {
+        // Il note l'action après le budget : sans budget avant elle, il n'ajoutera rien.
+        if ('actionsUsed' in flags) release(combatant.id!);
         return;
+      }
       release(combatant.id!);
       const after = (combatant.getFlag(ENCOUNTERS_ID, BUDGET_FLAG) ?? {}) as Budget;
       const restored = undoGrowth(entry.before, after);
@@ -99,8 +108,8 @@ export function registerSurgeGuard(): void {
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => unknown): void;
   };
-  hooks.on('cosmere-rpg.preUseItem', (item: GuardedItem, options: { actor: unknown }) => {
-    guard.preUse(game.combat as unknown as GuardedCombat, item, options.actor);
+  hooks.on('cosmere-rpg.useItem', (item: GuardedItem, options: { actor: unknown }) => {
+    guard.used(game.combat as unknown as GuardedCombat, item, options.actor);
   });
   hooks.on('updateCombatant', (combatant: GuardedCombatant, changes: object) => {
     guard.updated(combatant, changes as Parameters<typeof guard.updated>[1]);

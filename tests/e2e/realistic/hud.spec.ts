@@ -135,8 +135,6 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
         await combatant.token.update({ movementAction: mode });
         const actor = game.actors.getName(name);
         const item = actor.actions.find((a: any) => a.name === action);
-        const flag = () =>
-          combatant.getFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction');
         const clear = () =>
           combatant.setFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction', {
             walk: 0,
@@ -145,23 +143,59 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
             blink: 0,
           });
         await clear();
-        await item.use({ actor, configurable: false, shouldConsume: false });
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        const after = { ...flag() };
-        await clear();
-        return { type: item.parent?.type, after };
+        return item.parent?.type;
       },
       { name: REALISTIC.radiant, mode, action },
     );
 
+  // Le vrai geste : clic dans le HUD, puis les dialogues du système, lus sans se presser. Ils
+  // viennent après `preUseItem` : un délai compté de là expirait avant l'ajout.
+  const clicked = async (mode: string, action: string) => {
+    const type = await used(mode, action);
+    await page
+      .locator('.extended-combat-hud .action-element.item-button')
+      .filter({ hasText: new RegExp(`^\\s*${action}\\s*$`, 'i') })
+      .first()
+      .click();
+    const dialog = page
+      .locator('dialog button, .application button')
+      .filter({ hasText: /^\s*(Continue|Roll)\s*$/i });
+    await expect(dialog.first()).toBeVisible();
+    for (let step = 0; step < 3 && (await dialog.count()) > 0; step++) {
+      await page.waitForTimeout(4000);
+      await dialog.last().click();
+      await page.waitForTimeout(500);
+    }
+    await page.waitForTimeout(1500);
+    const after = await page.evaluate(
+      (name) => ({
+        ...game.combat.combatants
+          .find((c: any) => c.actor.name === name)
+          .getFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction'),
+      }),
+      REALISTIC.radiant,
+    );
+    return { type, after };
+  };
+
   try {
     for (const mode of ['walk', 'fly']) {
-      const { type, after } = await used(mode, 'Gravitation');
+      const { type, after } = await clicked(mode, 'Gravitation');
       expect(type).toBe('power');
       expect(after).toEqual({ walk: 0, swim: 0, fly: 0, blink: 0 });
     }
     // Une vraie action de déplacement continue d'ouvrir son budget.
-    const { after } = await used('walk', 'Move');
+    await used('walk', 'Move');
+    const after = await page.evaluate(async (name) => {
+      const actor = game.actors.getName(name);
+      const item = actor.actions.find((a: any) => a.name === 'Move');
+      await item.use({ actor, configurable: false, shouldConsume: false });
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+      return {
+        ...combatant.getFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction'),
+      };
+    }, REALISTIC.radiant);
     expect(after.walk).toBeGreaterThan(0);
     // La colonne de vol reste là, avec son taux.
     await expect(page.locator('.cosmere-movement .cosmere-mode[data-mode="fly"]')).toBeVisible();
