@@ -13,6 +13,7 @@
     "test:e2e": "npm run build && playwright test",
     "test:e2e:stormlight": "npm run build && playwright test --config playwright.stormlight.config.ts",
     "demo": "npm run build && playwright test --config playwright.demo.config.ts",
+    "demo:vierge": "playwright test --config playwright.demo-vierge.config.ts",
     "test:release": "playwright test --config playwright.release.config.ts"
   },
   "devDependencies": {

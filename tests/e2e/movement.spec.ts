@@ -120,12 +120,12 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
   await expect(grid(player).locator('.cosmere-cell-traveled')).toHaveCount(3);
   await expect(grid(player).locator('.cosmere-cell-open')).toHaveCount(2);
 
-  // Le MJ annule le dernier déplacement. Advanced Encounters ne rend pas le budget.
+  // Le MJ annule le dernier déplacement : le module rend le budget qu'Advanced Encounters a consommé.
   await gm.evaluate(async (name) => {
     const token = game.scenes.active.tokens.getName(name);
     await token.revertRecordedMovement(token.movementHistory.at(-1).movementId);
   }, DEMO.character);
-  await expect.poll(() => counts(player)).toBe('2/2/10');
+  await expect.poll(() => counts(player)).toBe('2/3/10');
 
   // La fin du tour garde le parcours ; un nouveau round le remet à zéro.
   await player.evaluate(() => game.combat.nextTurn());

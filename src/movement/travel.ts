@@ -3,6 +3,8 @@
  * tiré de l'historique de déplacement du jeton. Un tableau : Foundry fusionnerait les clés d'un objet,
  * et un retrait ne s'enregistrerait pas.
  */
+import type { BudgetState } from './budget';
+
 export interface TravelStep {
   /** Identifiant du déplacement dans l'historique. */
   id: string;
@@ -10,6 +12,8 @@ export interface TravelStep {
   mode: string;
   /** Coût, dans l'unité de la scène. */
   distance: number;
+  /** Seulement si ce déplacement a ouvert du budget en consommant une action : l'état d'avant. */
+  before?: BudgetState;
 }
 
 /** Un point de `TokenDocument#movementHistory`. */
@@ -34,6 +38,7 @@ export function recordTravel(
   travel: TravelStep[],
   history: readonly HistoryWaypoint[],
   movementId: string,
+  before?: BudgetState,
 ): TravelStep[] {
   const byMode = new Map<string, number>();
   for (const { movementId: id, action, cost } of history) {
@@ -42,7 +47,12 @@ export function recordTravel(
   }
   return [
     ...travel.filter((step) => step.id !== movementId),
-    ...[...byMode].map(([mode, distance]) => ({ id: movementId, mode, distance })),
+    ...[...byMode].map(([mode, distance]) => ({
+      id: movementId,
+      mode,
+      distance,
+      ...(before ? { before } : {}),
+    })),
   ];
 }
 

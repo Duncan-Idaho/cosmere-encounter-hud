@@ -1,0 +1,108 @@
+/**
+ * Advanced Encounters ouvre du déplacement en lisant la description d'une action : celle d'une surge
+ * (Gravitation) parle d'un taux de vol et d'une distance, et il ajoute ces cases au budget du
+ * combattant. Une surge ne donne pas de déplacement : ce garde remet le budget comme il était avant
+ * l'usage d'une action de pouvoir. Le mode du jeton ne change pas (décision de l'humain).
+ */
+import { ENCOUNTERS_ID } from '../constants';
+
+export const BUDGET_FLAG = 'remainingMovementFromLastAction';
+
+/** Combien de temps l'ajout d'Advanced Encounters est attendu après l'usage. */
+export const GUARD_WINDOW = 3000;
+
+type Budget = Record<string, number | undefined>;
+
+interface GuardedCombatant {
+  id: string | null;
+  getFlag(scope: string, key: string): unknown;
+  setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
+}
+
+interface GuardedItem {
+  type: string;
+  /** Pour une action issue d'un pouvoir : le pouvoir. */
+  parent?: { type?: string } | null;
+}
+
+interface GuardedCombat {
+  started: boolean;
+  getCombatantsByActor?(actor: unknown): Iterable<GuardedCombatant> | undefined;
+}
+
+/** Vrai pour une action issue d'une surge (un objet de type `power`). */
+export function isPowerAction(item: GuardedItem): boolean {
+  return item.type === 'action' && item.parent?.type === 'power';
+}
+
+/** Advanced Encounters n'ajoute que : le budget d'avant, si rien n'a diminué. */
+export function undoGrowth(before: Budget, after: Budget): Budget | null {
+  const modes = new Set([...Object.keys(before), ...Object.keys(after)]);
+  let grew = false;
+  for (const mode of modes) {
+    const was = before[mode] ?? 0;
+    const now = after[mode] ?? 0;
+    if (now < was) return null;
+    if (now > was) grew = true;
+  }
+  return grew ? before : null;
+}
+
+interface Pending {
+  before: Budget;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+export function createSurgeGuard(window = GUARD_WINDOW) {
+  const pending = new Map<string, Pending>();
+
+  const release = (id: string) => {
+    const entry = pending.get(id);
+    if (entry) clearTimeout(entry.timer);
+    pending.delete(id);
+  };
+
+  return {
+    /** Avant l'usage d'une action : retient le budget des combattants de l'acteur. */
+    preUse(combat: GuardedCombat | null | undefined, item: GuardedItem, actor: unknown): void {
+      if (!combat?.started || !isPowerAction(item)) return;
+      for (const combatant of combat.getCombatantsByActor?.(actor) ?? []) {
+        if (!combatant.id) continue;
+        release(combatant.id);
+        const before = { ...((combatant.getFlag(ENCOUNTERS_ID, BUDGET_FLAG) ?? {}) as Budget) };
+        const id = combatant.id;
+        pending.set(id, { before, timer: setTimeout(() => release(id), window) });
+      }
+    },
+    /** À la mise à jour d'un combattant : retire ce qu'Advanced Encounters a ajouté au budget. */
+    updated(
+      combatant: GuardedCombatant,
+      changes: { flags?: Record<string, Record<string, unknown> | undefined> },
+    ): void {
+      const entry = combatant.id ? pending.get(combatant.id) : undefined;
+      if (
+        !entry ||
+        !changes.flags?.[ENCOUNTERS_ID] ||
+        !(BUDGET_FLAG in changes.flags[ENCOUNTERS_ID]!)
+      )
+        return;
+      release(combatant.id!);
+      const after = (combatant.getFlag(ENCOUNTERS_ID, BUDGET_FLAG) ?? {}) as Budget;
+      const restored = undoGrowth(entry.before, after);
+      if (restored) void combatant.setFlag(ENCOUNTERS_ID, BUDGET_FLAG, restored);
+    },
+  };
+}
+
+export function registerSurgeGuard(): void {
+  const guard = createSurgeGuard();
+  const hooks = Hooks as unknown as {
+    on(name: string, callback: (...args: never[]) => unknown): void;
+  };
+  hooks.on('cosmere-rpg.preUseItem', (item: GuardedItem, options: { actor: unknown }) => {
+    guard.preUse(game.combat as unknown as GuardedCombat, item, options.actor);
+  });
+  hooks.on('updateCombatant', (combatant: GuardedCombatant, changes: object) => {
+    guard.updated(combatant, changes as Parameters<typeof guard.updated>[1]);
+  });
+}

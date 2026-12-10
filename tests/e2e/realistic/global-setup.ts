@@ -1,5 +1,6 @@
 // Instance de l'atelier neuve, modules de règles téléchargés depuis la source, monde peuplé par
-// script. DEMO_UNIVERSE choisit l'univers (demo.ts).
+// script. DEMO_UNIVERSE choisit l'univers (demo.ts). DEMO_SANS_MODULE=1 : le module n'est ni lié ni
+// activé (`npm run demo:vierge`), l'humain l'installe lui-même par son manifeste.
 import { chromium } from '@playwright/test';
 import { universeModules } from '../content';
 import { DEMO, MODULE_ID } from '../demo';
@@ -11,10 +12,11 @@ import { UNIVERSE } from './demo';
 import { seedStormlight } from './seed';
 
 const WORLD = 'demo';
+const SANS_MODULE = process.env.DEMO_SANS_MODULE === '1';
 
 export default async function globalSetup(): Promise<() => void> {
   const modules = universeModules(UNIVERSE);
-  const instance = startInstance(['dist'], WORLD);
+  const instance = startInstance(SANS_MODULE ? [] : ['dist'], WORLD);
 
   try {
     process.env.E2E_BASE_URL = instance.url;
@@ -25,7 +27,7 @@ export default async function globalSetup(): Promise<() => void> {
       await enableModules(gm.page, [
         'enhancedcombathud',
         'cosmere-advanced-encounters',
-        MODULE_ID,
+        ...(SANS_MODULE ? [] : [MODULE_ID]),
         ...modules,
       ]);
       // Mistborn : modules installés et monde de base, en attendant son script de peuplement.

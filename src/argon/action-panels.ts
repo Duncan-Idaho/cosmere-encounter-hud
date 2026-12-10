@@ -232,10 +232,12 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 /** Redonne leur aspect aux boutons d'action (tour ou actions restantes changés), sans redessin. */
 export function refreshActionGray(panels: Iterable<unknown>): void {
   for (const panel of panels) {
-    const buttons = (panel as { cosmereCost?: string; buttons?: { applyGrayed?(): void }[] })
-      .cosmereCost
-      ? ((panel as { buttons?: { applyGrayed?(): void }[] }).buttons ?? [])
-      : [];
+    const p = panel as {
+      cosmereCost?: string;
+      cosmereStrikes?: boolean;
+      buttons?: { applyGrayed?(): void }[];
+    };
+    const buttons = p.cosmereCost || p.cosmereStrikes ? (p.buttons ?? []) : [];
     for (const button of buttons) button.applyGrayed?.();
   }
 }
