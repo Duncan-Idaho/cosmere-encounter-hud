@@ -43,6 +43,32 @@ export async function dropMacro(macro: { id: string | null }, host: MacroDropHos
   host.open();
 }
 
+interface WorldOrPackMacro {
+  id: string | null;
+  pack?: string | null;
+}
+
+interface MacroApi {
+  macros: {
+    find(
+      f: (m: { getFlag(s: string, k: string): unknown }) => boolean,
+    ): { id: string | null } | undefined;
+    fromCompendium(m: unknown): object;
+  };
+}
+
+/**
+ * La barre de macros ne range que des macros du monde : une macro de compendium y est d'abord
+ * importée (une fois : la source est notée dans `flags.core.sourceId` par `fromCompendium`).
+ */
+async function worldMacro(macro: WorldOrPackMacro, uuid: string): Promise<{ id: string | null }> {
+  if (!macro.pack) return macro;
+  const world = game as unknown as MacroApi;
+  const known = world.macros.find((m) => m.getFlag('core', 'sourceId') === uuid);
+  if (known) return known;
+  return (await Macro.create(world.macros.fromCompendium(macro) as never)) as { id: string | null };
+}
+
 interface DropUser {
   hotbar: Record<string, string>;
   assignHotbarMacro(macro: unknown, slot: number): Promise<unknown>;
@@ -60,8 +86,9 @@ export function watchMacroDrop(root: Document = document): void {
     if (!uuid) return;
     event.preventDefault();
     void (async () => {
-      const macro = (await fromUuid(uuid)) as { id: string | null } | null;
-      if (!macro) return;
+      const found = (await fromUuid(uuid)) as WorldOrPackMacro | null;
+      if (!found) return;
+      const macro = await worldMacro(found, uuid);
       const user = game.user as unknown as DropUser;
       await dropMacro(macro, {
         hotbar: user.hotbar,

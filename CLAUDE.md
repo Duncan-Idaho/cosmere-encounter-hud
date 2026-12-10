@@ -135,6 +135,9 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
   marche** ; l'adresse est affichée, utilisateurs `Gamemaster` et `Joueur démo` sans mot de passe (navigateur de ce
   poste ; `Espace` lève la pause). La relancer l'efface et la recrée. Le module lié est le `dist/` du dossier d'où la
   commande part : le garder. `hud-recette` est refusée.
+- `npm run demo:vierge` : le même monde, sans notre module (ni lié ni activé) : à la recette, l'humain l'installe lui-même 
+  par l'URL du manifeste, première étape. Mêmes utilisateurs ; `E2E_INSTANCE` pour un autre nom. Les raccourcis clavier de Foundry 
+  (Ctrl+Z) sont un réglage du navigateur de chaque personne : le monde ne peut pas les poser.
 - Arrêter `hud-demo` : extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
   `instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
 - Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` installe son Handbook et son World Guide et crée le monde de base ; son
