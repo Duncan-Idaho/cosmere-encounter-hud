@@ -8,6 +8,7 @@ interface Button {
   visible: boolean;
   grayed: boolean;
   tooltip: string;
+  icon: string;
   _onLeftClick(): Promise<void>;
 }
 
@@ -26,14 +27,14 @@ const setup = (
 beforeEach(() => vi.stubGlobal('game', game));
 afterEach(() => vi.unstubAllGlobals());
 
-/** Les deux boutons du panneau, posés sur l'acteur « a » (Argon donne `actor` et `token`). */
+/** Les boutons du panneau, posés sur l'acteur « a » (Argon donne `actor` et `token`). */
 async function buttons() {
   const Panel = defineTurnPanel(asCoreHud(fakeCoreHud()));
   const panel = new Panel() as unknown as { _getButtons(): Promise<Button[]> };
   const list = await panel._getButtons();
   for (const button of list) Object.assign(button, { actor, token: null });
-  const [turn, speed] = list as [Button, Button];
-  return { turn, speed };
+  const [turn, speed, fast, slow] = list as [Button, Button, Button, Button];
+  return { turn, speed, fast, slow };
 }
 
 const key = (name: string) => `cosmere-encounter-hud.turn.${name}`;
@@ -174,16 +175,76 @@ describe('panneau de tour', () => {
     expect(me.toggleTurnSpeed).toHaveBeenCalledOnce();
   });
 
-  it('nomme le tour d’un boss par sa vitesse, sans changement de vitesse', async () => {
-    const boss = { actorId: 'a', type: 'adversary' as const, isBoss: true };
-    const fast = combatant({ ...boss, turnSpeed: 'fast' });
-    const slow = combatant({ ...boss, turnSpeed: 'slow' });
-    setup(combat([slow, fast]));
-    const { turn, speed } = await buttons();
+  it('n’a pour un personnage ni bouton rapide ni bouton lent de boss', async () => {
+    setup(combat([combatant({ actorId: 'a' })]));
 
-    expect([turn.label, speed.visible]).toEqual([key('startFast'), false]);
-    fast.activated = true;
-    expect(turn.label).toBe(key('startSlow'));
+    const { turn, speed, fast, slow } = await buttons();
+
+    expect([turn.visible, speed.visible, fast.visible, slow.visible]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  const boss = { actorId: 'a', type: 'adversary' as const, isBoss: true };
+
+  it('montre pour un boss un bouton par tour, aux icônes distinctes, sans vitesse', async () => {
+    const quick = combatant({ ...boss, turnSpeed: 'fast' });
+    const late = combatant({ ...boss, turnSpeed: 'slow' });
+    setup(combat([late, quick]));
+
+    const { turn, speed, fast, slow } = await buttons();
+
+    expect([turn.visible, speed.visible, fast.visible, slow.visible]).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect(fast.icon).not.toBe(slow.icon);
+    expect([fast.label, fast.grayed]).toEqual([key('startFast'), false]);
+    expect([slow.label, slow.grayed]).toEqual([key('startSlow'), true]);
+  });
+
+  it('suit l’état de chaque entrée du boss', async () => {
+    const quick = combatant({ ...boss, turnSpeed: 'fast', activated: true });
+    const late = combatant({ ...boss, turnSpeed: 'slow' });
+    const encounter = combat([quick, late], { turn: 0 });
+    setup(encounter);
+    const { fast, slow } = await buttons();
+    expect([fast.label, slow.label]).toEqual([key('endFast'), key('startSlow')]);
+
+    await fast._onLeftClick();
+    expect(encounter.nextTurn).toHaveBeenCalledOnce();
+
+    setup(combat([quick, late]));
+    expect([fast.label, fast.grayed]).toEqual([key('doneFast'), true]);
+    expect([slow.label, slow.grayed]).toEqual([key('startSlow'), false]);
+    late.activated = true;
+    expect(slow.label).toBe(key('doneSlow'));
+  });
+
+  it('laisse le MJ forcer l’un ou l’autre tour du boss', async () => {
+    const quick = combatant({ ...boss, turnSpeed: 'fast', activated: true });
+    const late = combatant({ ...boss, turnSpeed: 'slow' });
+    const hero = combatant({ actorId: 'b', turnSpeed: 'fast' });
+    const encounter = combat([quick, late, hero]);
+    setup(encounter, { isGM: true });
+    const { fast, slow } = await buttons();
+    expect(slow.grayed).toBe(true);
+
+    await slow._onLeftClick();
+    expect(encounter.setCurrentTurnFromCombatant).toHaveBeenLastCalledWith(late);
+    await fast._onLeftClick();
+    expect(encounter.setCurrentTurnFromCombatant).toHaveBeenLastCalledWith(quick);
+
+    setup(encounter, { isGM: true, force: 'none' });
+    encounter.setCurrentTurnFromCombatant.mockClear();
+    await slow._onLeftClick();
+    await fast._onLeftClick();
+    expect(encounter.setCurrentTurnFromCombatant).not.toHaveBeenCalled();
   });
 });
 
