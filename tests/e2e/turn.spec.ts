@@ -188,24 +188,32 @@ test('le MJ force un bouton grisé selon le réglage', async ({ gm }) => {
   await setForce('gm');
 });
 
-test('le boss joue en deux entrées, la rapide puis la lente', async ({ gm, playerSession }) => {
+test('le boss a un bouton par tour, chacun avec son état', async ({ gm, playerSession }) => {
   await openTokenHud(gm, DEMO.boss);
   const { button, buttons } = turnPanel(gm);
-  const [startFast, endFast, startSlow] = await Promise.all(
-    ['startFast', 'endFast', 'startSlow'].map((name) => label(gm, name)),
+  const [startFast, endFast, doneFast, startSlow, endSlow] = await Promise.all(
+    ['startFast', 'endFast', 'doneFast', 'startSlow', 'endSlow'].map((name) => label(gm, name)),
   );
 
-  // Pas de choix de vitesse pour un boss : le seul bouton est celui du tour.
-  await expect(button(startFast!)).toBeVisible();
-  await expect(buttons).toHaveCount(1);
+  // Deux boutons à la fois, sans choix de vitesse : le lent attend, grisé.
+  await expect(buttons).toHaveCount(2);
+  await expect(button(startFast!)).not.toHaveClass(/ceh-grayed/);
+  await expect(button(startSlow!)).toHaveClass(/ceh-grayed/);
+  const icons = await buttons.evaluateAll((elements) =>
+    elements.map((element) => element.outerHTML.match(/icons\/svg\/[a-z-]+\.svg/)?.[0]),
+  );
+  expect(new Set(icons).size).toBe(2);
+
   await button(startFast!).click();
   await expect(button(endFast!)).toBeVisible();
   await expect.poll(() => glyphs(gm, 'action')).toBe('2/2');
   await button(endFast!).click();
 
-  // L'entrée lente attend le personnage, encore à jouer en tour lent.
+  // Le tour rapide reste en place, terminé ; le lent attend le personnage, encore à jouer.
+  await expect(button(doneFast!)).toHaveClass(/ceh-grayed/);
   await expect.poll(() => glyphs(gm, 'action')).toBe('3/3');
   await expect(button(startSlow!)).toHaveClass(/ceh-grayed/);
+  await expect(buttons).toHaveCount(2);
 
   // Le tour rapide du boss joué, le joueur peut commencer le sien : le HUD suit sans rouvrir.
   const player = playerSession.page;
@@ -214,7 +222,32 @@ test('le boss joue en deux entrées, la rapide puis la lente', async ({ gm, play
   await mine.button(await label(player, 'start')).click();
   await mine.button(await label(player, 'end')).click();
 
-  await expect(button(startSlow!)).toBeVisible();
+  await expect(button(startSlow!)).not.toHaveClass(/ceh-grayed/);
+  await button(startSlow!).click();
+  await expect(button(endSlow!)).toBeVisible();
+});
+
+test('le MJ force l’un ou l’autre tour du boss', async ({ gm }) => {
+  await openTokenHud(gm, DEMO.boss);
+  const { button } = turnPanel(gm);
+  const [startFast, endFast, doneFast, startSlow, endSlow] = await Promise.all(
+    ['startFast', 'endFast', 'doneFast', 'startSlow', 'endSlow'].map((name) => label(gm, name)),
+  );
+  const current = () => gm.evaluate(() => game.combat.combatant?.turnSpeed ?? null);
+
+  // Début du tour lent hors phase.
+  await button(startSlow!).click();
+  await expect.poll(current).toBe('slow');
+  await button(endSlow!).click();
+  await expect.poll(current).toBeNull();
+
+  // Puis le rapide, et sa reprise une fois joué.
+  await button(startFast!).click();
+  await expect.poll(current).toBe('fast');
+  await button(endFast!).click();
+  await expect.poll(current).toBeNull();
+  await button(doneFast!).click();
+  await expect.poll(current).toBe('fast');
 });
 
 /** Nombre de boutons d'action grisés et non grisés dans le panneau d'un coût. */

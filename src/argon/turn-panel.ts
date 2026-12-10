@@ -8,11 +8,12 @@ import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
 
-/** Un boss a un tour rapide et un tour lent : les boutons disent lequel. */
-function turnKey(name: 'start' | 'end', combatant: CosmereCombatant | undefined): string {
-  if (!combatant?.isBoss) return key(name);
-  return key(`${name}${combatant.turnSpeed === 'fast' ? 'Fast' : 'Slow'}`);
-}
+type Speed = CosmereCombatant['turnSpeed'];
+
+const speedIcon = (speed: Speed | undefined) =>
+  speed === 'fast' ? 'icons/svg/clockwork.svg' : 'icons/svg/wing.svg';
+
+const SUFFIX: Record<Speed, string> = { fast: 'Fast', slow: 'Slow' };
 
 interface Turn {
   combat: CosmereCombat;
@@ -24,6 +25,21 @@ export function currentTurn({ actor, token }: ArgonComponent): Turn | null {
   const combat = game.combat as unknown as CosmereCombat | null | undefined;
   if (!combat || !actor) return null;
   const combatant = turnEntry(combat, actorCombatants(combat, actor, token?.id));
+  return combatant ? { combat, combatant } : null;
+}
+
+/**
+ * L'entrée d'un bouton de tour : sans vitesse, le bouton ordinaire (aucun pour un boss) ; avec, l'entrée
+ * du boss à cette vitesse, qui a son propre bouton.
+ */
+function buttonTurn(component: ArgonComponent, speed: Speed | null): Turn | null {
+  const turn = currentTurn(component);
+  if (!speed) return turn?.combatant.isBoss ? null : turn;
+  if (!turn) return null;
+  const { combat } = turn;
+  const combatant = actorCombatants(combat, component.actor!, component.token?.id).find(
+    (c) => c.isBoss && c.turnSpeed === speed,
+  );
   return combatant ? { combat, combatant } : null;
 }
 
@@ -47,24 +63,31 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     else delete button.element.dataset.tooltip;
   }
 
-  /** Commencer, puis finir, puis « tour terminé » (grisé) : un seul bouton. */
+  /**
+   * Commencer, puis finir, puis « tour terminé » (grisé). Un bouton pour un acteur ordinaire ; un boss
+   * en a deux, un par entrée.
+   */
   class CosmereTurnButton extends ActionButton {
     private busy = false;
 
+    constructor(private readonly speed: Speed | null = null) {
+      super();
+    }
+
     private get state() {
-      const turn = currentTurn(this);
+      const turn = buttonTurn(this, this.speed);
       return turn
         ? { turn, state: turnButtonState(turn.combat, turn.combatant, turnRights()) }
         : null;
     }
 
     get label() {
-      const current = this.state;
-      const phase = current?.state.phase ?? 'start';
-      return phase === 'done' ? key('done') : turnKey(phase, current?.turn.combatant);
+      const phase = this.state?.state.phase ?? 'start';
+      return key(this.speed ? `${phase}${SUFFIX[this.speed]}` : phase);
     }
 
     get icon() {
+      if (this.speed) return speedIcon(this.speed);
       return this.state?.state.phase === 'start'
         ? 'icons/svg/combat.svg'
         : 'modules/enhancedcombathud/icons/duration.webp';
@@ -119,8 +142,7 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     }
 
     get icon() {
-      const fast = currentTurn(this)?.combatant.turnSpeed === 'fast';
-      return fast ? 'icons/svg/clockwork.svg' : 'icons/svg/wing.svg';
+      return speedIcon(currentTurn(this)?.combatant.turnSpeed);
     }
 
     get visible() {
@@ -157,16 +179,24 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     }
 
     async _getButtons() {
-      return [new CosmereTurnButton(), new CosmereTurnSpeedButton()];
+      return [
+        new CosmereTurnButton(),
+        new CosmereTurnSpeedButton(),
+        new CosmereTurnButton('fast'),
+        new CosmereTurnButton('slow'),
+      ];
     }
 
-    /** Les boutons en une colonne : la vitesse en haut, le tour en bas. */
+    /**
+     * Les boutons en une colonne : la vitesse en haut, le tour en bas ; pour un boss, le tour rapide
+     * en haut et le lent en bas.
+     */
     async _renderInner() {
       await super._renderInner();
-      const [turn, speed] = this.buttons;
+      const [turn, speed, fast, slow] = this.buttons;
       const column = document.createElement('div');
       column.className = 'cosmere-column action-element-container';
-      column.append(speed!.element, turn!.element);
+      column.append(speed!.element, turn!.element, fast!.element, slow!.element);
       this.element.append(column);
     }
 

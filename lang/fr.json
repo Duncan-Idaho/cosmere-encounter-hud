@@ -60,6 +60,8 @@
   "cosmere-encounter-hud.tooltip.hide": "Masquer l’action",
   "cosmere-encounter-hud.actions.restore": "Restaurer les actions",
   "cosmere-encounter-hud.turn.done": "Tour terminé",
+  "cosmere-encounter-hud.turn.doneFast": "Tour rapide terminé",
+  "cosmere-encounter-hud.turn.doneSlow": "Tour lent terminé",
   "cosmere-encounter-hud.settings.forceGrayed.name": "Qui peut utiliser un bouton de tour grisé",
   "cosmere-encounter-hud.settings.forceGrayed.hint": "Les boutons de tour sont grisés quand les règles ne les permettent pas (pas votre phase, vitesse verrouillée). Choisir qui peut tout de même les utiliser, par exemple pour prendre un tour.",
   "cosmere-encounter-hud.settings.forceGrayed.none": "Personne",
