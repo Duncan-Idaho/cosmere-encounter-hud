@@ -51,7 +51,7 @@ describe('garde des surges', () => {
   it('retire le déplacement ajouté après l’usage d’une action de surge', () => {
     const guard = createSurgeGuard();
     const c = fakeCombatant({ walk: 5, fly: 0 });
-    guard.preUse(combatOf(c), surge, {});
+    guard.used(combatOf(c), surge, {});
     c.state.budget = { walk: 30, fly: 0 };
     guard.updated(c, changed);
     expect(c.setFlag).toHaveBeenCalledWith(AE, KEY, { walk: 5, fly: 0 });
@@ -60,7 +60,7 @@ describe('garde des surges', () => {
   it('laisse le déplacement d’une autre action', () => {
     const guard = createSurgeGuard();
     const c = fakeCombatant({ walk: 0 });
-    guard.preUse(combatOf(c), { type: 'action', parent: { type: 'character' } }, {});
+    guard.used(combatOf(c), { type: 'action', parent: { type: 'character' } }, {});
     c.state.budget = { walk: 30 };
     guard.updated(c, changed);
     expect(c.setFlag).not.toHaveBeenCalled();
@@ -69,18 +69,48 @@ describe('garde des surges', () => {
   it('ignore hors combat démarré, et une mise à jour sans le budget', () => {
     const guard = createSurgeGuard();
     const c = fakeCombatant({ walk: 0 });
-    guard.preUse({ started: false, getCombatantsByActor: () => [c] }, surge, {});
+    guard.used({ started: false, getCombatantsByActor: () => [c] }, surge, {});
     c.state.budget = { walk: 25 };
     guard.updated(c, changed);
-    guard.preUse(combatOf(c), surge, {});
+    guard.used(combatOf(c), surge, {});
     guard.updated(c, { flags: { other: {} } });
+    expect(c.setFlag).not.toHaveBeenCalled();
+  });
+
+  it('attend le temps d’un dialogue d’Advanced Encounters (tour d’un boss)', () => {
+    const guard = createSurgeGuard();
+    const c = fakeCombatant({ walk: 0 });
+    guard.used(combatOf(c), surge, {});
+    vi.advanceTimersByTime(20_000);
+    c.state.budget = { walk: 25 };
+    guard.updated(c, changed);
+    expect(c.setFlag).toHaveBeenCalledWith(AE, KEY, { walk: 0 });
+  });
+
+  it('lâche dès qu’Advanced Encounters note l’action sans toucher au budget', () => {
+    const guard = createSurgeGuard();
+    const c = fakeCombatant({ walk: 0 });
+    guard.used(combatOf(c), surge, {});
+    guard.updated(c, { flags: { [AE]: { actionsUsed: [] } } });
+    c.state.budget = { walk: 30 };
+    guard.updated(c, changed);
+    expect(c.setFlag).not.toHaveBeenCalled();
+  });
+
+  it('l’action suivante, qui n’est pas une surge, garde son déplacement', () => {
+    const guard = createSurgeGuard();
+    const c = fakeCombatant({ walk: 0 });
+    guard.used(combatOf(c), surge, {});
+    guard.used(combatOf(c), { type: 'action', parent: { type: 'character' } }, {});
+    c.state.budget = { walk: 30 };
+    guard.updated(c, changed);
     expect(c.setFlag).not.toHaveBeenCalled();
   });
 
   it('n’attend pas indéfiniment : après le délai, un ajout plus tardif reste', () => {
     const guard = createSurgeGuard(1000);
     const c = fakeCombatant({ walk: 0 });
-    guard.preUse(combatOf(c), surge, {});
+    guard.used(combatOf(c), surge, {});
     vi.advanceTimersByTime(1001);
     c.state.budget = { walk: 30 };
     guard.updated(c, changed);
