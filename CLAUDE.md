@@ -144,6 +144,9 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
   place de l'amont, pour `npm run demo` comme pour `npm run test:e2e:stormlight` (l'essai propre au fork, dans
   `realistic/hud.spec.ts`, est ignoré sans lui). Ne pas passer par `instance.ps1 -Fork` tant que `references.json` de
   l'atelier a une version de retard. Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
+- Recette d'une pré-release du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
+  lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
+  de l'API du fork, `tests/e2e/test-module`).
 - Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` installe son Handbook et son World Guide et crée le monde de base ; son
   peuplement reste à écrire (`realistic/global-setup.ts`), les essais sont ignorés.
 
