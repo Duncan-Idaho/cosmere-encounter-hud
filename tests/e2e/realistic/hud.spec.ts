@@ -4,7 +4,7 @@ import { expect, test as base } from '../fixtures';
 import { DEMO } from '../demo';
 import { join, leave, type Session } from '../foundry';
 import { openHud } from '../hud';
-import { REALISTIC, UNIVERSE } from './demo';
+import { MOVEMENT_KEYS, REALISTIC, UNIVERSE } from './demo';
 import { findAdversaries } from './lookup';
 
 const test = base.extend<{ seated: Session }>({
@@ -199,6 +199,108 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
     expect(after.walk).toBeGreaterThan(0);
     // La colonne de vol reste là, avec son taux.
     await expect(page.locator('.cosmere-movement .cosmere-mode[data-mode="fly"]')).toBeVisible();
+  } finally {
+    await page.evaluate(async (name) => {
+      await game.combat.update({ round: 1, turn: null });
+      for (const combatant of game.combat.combatants) {
+        await combatant.resetActivation();
+        await combatant.onTurnStart();
+      }
+      await game.scenes.active.tokens.getName(name).update({ movementAction: null });
+    }, REALISTIC.radiant);
+  }
+});
+
+test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son déplacement', async ({
+  seated,
+}) => {
+  const { page } = seated;
+  await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
+  const fork = await page.evaluate(
+    () =>
+      typeof (game.modules.get('cosmere-advanced-encounters') as any)?.api?.registerMovement ===
+      'function',
+  );
+  test.skip(!fork, 'Advanced Encounters amont : DEMO_ENCOUNTERS_MANIFEST donne le fork (#91)');
+
+  // Le nom de l'action, retrouvé par son empreinte : il n'est pas écrit ici.
+  const action = await page.evaluate(
+    async ({ name, key }) => {
+      const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
+      token.control({ releaseOthers: true });
+      await ui.ARGON.bind(token);
+      const movementKey = async (systemId: string) => {
+        const data = new TextEncoder().encode(`cosmere-advanced-encounters/movement:${systemId}`);
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+        return [...hash].map((b) => b.toString(16).padStart(2, '0')).join('');
+      };
+      for (const item of game.actors.getName(name).actions) {
+        if ((await movementKey(item.system.id)) === key) return item.name as string;
+      }
+      throw new Error('action de la liste absente du Radieux');
+    },
+    { name: REALISTIC.radiant, key: MOVEMENT_KEYS.listedPower },
+  );
+
+  const budget = () =>
+    page.evaluate(
+      (name) => ({
+        ...game.combat.combatants
+          .find((c: any) => c.actor.name === name)
+          .getFlag('cosmere-advanced-encounters', 'remainingMovementFromLastAction'),
+      }),
+      REALISTIC.radiant,
+    );
+
+  try {
+    for (const mode of ['walk', 'fly']) {
+      const rate = await page.evaluate(
+        async ({ name, mode }) => {
+          const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+          await game.combat.update({ round: 1, turn: null });
+          await combatant.resetActivation();
+          await combatant.onTurnStart();
+          await combatant.markActivated();
+          await game.combat.setCurrentTurnFromCombatant(combatant);
+          await combatant.token.update({ movementAction: mode });
+          await combatant.setFlag(
+            'cosmere-advanced-encounters',
+            'remainingMovementFromLastAction',
+            {
+              walk: 0,
+              swim: 0,
+              fly: 0,
+              blink: 0,
+            },
+          );
+          return game.actors.getName(name).system.movement[mode].rate.value as number;
+        },
+        { name: REALISTIC.radiant, mode },
+      );
+
+      await page
+        .locator('.extended-combat-hud .action-element.item-button')
+        .filter({ hasText: new RegExp(`^\\s*${action}\\s*$`, 'i') })
+        .first()
+        .click();
+      // Les dialogues du système, lus sans se presser : la garde comptait de `useItem`.
+      const dialog = page
+        .locator('dialog button, .application button')
+        .filter({ hasText: /^\s*(Continue|Roll)\s*$/i });
+      for (let step = 0; step < 3; step++) {
+        await page.waitForTimeout(step === 0 ? 2000 : 4000);
+        if ((await dialog.count()) === 0) break;
+        await dialog.last().click();
+      }
+      // Plus que le temps qu'il fallait à la garde pour remettre le budget à 0.
+      await page.waitForTimeout(3000);
+
+      const after = await budget();
+      expect(after[mode]).toBe(rate);
+      await expect(
+        page.locator(`.cosmere-movement .cosmere-mode[data-mode="${mode}"] .cosmere-count-open`),
+      ).not.toHaveText('0');
+    }
   } finally {
     await page.evaluate(async (name) => {
       await game.combat.update({ round: 1, turn: null });

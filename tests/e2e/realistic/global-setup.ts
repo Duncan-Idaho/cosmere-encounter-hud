@@ -1,18 +1,21 @@
 // Instance de l'atelier neuve, modules de règles téléchargés depuis la source, monde peuplé par
 // script. DEMO_UNIVERSE choisit l'univers (demo.ts). DEMO_SANS_MODULE=1 : le module n'est ni lié ni
 // activé (`npm run demo:vierge`), l'humain l'installe lui-même par son manifeste.
+// DEMO_ENCOUNTERS_MANIFEST : manifeste d'un Advanced Encounters à installer à la place de l'amont
+// (le fork, #91).
 import { chromium } from '@playwright/test';
 import { universeModules } from '../content';
 import { DEMO, MODULE_ID } from '../demo';
 import { join, leave } from '../foundry';
 import { INSTANCE_NAME, startInstance } from '../instance';
-import { installModules } from '../premium';
+import { installModules, type ManifestModule } from '../premium';
 import { enableModules, seedWorld } from '../seed';
 import { UNIVERSE } from './demo';
 import { seedStormlight } from './seed';
 
 const WORLD = 'demo';
 const SANS_MODULE = process.env.DEMO_SANS_MODULE === '1';
+const ENCOUNTERS_MANIFEST = process.env.DEMO_ENCOUNTERS_MANIFEST;
 
 export default async function globalSetup(): Promise<() => void> {
   const modules = universeModules(UNIVERSE);
@@ -22,7 +25,10 @@ export default async function globalSetup(): Promise<() => void> {
     process.env.E2E_BASE_URL = instance.url;
     const browser = await chromium.launch();
     try {
-      await installModules(browser, instance.url, modules, WORLD);
+      const byManifest: ManifestModule[] = ENCOUNTERS_MANIFEST
+        ? [{ id: 'cosmere-advanced-encounters', manifest: ENCOUNTERS_MANIFEST }]
+        : [];
+      await installModules(browser, instance.url, modules, WORLD, byManifest);
       const gm = await join(browser, instance.url, DEMO.gm);
       await enableModules(gm.page, [
         'enhancedcombathud',
