@@ -47,8 +47,9 @@ test('le personnage complet et le Radieux sont en place', async ({ gm }) => {
   expect(world.radiant.gravitation).toBe(true);
   expect(world.radiant.walk).toBeGreaterThan(0);
   expect(world.radiant.fly).toBeGreaterThan(0);
-  // Voie héroïque et voie radieuse.
-  expect(world.radiant).toMatchObject({ path: 2, radiantPath: true, surges: 2 });
+  // Voie héroïque et voie radieuse ; deux surges de Marchevent, et le pouvoir de la liste du fork
+  // d’Advanced Encounters (#91).
+  expect(world.radiant).toMatchObject({ path: 2, radiantPath: true, surges: 3 });
   expect(world.radiant.talents).toBeGreaterThanOrEqual(12);
 });
 
