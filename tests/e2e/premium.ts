@@ -14,15 +14,23 @@ async function launchWorld(page: Page, world: string): Promise<void> {
   }, world);
 }
 
+/** Un module installé par l'adresse de son manifeste, publique (un fork, une pré-release). */
+export interface ManifestModule {
+  id: string;
+  manifest: string;
+}
+
 /**
  * Ferme le monde ouvert (par une session MJ, la seule à le pouvoir sans mot de passe
- * d'administration), installe les modules dans leur dernière version, puis rouvre le monde.
+ * d'administration), installe les modules dans leur dernière version, puis ceux donnés par manifeste
+ * (le même identifiant remplace la version déjà installée), puis rouvre le monde.
  */
 export async function installModules(
   browser: Browser,
   baseURL: string,
   ids: string[],
   world: string,
+  byManifest: ManifestModule[] = [],
 ): Promise<void> {
   const { context, page } = await join(browser, baseURL, DEMO.gm);
   try {
@@ -59,6 +67,22 @@ export async function installModules(
         return installed.version as string;
       }, id);
       console.log(`Installé depuis la source : ${id} ${version}`);
+    }
+
+    for (const { id, manifest } of byManifest) {
+      const version = await page.evaluate(
+        async ({ id, manifest }) => {
+          const installed = await (game as any).installPackage({
+            type: 'module',
+            id,
+            manifest,
+            notify: false,
+          });
+          return installed.version as string;
+        },
+        { id, manifest },
+      );
+      console.log(`Installé par manifeste : ${id} ${version}`);
     }
 
     await launchWorld(page, world);

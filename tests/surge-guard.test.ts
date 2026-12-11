@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSurgeGuard, isPowerAction, undoGrowth } from '../src/movement/surge-guard';
+import {
+  createSurgeGuard,
+  encountersRegistersMovement,
+  GUARD_WINDOW,
+  isPowerAction,
+  undoGrowth,
+} from '../src/movement/surge-guard';
 
 const AE = 'cosmere-advanced-encounters';
 const KEY = 'remainingMovementFromLastAction';
@@ -115,5 +121,38 @@ describe('garde des surges', () => {
     c.state.budget = { walk: 30 };
     guard.updated(c, changed);
     expect(c.setFlag).not.toHaveBeenCalled();
+  });
+});
+
+describe('garde des surges avec le fork d’Advanced Encounters', () => {
+  const fork = { api: { registerMovement: () => undefined } };
+
+  it('reconnaît le fork à son API, pas l’amont ni un module absent', () => {
+    expect(encountersRegistersMovement({ get: () => fork })).toBe(true);
+    expect(encountersRegistersMovement({ get: () => ({ api: {} }) })).toBe(false);
+    expect(encountersRegistersMovement({ get: () => ({}) })).toBe(false);
+    expect(encountersRegistersMovement({ get: () => undefined })).toBe(false);
+    expect(encountersRegistersMovement(undefined)).toBe(false);
+  });
+
+  it('laisse le déplacement d’une surge de la liste du fork', () => {
+    const combatant = fakeCombatant({ walk: 0 });
+    const guard = createSurgeGuard(GUARD_WINDOW, () => false);
+    guard.used(combatOf(combatant), surge, {});
+    combatant.state.budget = { walk: 25 };
+    guard.updated(combatant, changed);
+    expect(combatant.setFlag).not.toHaveBeenCalled();
+    expect(combatant.state.budget).toEqual({ walk: 25 });
+  });
+
+  it('décide à chaque usage : le fork peut se déclarer après la garde', () => {
+    let forkReady = false;
+    const combatant = fakeCombatant({ walk: 0 });
+    const guard = createSurgeGuard(GUARD_WINDOW, () => !forkReady);
+    forkReady = true;
+    guard.used(combatOf(combatant), surge, {});
+    combatant.state.budget = { walk: 25 };
+    guard.updated(combatant, changed);
+    expect(combatant.setFlag).not.toHaveBeenCalled();
   });
 });

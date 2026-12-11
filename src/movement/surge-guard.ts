@@ -3,6 +3,10 @@
  * (Gravitation) parle d'un taux de vol et d'une distance, et il ajoute ces cases au budget du
  * combattant. Une surge ne donne pas de déplacement : ce garde remet le budget comme il était avant
  * l'usage d'une action de pouvoir. Le mode du jeton ne change pas (décision de l'humain).
+ *
+ * Le fork `Duncan-Idaho/cosmere-advanced-encounters` (même identifiant) ne lit plus le texte : il
+ * n'ouvre du déplacement que pour les actions de sa liste, dont des actions de pouvoir. Avec lui, la
+ * garde ne fait rien (#91). On le reconnaît à son API, pas à son numéro de version.
  */
 import { ENCOUNTERS_ID } from '../constants';
 
@@ -56,7 +60,17 @@ interface Pending {
   timer: ReturnType<typeof setTimeout>;
 }
 
-export function createSurgeGuard(window = GUARD_WINDOW) {
+interface ModuleList {
+  get(id: string): { api?: { registerMovement?: unknown } } | undefined;
+}
+
+/** Vrai si Advanced Encounters est le fork, qui n'ouvre du déplacement que pour sa liste. */
+export function encountersRegistersMovement(modules: ModuleList | undefined): boolean {
+  return typeof modules?.get(ENCOUNTERS_ID)?.api?.registerMovement === 'function';
+}
+
+/** `active` est relu à chaque usage : l'ordre des `init` entre modules n'est pas garanti. */
+export function createSurgeGuard(window = GUARD_WINDOW, active: () => boolean = () => true) {
   const pending = new Map<string, Pending>();
 
   const release = (id: string) => {
@@ -73,10 +87,11 @@ export function createSurgeGuard(window = GUARD_WINDOW) {
      */
     used(combat: GuardedCombat | null | undefined, item: GuardedItem, actor: unknown): void {
       if (!combat?.started) return;
+      const guarding = active();
       for (const combatant of combat.getCombatantsByActor?.(actor) ?? []) {
         if (!combatant.id) continue;
         release(combatant.id);
-        if (!isPowerAction(item)) continue;
+        if (!guarding || !isPowerAction(item)) continue;
         const before = { ...((combatant.getFlag(ENCOUNTERS_ID, BUDGET_FLAG) ?? {}) as Budget) };
         const id = combatant.id;
         pending.set(id, { before, timer: setTimeout(() => release(id), window) });
@@ -104,7 +119,8 @@ export function createSurgeGuard(window = GUARD_WINDOW) {
 }
 
 export function registerSurgeGuard(): void {
-  const guard = createSurgeGuard();
+  const modules = () => game.modules as unknown as ModuleList | undefined;
+  const guard = createSurgeGuard(GUARD_WINDOW, () => !encountersRegistersMovement(modules()));
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => unknown): void;
   };

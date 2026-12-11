@@ -1,14 +1,14 @@
 // Peuple le monde Stormlight, par l'API de Foundry, depuis une session MJ. Le contenu vient des
 // compendiums des modules installés : rien n'en est écrit ici que de quoi les chercher.
 import type { Page } from '@playwright/test';
-import { ADVERSARIES, REALISTIC } from './demo';
+import { ADVERSARIES, MOVEMENT_KEYS, REALISTIC } from './demo';
 
 const HANDBOOK = 'cosmere-rpg-stormlight-handbook';
 const WORLD_GUIDE = 'cosmere-rpg-stormlight-worldguide';
 
 export async function seedStormlight(page: Page): Promise<void> {
   await page.evaluate(
-    async ({ names, wanted, handbook, guide }) => {
+    async ({ names, wanted, handbook, guide, listedPower }) => {
       const waitFor = async (what: string, test: () => boolean) => {
         const limit = Date.now() + 30_000;
         while (!test()) {
@@ -149,6 +149,20 @@ export async function seedStormlight(page: Page): Promise<void> {
           ),
         'arbre de la Gravitation',
       );
+      // Le pouvoir dont une action est dans la liste intégrée du fork d'Advanced Encounters (#91),
+      // trouvé par l'empreinte de son action, comme le fork la calcule.
+      const movementKey = async (systemId: string) => {
+        const data = new TextEncoder().encode(`cosmere-advanced-encounters/movement:${systemId}`);
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+        return [...hash].map((b) => b.toString(16).padStart(2, '0')).join('');
+      };
+      let listed: any;
+      for (const item of surges.filter((i) => i.type === 'power')) {
+        for (const action of item.actions ?? []) {
+          if ((await movementKey(action.system.id)) === listedPower) listed ??= item;
+        }
+      }
+      if (!listed) throw new Error('monde Stormlight : pouvoir de la liste du fork introuvable');
       const resolve = (uuid: string): Promise<any> => (globalThis as any).fromUuid(uuid);
       const treeTalents = await Promise.all(
         nodes(tree)
@@ -172,6 +186,7 @@ export async function seedStormlight(page: Page): Promise<void> {
           ...talentsOf(radiantPaths, 'windrunner'),
           copy(surge('adh')),
           copy(surge('grv')),
+          copy(listed),
           ...treeTalents,
         ],
       });
@@ -240,6 +255,7 @@ export async function seedStormlight(page: Page): Promise<void> {
       wanted: [...ADVERSARIES] as { key: string; pattern?: string; role?: string }[],
       handbook: HANDBOOK,
       guide: WORLD_GUIDE,
+      listedPower: MOVEMENT_KEYS.listedPower,
     },
   );
 }
