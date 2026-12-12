@@ -142,14 +142,19 @@ export function actorCombatants(
   return entries.sort((a, b) => (phaseOf(a) ?? 4) - (phaseOf(b) ?? 4));
 }
 
-/** L'entrée sur laquelle agit le HUD : celle qui joue, sinon la prochaine à jouer, sinon la dernière. */
+/**
+ * L'entrée sur laquelle agit le HUD : celle qui joue, sinon la dernière dont le tour a commencé
+ * (`activated`, dans l'ordre des phases), sinon la dernière. Comme pour un personnage, un boss garde
+ * l'affichage de son tour rapide jusqu'au début de son tour lent, et celui du tour lent jusqu'au
+ * début du tour suivant, même au round suivant (#94).
+ */
 export function turnEntry(
   combat: CosmereCombat,
   entries: CosmereCombatant[],
 ): CosmereCombatant | null {
   return (
     entries.find((c) => c.id === combat.combatant?.id) ??
-    entries.find((c) => !c.activated) ??
+    [...entries].reverse().find((c) => c.activated) ??
     entries.at(-1) ??
     null
   );

@@ -203,15 +203,18 @@ test('le boss a un bouton par tour, chacun avec son état', async ({ gm, playerS
     elements.map((element) => element.outerHTML.match(/icons\/svg\/[a-z-]+\.svg/)?.[0]),
   );
   expect(new Set(icons).size).toBe(2);
+  // Aucun tour commencé : le HUD montre la dernière entrée, la lente (#94).
+  await expect.poll(() => glyphs(gm, 'action')).toBe('3/3');
 
   await button(startFast!).click();
   await expect(button(endFast!)).toBeVisible();
   await expect.poll(() => glyphs(gm, 'action')).toBe('2/2');
   await button(endFast!).click();
 
-  // Le tour rapide reste en place, terminé ; le lent attend le personnage, encore à jouer.
+  // Le tour rapide reste en place, terminé ; le lent attend le personnage, encore à jouer. Le HUD
+  // montre le tour rapide jusqu'au début du lent, comme pour un personnage (#94).
   await expect(button(doneFast!)).toHaveClass(/ceh-grayed/);
-  await expect.poll(() => glyphs(gm, 'action')).toBe('3/3');
+  await expect.poll(() => glyphs(gm, 'action')).toBe('2/2');
   await expect(button(startSlow!)).toHaveClass(/ceh-grayed/);
   await expect(buttons).toHaveCount(2);
 
@@ -223,8 +226,10 @@ test('le boss a un bouton par tour, chacun avec son état', async ({ gm, playerS
   await mine.button(await label(player, 'end')).click();
 
   await expect(button(startSlow!)).not.toHaveClass(/ceh-grayed/);
+  await expect.poll(() => glyphs(gm, 'action')).toBe('2/2');
   await button(startSlow!).click();
   await expect(button(endSlow!)).toBeVisible();
+  await expect.poll(() => glyphs(gm, 'action')).toBe('3/3');
 });
 
 test('le MJ force l’un ou l’autre tour du boss', async ({ gm }) => {
