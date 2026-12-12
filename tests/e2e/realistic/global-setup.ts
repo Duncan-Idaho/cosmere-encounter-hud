@@ -13,9 +13,10 @@ import { DEMO, MODULE_ID } from '../demo';
 import { join, leave } from '../foundry';
 import { INSTANCE_NAME, startInstance } from '../instance';
 import { installModules, type ManifestModule } from '../premium';
-import { enableModules, seedWorld } from '../seed';
+import { enableModules } from '../seed';
 import { UNIVERSE } from './demo';
 import { seedStormlight } from './seed';
+import { seedMistborn } from './seed-mistborn';
 
 const WORLD = 'demo';
 const SANS_MODULE = process.env.DEMO_SANS_MODULE === '1';
@@ -47,9 +48,8 @@ export default async function globalSetup(): Promise<() => void> {
         ...modules,
         ...LINKED.map(linkedId),
       ]);
-      // Mistborn : modules installés et monde de base, en attendant son script de peuplement.
-      if (UNIVERSE === 'stormlight') await seedStormlight(gm.page);
-      else await seedWorld(gm.page);
+      if (UNIVERSE === 'mistborn') await seedMistborn(gm.page);
+      else await seedStormlight(gm.page);
       await leave(gm);
     } finally {
       await browser.close();

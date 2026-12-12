@@ -48,18 +48,16 @@ export async function installModules(
       { timeout: 90_000 },
     );
 
-    page.on('console', (m) => m.text().startsWith('DIAG') && console.log(m.text()));
     page.setDefaultTimeout(TIMEOUT);
     for (const id of ids) {
       const version = await page.evaluate(async (id) => {
         const setup = game as any;
         // Le serveur interroge foundryvtt.com : au-delà du délai du client, la liste revient vide.
         let list = await setup.getPackages({ type: 'module' });
-        for (let attempt = 1; list.size === 0 && attempt < 10; attempt++) {
-          console.log(`DIAG liste vide, essai ${attempt + 1}`);
+        // Dix essais n'ont pas toujours suffi ; chacun dure au plus les 30 s du client.
+        for (let attempt = 2; list.size === 0 && attempt <= 20; attempt++) {
           list = await setup.getPackages({ type: 'module' });
         }
-        console.log(`DIAG liste ${list.size}`);
         const listed = list.get(id);
         if (!listed)
           throw new Error(`${id} : absent de la liste des paquets de Foundry (réseau ?)`);

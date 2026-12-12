@@ -6,4 +6,4 @@ import stormlight from './playwright.stormlight.config';
 process.env.E2E_KEEP ??= '1';
 process.env.E2E_INSTANCE ??= 'hud-demo';
 
-export default defineConfig(stormlight, { testMatch: 'world.spec.ts' });
+export default defineConfig(stormlight, { testMatch: ['world.spec.ts', 'mistborn-world.spec.ts'] });

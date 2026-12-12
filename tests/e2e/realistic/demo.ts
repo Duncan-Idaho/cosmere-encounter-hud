@@ -1,4 +1,4 @@
-/** `stormlight` (défaut) ou `mistborn`, qui n'a pas encore son script de peuplement. */
+/** `stormlight` (défaut) ou `mistborn`. */
 export const UNIVERSE = process.env.DEMO_UNIVERSE ?? 'stormlight';
 
 /** Le monde réaliste : noms donnés par le script. Ceux des adversaires viennent des compendiums. */
@@ -6,6 +6,8 @@ export const REALISTIC = {
   player: 'Joueur démo',
   hero: 'Héros démo',
   radiant: 'Radieux démo',
+  /** Le personnage aux pouvoirs métalliques du monde Mistborn, à la place du Radieux. */
+  allomancer: 'Allomancien démo',
   scene: 'Scène démo',
 };
 
@@ -21,9 +23,18 @@ export const MOVEMENT_KEYS = {
   falsePower: '13b324eb76e870e020db71ac1d6ea5c9b510db355c4e8652bac83745a2859365',
 };
 
-/** Adversaires, importés tels quels du bestiaire du World Guide : la forme chanteuse, ou le rôle. */
-export const ADVERSARIES = [
+const STORMLIGHT_ADVERSARIES = [
   { key: 'war', pattern: 'warform' },
   { key: 'agile', pattern: 'nimbleform' },
   { key: 'boss', role: 'boss' },
-] as const;
+];
+
+const MISTBORN_ADVERSARIES = [
+  { key: 'hazekiller', pattern: '^hazekiller$' },
+  { key: 'koloss', pattern: '^koloss veteran$' },
+  { key: 'boss', pattern: '^mistborn assassin$' },
+];
+
+/** Adversaires, importés tels quels du bestiaire du World Guide : leur nom, ou leur rôle. */
+export const ADVERSARIES: { key: string; pattern?: string; role?: string }[] =
+  UNIVERSE === 'mistborn' ? MISTBORN_ADVERSARIES : STORMLIGHT_ADVERSARIES;

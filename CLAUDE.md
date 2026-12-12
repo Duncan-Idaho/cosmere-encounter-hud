@@ -31,6 +31,7 @@ npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
 npm run test:e2e   # dans Foundry, voir plus bas
+npm run test:e2e:stormlight   # monde réaliste (:mistborn pour Mistborn), voir plus bas
 npm run demo       # monde réaliste laissé en marche, voir plus bas
 npm run test:release   # installe une release publiée (MANIFEST_URL) ; procédure dans le README
 ```
@@ -128,6 +129,8 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
   démo » propriétaire des deux personnages. Les objets des personnages viennent du Handbook ; chacun tient deux armes
   (un jeu tenable), les autres restent dans l'inventaire ; la vitesse de vol est fixée par le script.
 - `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, puis arrêt.
+- `npm run test:e2e:mistborn` : de même sur le monde Mistborn (essais `mistborn-*.spec.ts` et `unarmed.spec.ts` ;
+  ceux propres à Stormlight sont ignorés). Gestes communs aux deux peuplements : `realistic/seed-tools.ts`.
 - Étude de mise en page (#26) : `realistic/layout.spec.ts` mesure, par écran, échelle et barre latérale, la place de la
   barre avant la saisie de conversation ou la barre latérale, et ce qui y tient en petits boutons (calculs dans
   `tests/e2e/layout/capacity.ts`). Rapport chiffré `test-results/…/mesures.md` ; maquettes dans `docs/maquettes.html`.
@@ -147,8 +150,12 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
 - Recette d'une pré-release du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
   lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
   de l'API du fork, `tests/e2e/test-module`).
-- Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` installe son Handbook et son World Guide et crée le monde de base ; son
-  peuplement reste à écrire (`realistic/global-setup.ts`), les essais sont ignorés.
+- Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` (puis `npm run demo`) installe son Handbook et son World Guide et crée
+  « Héros démo » et « Allomancien démo » (Fils-des-brumes : fer, acier, potin, avec leurs talents et une fiole de
+  chacun), à « Joueur démo », un tueur de brumeux, un koloss vétéran et un boss assassin Fils-des-brumes importés tels
+  quels, combat démarré.
+- La liste des paquets de Foundry revient parfois vide (le serveur interroge foundryvtt.com et le client abandonne
+  après 30 s) : la mise en place réessaie, ce qui peut durer plusieurs minutes.
 
 ### Essai à la main dans Foundry
 
