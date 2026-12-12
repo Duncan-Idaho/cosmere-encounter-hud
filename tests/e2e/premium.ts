@@ -52,7 +52,13 @@ export async function installModules(
     for (const id of ids) {
       const version = await page.evaluate(async (id) => {
         const setup = game as any;
-        const listed = (await setup.getPackages({ type: 'module' })).get(id);
+        // Le serveur interroge foundryvtt.com : au-delà du délai du client, la liste revient vide.
+        let list = await setup.getPackages({ type: 'module' });
+        // Dix essais n'ont pas toujours suffi ; chacun dure au plus les 30 s du client.
+        for (let attempt = 2; list.size === 0 && attempt <= 20; attempt++) {
+          list = await setup.getPackages({ type: 'module' });
+        }
+        const listed = list.get(id);
         if (!listed)
           throw new Error(`${id} : absent de la liste des paquets de Foundry (réseau ?)`);
         if (listed.protected && !listed.owned) {
