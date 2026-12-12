@@ -210,17 +210,30 @@ describe('entrées d’un acteur', () => {
     expect(entries.map((c) => c.id)).toEqual(['rapide', 'lente']);
   });
 
-  it('propose la rapide, puis la lente, et l’entrée courante en priorité', () => {
+  it('montre l’entrée qui joue, sinon la dernière dont le tour a commencé (#94)', () => {
     const fast = boss('rapide', 'fast');
     const slow = boss('lente', 'slow');
 
-    expect(turnEntry(combat([fast, slow]), [fast, slow])).toBe(fast);
-    fast.activated = true;
+    // Aucun tour commencé (début du combat, ou round suivant) : la dernière jouée, la lente.
     expect(turnEntry(combat([fast, slow]), [fast, slow])).toBe(slow);
+    // Le tour rapide commence et se joue.
+    fast.activated = true;
     expect(turnEntry(combat([fast, slow], { turn: 0 }), [fast, slow])).toBe(fast);
+    // Tour rapide fini, jusqu'au début du tour lent (phase des adversaires lents comprise).
+    expect(turnEntry(combat([fast, slow]), [fast, slow])).toBe(fast);
+    // Le tour lent commence, puis se termine : il reste affiché.
     slow.activated = true;
+    expect(turnEntry(combat([fast, slow], { turn: 1 }), [fast, slow])).toBe(slow);
     expect(turnEntry(combat([fast, slow]), [fast, slow])).toBe(slow);
     expect(turnEntry(combat([]), [])).toBeNull();
+  });
+
+  it('un boss qui ne joue que son tour lent le montre dès son début', () => {
+    const fast = boss('rapide', 'fast');
+    const slow = boss('lente', 'slow');
+    slow.activated = true;
+
+    expect(turnEntry(combat([fast, slow]), [fast, slow])).toBe(slow);
   });
 
   it('fait attendre les PJ lents tant que le boss n’a pas joué son tour rapide', () => {
