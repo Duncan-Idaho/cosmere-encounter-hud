@@ -1,4 +1,4 @@
-// Instance de l'atelier neuve, modules de règles téléchargés depuis la source, monde peuplé par
+// Instance de test neuve, modules de règles téléchargés depuis la source, monde peuplé par
 // script. DEMO_UNIVERSE choisit l'univers (demo.ts). DEMO_SANS_MODULE=1 : le module n'est ni lié ni
 // activé (`npm run demo:vierge`), l'humain l'installe lui-même par son manifeste.
 // DEMO_ENCOUNTERS_MANIFEST : manifeste d'un Advanced Encounters à installer à la place de l'amont

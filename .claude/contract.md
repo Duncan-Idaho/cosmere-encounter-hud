@@ -19,7 +19,7 @@ la publication par manifeste en place, #4). Une release stable n'est publiée qu
 ## Validation
 
 `npm run build`, `npm run typecheck`, `npm run lint` et `npm test` verts en local, puis la CI verte. Un changement
-visible en jeu est essayé dans une instance de l'atelier ; ce qui n'a pas pu l'être est dit dans l'issue.
+visible en jeu est essayé dans une instance de test ; ce qui n'a pas pu l'être est dit dans l'issue.
 
 ## Fusion
 

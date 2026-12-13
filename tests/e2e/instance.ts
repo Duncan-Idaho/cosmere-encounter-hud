@@ -1,12 +1,11 @@
-// Instance Foundry de l'atelier (scripts/instance.ps1, lu dans origin/main) : lancement, port, arrêt par pid.
-// Les données restent dans %LOCALAPPDATA%\foundry-atelier, jamais dans le profil Foundry de l'humain.
+// Instance Foundry de test (tests/e2e/lanceur/instance.ps1) : lancement, port, arrêt par pid.
+// Les données restent sous la racine du lanceur (FOUNDRY_TEST_ROOT), jamais dans le profil Foundry de la machine.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -16,9 +15,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { assertInstanceName } from './content';
 
-const ATELIER =
-  process.env.FOUNDRY_ATELIER ?? 'C:\\Users\\edoua\\gw\\projects\\foundry-atelier\\repo';
-const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+const LAUNCHER = path.resolve('tests/e2e/lanceur/instance.ps1');
+const TAR = path.join(process.env.SystemRoot!, 'System32', 'tar.exe');
 
 const QUENCH = {
   version: '0.10.0',
@@ -31,7 +29,7 @@ export const GENERATION = Number(process.env.E2E_FOUNDRY ?? '13');
 /**
  * Paquets publiés installés à la main en V14, faute de version qui la déclare : le système et Advanced
  * Encounters (leur `maximum` est retiré dans l'instance d'essai seulement), et Argon 6 (`E2E_ARGON=6`), que
- * l'atelier n'installe pas (il installe Argon 5.1.0).
+ * le manifeste du lanceur n'installe pas (il installe Argon 5.1.0).
  */
 const PACKAGES = {
   system: {
@@ -48,7 +46,7 @@ const PACKAGES = {
   },
 } as const;
 
-/** Argon des essais en V14 : 5 (celui de l'atelier, défaut) ou 6. */
+/** Argon des essais en V14 : 5 (celui du manifeste, défaut) ou 6. */
 export const ARGON =
   GENERATION >= 14 && process.env.E2E_ARGON === '6' ? 6 : GENERATION >= 14 ? 5 : 4;
 
@@ -58,38 +56,18 @@ export const INSTANCE_NAME =
     `hud-e2e-${createHash('sha256').update(process.cwd().toLowerCase()).digest('hex').slice(0, 8)}`) +
   (GENERATION === 13 ? '' : `-v${GENERATION}`);
 
+let root: string | undefined;
+/** Racine des instances, telle que le lanceur la retient. */
+const testRoot = () =>
+  (root ??= execFileSync('pwsh', launcherCommand('racine'), { encoding: 'utf8' }).trim());
+
 /** Dossier de l'instance : données Foundry, journal, fiche du serveur. */
-export const instanceFolder = () =>
-  path.join(process.env.LOCALAPPDATA!, 'foundry-atelier', 'instances', INSTANCE_NAME);
+export const instanceFolder = () => path.join(testRoot(), 'instances', INSTANCE_NAME);
 
 export interface Instance {
   url: string;
   /** Arrête le serveur par son pid ; l'instance reste sur le disque pour le débogage. */
   stop(): void;
-}
-
-/** Extrait scripts/ et references.json de l'atelier dans un dossier temporaire neuf. */
-function extractAtelier(): string {
-  try {
-    execFileSync('git', ['-C', ATELIER, 'fetch', 'origin'], { stdio: 'pipe', timeout: 60_000 });
-  } catch {
-    console.warn("Atelier : fetch impossible, origin/main tel qu'il est (peut-être en retard).");
-  }
-  const target = mkdtempSync(path.join(tmpdir(), 'foundry-atelier-'));
-  const archive = path.join(target, 'atelier.tar');
-  execFileSync('git', [
-    '-C',
-    ATELIER,
-    'archive',
-    '--format=tar',
-    '-o',
-    archive,
-    'origin/main',
-    'references.json',
-    'scripts',
-  ]);
-  execFileSync(TAR, ['-xf', archive, '-C', target]);
-  return target;
 }
 
 /** Télécharge Quench (une fois, somme vérifiée) et rend le dossier du module. */
@@ -149,7 +127,7 @@ function openManifest(file: string): void {
 
 /**
  * V14 : le système publié et Advanced Encounters, au manifeste ouvert. Le système est copié dans les données
- * de l'instance (l'atelier ne l'installe pas en V14), Advanced Encounters est lié (un module lié remplace la
+ * de l'instance (le manifeste n'en a pas pour la V14), Advanced Encounters est lié (un module lié remplace la
  * référence de même identifiant), Argon 6 aussi sur demande. Le monde est écrit avant le lancement : la
  * création par `/setup` échoue en V14. Rend les dossiers à lier en plus.
  */
@@ -180,50 +158,39 @@ export async function prepareV14(world: string): Promise<string[]> {
 
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
 
-function runInstanceScript(atelier: string, args: string): void {
-  const script = path.join(atelier, 'scripts', 'instance.ps1');
-  // -Command et non -File : -File ne sait pas passer un tableau à -Module.
-  execFileSync(
-    'pwsh',
-    [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      `[Console]::OutputEncoding = [Text.UTF8Encoding]::new(); $ErrorActionPreference = 'Stop'; & ${quote(script)} ${args}`,
-    ],
-    { stdio: 'inherit', timeout: 600_000 },
-  );
+/** Commande PowerShell qui appelle le lanceur ; -Command et non -File : -File ne passe pas un tableau à -Module. */
+const launcherCommand = (args: string) => [
+  '-NoProfile',
+  '-NonInteractive',
+  '-Command',
+  `[Console]::OutputEncoding = [Text.UTF8Encoding]::new(); $ErrorActionPreference = 'Stop'; & ${quote(LAUNCHER)} ${args}`,
+];
+
+function runInstanceScript(args: string): void {
+  execFileSync('pwsh', launcherCommand(args), { stdio: 'inherit', timeout: 600_000 });
 }
 
 /** Repart d'une instance neuve, lie les modules et démarre Foundry sur un port libre de 127.0.0.1. */
 export async function startInstance(modules: string[], world = 'demo'): Promise<Instance> {
   assertInstanceName(INSTANCE_NAME);
-  const atelier = extractAtelier();
   const name = `-Nom ${quote(INSTANCE_NAME)}`;
   const stop = () => {
-    try {
-      runInstanceScript(atelier, `arreter ${name}`);
-    } finally {
-      rmSync(atelier, { recursive: true, force: true });
-    }
+    runInstanceScript(`arreter ${name}`);
   };
 
   try {
     // Supprimer d'abord : le monde de démonstration est recréé à chaque lancement.
-    runInstanceScript(atelier, `supprimer ${name}`);
+    runInstanceScript(`supprimer ${name}`);
     const linked = GENERATION === 13 ? modules : [...modules, ...(await prepareV14(world))];
     const generation = GENERATION === 13 ? '' : ` -Generation ${GENERATION}`;
-    // La licence signée de l'atelier suffit ; le fichier de secrets ne sert qu'à la première activation.
+    // La licence signée de la racine suffit ; le fichier de secrets ne sert qu'à la première activation.
     const secrets = process.env.FOUNDRY_SECRETS_FILE
       ? ` -Secrets ${quote(path.resolve(process.env.FOUNDRY_SECRETS_FILE))}`
       : '';
     const list = linked.map((dir) => quote(path.resolve(dir))).join(',');
     // Sans module à lier : l'essai de publication installe le sien par son manifeste.
     const link = list ? ` -Module ${list}` : '';
-    runInstanceScript(
-      atelier,
-      `lancer ${name}${generation} -Monde ${quote(world)}${link}${secrets}`,
-    );
+    runInstanceScript(`lancer ${name}${generation} -Monde ${quote(world)}${link}${secrets}`);
 
     const record = path.join(instanceFolder(), 'instance.json');
     const { port } = JSON.parse(readFileSync(record, 'utf8')) as { port: number };
