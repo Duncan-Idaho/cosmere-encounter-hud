@@ -67,5 +67,6 @@
   "cosmere-encounter-hud.settings.forceGrayed.none": "Nobody",
   "cosmere-encounter-hud.settings.forceGrayed.gm": "GM only",
   "cosmere-encounter-hud.settings.forceGrayed.all": "Everyone",
-  "cosmere-encounter-hud.warning.argonTooOld": "Encounter HUD: Foundry 14 needs Argon (Combat HUD) 5 or later. Update it in Add-on Modules."
+  "cosmere-encounter-hud.warning.argonTooOld": "Encounter HUD: Foundry 14 needs Argon (Combat HUD) 5 or later. Update it in Add-on Modules.",
+  "cosmere-encounter-hud.warning.compactStyle": "Encounter HUD does not support Argon's compact style: the classic style has been restored."
 }

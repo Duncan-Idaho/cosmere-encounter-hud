@@ -5,6 +5,7 @@ import { watchMacroDrop } from './argon/macro-drop';
 import { argonTooOld, replaceModuleCheck } from './argon/module-check';
 import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
+import { refuseCompactStyle } from './argon/style';
 import { watchTooltipHover } from './argon/tooltip-hover';
 import { MODULE_ID, SYSTEM_ID } from './constants';
 import { registerSurgeGuard } from './movement/surge-guard';
@@ -26,6 +27,7 @@ Hooks.once('init', () => {
 Hooks.on('argonInit', (coreHud) => {
   registerArgon(coreHud, game.system!.id);
   if (game.system!.id !== SYSTEM_ID) return;
+  refuseCompactStyle();
   watchBar();
   watchDrawer();
   watchTravel();

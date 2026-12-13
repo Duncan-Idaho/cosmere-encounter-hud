@@ -132,7 +132,8 @@ installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rappo
   essais qui en dépendent échouent en V14 : ce n'est pas un défaut du HUD.
 - Sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue : le combat de démonstration n'y a pas de scène.
 - Argon 6 ouvre au MJ un dialogue de choix du style, qui prend le clavier : `seed.ts` le marque comme vu.
-- Onglet des états d'Argon 5/6 : `conditions.spec.ts` ; captures des styles d'Argon 6 : `styles.spec.ts`.
+- Onglet des états d'Argon 5/6 : `conditions.spec.ts`. Style compact d'Argon 6 refusé (décision de l'humain, #101 :
+  `src/argon/style.ts`) : `styles.spec.ts`.
 
 ### Modules de règles (Stormlight, Mistborn) : toujours depuis la source
 
