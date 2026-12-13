@@ -101,7 +101,10 @@ test('un clic sur la colonne vol choisit le mode, et le déplacement y est compt
     await page.evaluate(
       async ({ name, origin }) => {
         await game.combat.update({ round: 1, turn: null });
-        for (const combatant of game.combat.combatants) {
+        // Relu par identifiant : Advanced Encounters peut recréer des combattants pendant la boucle.
+        for (const id of [...game.combat.combatants.keys()]) {
+          const combatant = game.combat.combatants.get(id);
+          if (!combatant?.parent) continue;
           await combatant.resetActivation();
           await combatant.onTurnStart();
           await combatant.unsetFlag('cosmere-encounter-hud', 'travel');
@@ -202,7 +205,10 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
   } finally {
     await page.evaluate(async (name) => {
       await game.combat.update({ round: 1, turn: null });
-      for (const combatant of game.combat.combatants) {
+      // Relu par identifiant : Advanced Encounters peut recréer des combattants pendant la boucle.
+      for (const id of [...game.combat.combatants.keys()]) {
+        const combatant = game.combat.combatants.get(id);
+        if (!combatant?.parent) continue;
         await combatant.resetActivation();
         await combatant.onTurnStart();
       }
@@ -211,7 +217,7 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
   }
 });
 
-test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son déplacement', async ({
+test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son déplacement, en marche même en vol', async ({
   seated,
 }) => {
   const { page } = seated;
@@ -273,7 +279,8 @@ test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son dé
               blink: 0,
             },
           );
-          return game.actors.getName(name).system.movement[mode].rate.value as number;
+          // Un déplacement au sol : la vitesse de marche, même en vol (fork #18).
+          return game.actors.getName(name).system.movement.walk.rate.value as number;
         },
         { name: REALISTIC.radiant, mode },
       );
@@ -296,15 +303,19 @@ test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son dé
       await page.waitForTimeout(3000);
 
       const after = await budget();
-      expect(after[mode]).toBe(rate);
+      expect(after.walk).toBe(rate);
+      expect(after.fly).toBe(0);
       await expect(
-        page.locator(`.cosmere-movement .cosmere-mode[data-mode="${mode}"] .cosmere-count-open`),
+        page.locator('.cosmere-movement .cosmere-mode[data-mode="walk"] .cosmere-count-open'),
       ).not.toHaveText('0');
     }
   } finally {
     await page.evaluate(async (name) => {
       await game.combat.update({ round: 1, turn: null });
-      for (const combatant of game.combat.combatants) {
+      // Relu par identifiant : Advanced Encounters peut recréer des combattants pendant la boucle.
+      for (const id of [...game.combat.combatants.keys()]) {
+        const combatant = game.combat.combatants.get(id);
+        if (!combatant?.parent) continue;
         await combatant.resetActivation();
         await combatant.onTurnStart();
       }
