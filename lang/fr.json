@@ -66,5 +66,6 @@
   "cosmere-encounter-hud.settings.forceGrayed.hint": "Les boutons de tour sont grisés quand les règles ne les permettent pas (pas votre phase, vitesse verrouillée). Choisir qui peut tout de même les utiliser, par exemple pour prendre un tour.",
   "cosmere-encounter-hud.settings.forceGrayed.none": "Personne",
   "cosmere-encounter-hud.settings.forceGrayed.gm": "MJ seulement",
-  "cosmere-encounter-hud.settings.forceGrayed.all": "Tout le monde"
+  "cosmere-encounter-hud.settings.forceGrayed.all": "Tout le monde",
+  "cosmere-encounter-hud.warning.argonTooOld": "Encounter HUD : Foundry 14 demande Argon (Combat HUD) 5 ou plus. Mettez-le à jour dans les modules."
 }

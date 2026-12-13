@@ -1,5 +1,6 @@
 // Le tiroir des compétences : une grille d'icônes par groupe, dans le tiroir d'Argon.
 import { MODULE_ID } from '../constants';
+import { changeCondition, conditionLevel, type ConditionActor } from '../conditions/levels';
 import { calculation, formatModifier, rows, skillGroups, type SkillEntry } from '../skills/model';
 import type { ArgonClasses, ArgonDrawerPanel, ArgonComponentClass } from '../types/argon';
 import type { CosmereSkillActor } from '../types/cosmere';
@@ -60,6 +61,15 @@ export function createDrawerPanel({
 
     get title() {
       return `${MODULE_ID}.drawer.title`;
+    }
+
+    // Onglet « états » d'Argon 5 et 6 (Argon 4 ne les appelle pas) : Épuisé se cumule.
+    getConditionLevel(status: { id: string }) {
+      return conditionLevel(this.actor as unknown as ConditionActor, status.id);
+    }
+
+    async changeCondition(status: { id: string }, delta: number) {
+      await changeCondition(this.actor as unknown as ConditionActor, status.id, delta);
     }
 
     _expandPanel(index: number | string | null) {

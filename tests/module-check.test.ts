@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { replaceModuleCheck } from '../src/argon/module-check';
+import { argonTooOld, replaceModuleCheck } from '../src/argon/module-check';
 import type { ArgonCoreHud } from '../src/types/argon';
 
 describe('replaceModuleCheck', () => {
@@ -27,5 +27,15 @@ describe('replaceModuleCheck', () => {
     expect(warn).toHaveBeenCalledTimes(2);
     expect(CoreHud.prototype).not.toHaveProperty('performModuleCheck');
     warn.mockRestore();
+  });
+});
+
+describe('argonTooOld', () => {
+  it('refuse Argon 4 en V14 seulement', () => {
+    expect(argonTooOld(14, '4.1.2')).toBe(true);
+    expect(argonTooOld(13, '4.1.2')).toBe(false);
+    expect(argonTooOld(14, '5.1.0')).toBe(false);
+    expect(argonTooOld(14, '6.0.4')).toBe(false);
+    expect(argonTooOld(14, undefined)).toBe(false);
   });
 });

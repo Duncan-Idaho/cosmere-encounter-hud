@@ -185,3 +185,27 @@ describe('hauteur du tiroir ouvert', () => {
     expect(open({ offsetHeight: 0 })).toBe('313px');
   });
 });
+
+describe('onglet des états (Argon 5 et 6)', () => {
+  it('lit le niveau d’Épuisé et le change par l’acteur', async () => {
+    vi.stubGlobal('CONFIG', {
+      COSMERE: { ...fakeConfig(), statuses: { exhausted: { stackable: true } } },
+    });
+    const update = vi.fn();
+    const actor = {
+      statuses: new Set(['exhausted']),
+      appliedEffects: [{ statuses: new Set(['exhausted']), stacks: 2, isCondition: true, update }],
+      toggleStatusEffect: vi.fn(),
+    };
+    const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
+    const panel = new Panel() as unknown as {
+      getConditionLevel(status: { id: string }): { value: number } | null;
+      changeCondition(status: { id: string }, delta: number): Promise<void>;
+    };
+    Object.defineProperty(panel, 'actor', { value: actor });
+
+    expect(Number(panel.getConditionLevel({ id: 'exhausted' })!.value)).toBe(2);
+    await panel.changeCondition({ id: 'exhausted' }, -1);
+    expect(update).toHaveBeenCalledWith({ system: { stacks: 1 } });
+  });
+});
