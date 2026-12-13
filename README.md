@@ -4,7 +4,7 @@ Combat HUD for the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg) 
 [Argon](https://github.com/theripper93/enhancedcombathud).
 
 > [!WARNING]
-> **AI notice:** this module is written by an AI (Claude), under human direction.
+> **AI notice:** this module is written by an AI (Claude), under human direction. A personal module, shared publicly in case it helps someone else. It is written with AI assistance and developed separately: it is not affiliated with The Metalworks or with any community module, and it does not aim to replace any of them. No contributions or requests are sent to those projects.
 > For a HUD written by a human, see boxfriend's module:
 > [enhancedcombathud-cosmere](https://github.com/boxfriend/enhancedcombathud-cosmere).
 
