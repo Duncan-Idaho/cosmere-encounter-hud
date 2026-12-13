@@ -62,7 +62,26 @@ export async function seedWorld(page: Page): Promise<void> {
       (i) => i.system.id === 'basic-actions-pack',
       'pack d’actions de base',
     );
-    await character.createEmbeddedDocuments('Item', [pack.toObject()]);
+    if (pack.system.events.size) {
+      await character.createEmbeddedDocuments('Item', [pack.toObject()]);
+    } else {
+      // Foundry 14 avec le système 3.1.2 non porté : les événements des objets sont perdus au chargement, le
+      // pack n'accorde rien. Accorder à sa place ce qu'il accorderait, lu dans l'index brut du compendium.
+      const index = await game.packs
+        .get('cosmere-rpg.actions')
+        .getIndex({ fields: ['system.id', 'system.events'] });
+      const events = Object.values<any>(
+        index.find((entry: any) => entry.system?.id === 'basic-actions-pack')?.system?.events ?? {},
+      );
+      const uuids = events
+        .filter((event) => event.event === 'add-to-actor' && event.handler?.type === 'grant-items')
+        .flatMap((event) => event.handler.items.map((item: any) => item.uuid as string));
+      const granted = await Promise.all(uuids.map((uuid) => fromUuid(uuid)));
+      await character.createEmbeddedDocuments(
+        'Item',
+        granted.map((item: any) => item.toObject()),
+      );
+    }
     await waitFor('octroi du pack d’actions', () => {
       const ids = character.actions.map((a: any) => a.system.id);
       return ids.length >= 18 && !ids.includes('basic-actions-pack');

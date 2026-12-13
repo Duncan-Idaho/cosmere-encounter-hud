@@ -36,8 +36,11 @@ const MARGIN = 8;
  */
 function fitHeight(drawer: HTMLElement): void {
   const toggle = drawer.querySelector<HTMLElement>('.ability-toggle');
-  const panel = drawer.querySelector<HTMLElement>('.collapsible-panel');
-  if (!toggle?.offsetHeight || !panel || panel.style.maxHeight === '0px') return;
+  // Argon 5 et 6 ont plusieurs onglets (compétences, états) : celui qui est ouvert.
+  const panel = [...drawer.querySelectorAll<HTMLElement>('.collapsible-panel')].find(
+    (candidate) => candidate.style.maxHeight !== '0px',
+  );
+  if (!toggle?.offsetHeight || !panel) return;
   const { top, height } = toggle.getBoundingClientRect();
   const room = Math.floor(top / (height / toggle.offsetHeight)) - MARGIN;
   if (room > 0) panel.style.maxHeight = `${room}px`;

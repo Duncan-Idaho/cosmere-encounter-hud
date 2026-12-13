@@ -30,7 +30,8 @@ export default async function globalSetup(): Promise<() => void> {
       await browser.close();
     }
   } catch (error) {
-    instance.stop();
+    // Déboguer une mise en place ratée : E2E_KEEP laisse aussi le serveur en marche.
+    stop();
     throw error;
   }
   return stop;
