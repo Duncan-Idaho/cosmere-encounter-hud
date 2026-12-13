@@ -48,23 +48,37 @@ interface WorldOrPackMacro {
   pack?: string | null;
 }
 
+interface WorldMacro {
+  id: string | null;
+  _stats?: { compendiumSource?: string | null };
+}
+
 interface MacroApi {
   macros: {
-    find(
-      f: (m: { getFlag(s: string, k: string): unknown }) => boolean,
-    ): { id: string | null } | undefined;
+    find(f: (m: WorldMacro) => boolean): WorldMacro | undefined;
     fromCompendium(m: unknown): object;
   };
 }
 
 /**
+ * La macro du monde déjà importée depuis ce compendium. La source se lit dans `_stats` :
+ * Foundry 14 n'a plus `flags.core.sourceId`, et le lire en 13 avertit.
+ */
+export function importedMacro(
+  macros: Pick<MacroApi['macros'], 'find'>,
+  uuid: string,
+): WorldMacro | undefined {
+  return macros.find((m) => m._stats?.compendiumSource === uuid);
+}
+
+/**
  * La barre de macros ne range que des macros du monde : une macro de compendium y est d'abord
- * importée (une fois : la source est notée dans `flags.core.sourceId` par `fromCompendium`).
+ * importée (une fois : `fromCompendium` note la source dans `_stats.compendiumSource`).
  */
 async function worldMacro(macro: WorldOrPackMacro, uuid: string): Promise<{ id: string | null }> {
   if (!macro.pack) return macro;
   const world = game as unknown as MacroApi;
-  const known = world.macros.find((m) => m.getFlag('core', 'sourceId') === uuid);
+  const known = importedMacro(world.macros, uuid);
   if (known) return known;
   return (await Macro.create(world.macros.fromCompendium(macro) as never)) as { id: string | null };
 }
