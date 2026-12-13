@@ -31,6 +31,11 @@ export async function seedWorld(page: Page): Promise<void> {
       return found;
     };
 
+    // Argon 6 demande au MJ, une fois, de choisir son style : le dialogue couvrirait les essais (et prend le
+    // clavier). Le style reste classique ; l'essai des styles le change lui-même.
+    if (game.settings.settings.has('enhancedcombathud.styleOnboarding')) {
+      await game.settings.set('enhancedcombathud', 'styleOnboarding', true);
+    }
     // Quench parcourt les fichiers (instantanés) avant chaque lancement, même chez un joueur.
     const permissions = foundry.utils.deepClone(game.permissions);
     permissions.FILES_BROWSE = [...new Set([...permissions.FILES_BROWSE, CONST.USER_ROLES.PLAYER])];
