@@ -8,7 +8,7 @@ import { enableModules, seedWorld } from './seed';
 export default async function globalSetup(): Promise<() => void> {
   // dist/ : le module construit (`npm run build`, fait par `npm run test:e2e`).
   const modules = ['dist', await fetchQuench(), 'tests/e2e/quench-module'];
-  const instance = startInstance(modules);
+  const instance = await startInstance(modules);
   const stop = () => {
     if (process.env.E2E_KEEP) {
       console.log(`Instance laissée en marche (E2E_KEEP) : ${instance.url}`);
@@ -30,7 +30,8 @@ export default async function globalSetup(): Promise<() => void> {
       await browser.close();
     }
   } catch (error) {
-    instance.stop();
+    // Déboguer une mise en place ratée : E2E_KEEP laisse aussi le serveur en marche.
+    stop();
     throw error;
   }
   return stop;

@@ -16,3 +16,12 @@ export function replaceModuleCheck(coreHud: Pick<ArgonCoreHud, 'prototype'> | un
   coreHud.prototype.performModuleCheck = () => {};
   return true;
 }
+
+/**
+ * Argon 4 ne déclare pas de version maximale de Foundry : il se charge en V14, où il faut Argon 5 ou plus.
+ * Vrai quand l'Argon installé ne convient pas à la génération de Foundry.
+ */
+export function argonTooOld(generation: number, argonVersion: string | undefined): boolean {
+  const major = Number.parseInt(argonVersion ?? '', 10);
+  return generation >= 14 && Number.isFinite(major) && major < 5;
+}

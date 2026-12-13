@@ -8,7 +8,8 @@ const skill = (page: Page, id: string) => drawer(page).locator(`.ceh-skill[data-
 
 async function openDrawer(page: Page): Promise<void> {
   await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), DEMO.character);
-  await drawer(page).locator('.ability-toggle li').click();
+  // Le premier onglet : Argon 5 et 6 ajoutent celui des états.
+  await drawer(page).locator('.ability-toggle li[data-index="0"]').click();
   await expect(skill(page, 'ath')).toBeInViewport();
 }
 

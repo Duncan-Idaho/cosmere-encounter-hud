@@ -158,8 +158,13 @@ describe('watchDrawer', () => {
 
 describe('hauteur du tiroir ouvert', () => {
   /** Un tiroir dont la barre d'onglets est à `top` pixels d'écran, le HUD à l'échelle `scale`. */
-  function open({ top = 400, scale = 0.5, offsetHeight = 40, maxHeight = '313px' }) {
+  function open({ top = 400, scale = 0.5, offsetHeight = 40, maxHeight = '313px', closed = 0 }) {
     const panel = { style: { maxHeight } };
+    // Onglets fermés avant celui qui est ouvert (Argon 5 et 6 : compétences, puis états).
+    const panels = [
+      ...Array.from({ length: closed }, () => ({ style: { maxHeight: '0px' } })),
+      panel,
+    ];
     const toggle = {
       offsetHeight,
       getBoundingClientRect: () => ({ top, height: offsetHeight * scale }),
@@ -168,7 +173,8 @@ describe('hauteur du tiroir ouvert', () => {
     const drawerPanel = new Panel();
     Object.defineProperty(drawerPanel, 'element', {
       value: {
-        querySelector: (selector: string) => (selector === '.ability-toggle' ? toggle : panel),
+        querySelector: (selector: string) => (selector === '.ability-toggle' ? toggle : null),
+        querySelectorAll: () => panels,
       },
     });
     drawerPanel._expandPanel(0);
@@ -183,5 +189,33 @@ describe('hauteur du tiroir ouvert', () => {
   it('laisse un tiroir fermé fermé, et la valeur d’Argon sans mise en page', () => {
     expect(open({ maxHeight: '0px' })).toBe('0px');
     expect(open({ offsetHeight: 0 })).toBe('313px');
+  });
+
+  it('ajuste l’onglet ouvert, pas le premier', () => {
+    expect(open({ top: 400, scale: 0.5, closed: 1 })).toBe('792px');
+  });
+});
+
+describe('onglet des états (Argon 5 et 6)', () => {
+  it('lit le niveau d’Épuisé et le change par l’acteur', async () => {
+    vi.stubGlobal('CONFIG', {
+      COSMERE: { ...fakeConfig(), statuses: { exhausted: { stackable: true } } },
+    });
+    const update = vi.fn();
+    const actor = {
+      statuses: new Set(['exhausted']),
+      appliedEffects: [{ statuses: new Set(['exhausted']), stacks: 2, isCondition: true, update }],
+      toggleStatusEffect: vi.fn(),
+    };
+    const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
+    const panel = new Panel() as unknown as {
+      getConditionLevel(status: { id: string }): { value: number } | null;
+      changeCondition(status: { id: string }, delta: number): Promise<void>;
+    };
+    Object.defineProperty(panel, 'actor', { value: actor });
+
+    expect(Number(panel.getConditionLevel({ id: 'exhausted' })!.value)).toBe(2);
+    await panel.changeCondition({ id: 'exhausted' }, -1);
+    expect(update).toHaveBeenCalledWith({ system: { stacks: 1 } });
   });
 });

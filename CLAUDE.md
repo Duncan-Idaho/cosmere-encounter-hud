@@ -31,6 +31,7 @@ npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
 npm run test:e2e   # dans Foundry, voir plus bas
+npm run test:e2e:v14   # le même banc en Foundry 14 (E2E_ARGON=6 pour Argon 6), voir plus bas
 npm run test:e2e:stormlight   # monde réaliste (:mistborn pour Mistborn), voir plus bas
 npm run demo       # monde réaliste laissé en marche, voir plus bas
 npm run test:release   # installe une release publiée (MANIFEST_URL) ; procédure dans le README
@@ -97,6 +98,20 @@ Dans `tests/e2e/` :
 - Le monde de démonstration donne au rôle joueur le droit de parcourir les fichiers : Quench l'exige.
 - Sans canvas par défaut : `ui.ARGON.bind(acteur)` ouvre le HUD, sans zone de déplacement (Argon ne la crée qu'avec un
   jeton). `join(…, { canvas: true })` charge la scène (`movement.spec.ts`) ; le ciblage n'est pas couvert.
+
+### Banc en Foundry 14 (`npm run test:e2e:v14`)
+
+Instance `<nom>-v14`, Argon 5.1.0 de l'atelier, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 et
+Advanced Encounters 1.3.1 n'ont pas de version V14 : leur zip publié (somme vérifiée, `tests/e2e/instance.ts`) est
+installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rapports dans `test-results/v14-argon<5|6>/`
+(un `npm run test:e2e` les efface).
+
+- Le système non porté perd en V14 ses champs de données maison : les événements des objets (un pack n'accorde
+  rien ; `seed.ts` accorde ses actions lui-même) et l'action de frappe des armes (erreur « Invalid Item state »). Les
+  essais qui en dépendent échouent en V14 : ce n'est pas un défaut du HUD.
+- Sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue : le combat de démonstration n'y a pas de scène.
+- Argon 6 ouvre au MJ un dialogue de choix du style, qui prend le clavier : `seed.ts` le marque comme vu.
+- Onglet des états d'Argon 5/6 : `conditions.spec.ts` ; captures des styles d'Argon 6 : `styles.spec.ts`.
 
 ### Modules de règles (Stormlight, Mistborn) : toujours depuis la source
 

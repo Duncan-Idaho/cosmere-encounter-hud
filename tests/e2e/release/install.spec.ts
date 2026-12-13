@@ -14,7 +14,7 @@ test('le module s’installe par l’URL de son manifeste et ouvre le HUD', asyn
   expect(manifestUrl, 'MANIFEST_URL : l’adresse du module.json à installer').toBeTruthy();
   const published = (await (await fetch(manifestUrl!)).json()) as { version: string };
 
-  const instance = startInstance([]);
+  const instance = await startInstance([]);
   try {
     const folder = path.join(instanceFolder(), 'donnees', 'Data', 'modules', MODULE_ID);
     expect(existsSync(folder), 'instance neuve, sans le module').toBe(false);

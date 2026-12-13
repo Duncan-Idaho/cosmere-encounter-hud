@@ -1,5 +1,6 @@
 // Le tiroir des compétences : une grille d'icônes par groupe, dans le tiroir d'Argon.
 import { MODULE_ID } from '../constants';
+import { changeCondition, conditionLevel, type ConditionActor } from '../conditions/levels';
 import { calculation, formatModifier, rows, skillGroups, type SkillEntry } from '../skills/model';
 import type { ArgonClasses, ArgonDrawerPanel, ArgonComponentClass } from '../types/argon';
 import type { CosmereSkillActor } from '../types/cosmere';
@@ -35,8 +36,11 @@ const MARGIN = 8;
  */
 function fitHeight(drawer: HTMLElement): void {
   const toggle = drawer.querySelector<HTMLElement>('.ability-toggle');
-  const panel = drawer.querySelector<HTMLElement>('.collapsible-panel');
-  if (!toggle?.offsetHeight || !panel || panel.style.maxHeight === '0px') return;
+  // Argon 5 et 6 ont plusieurs onglets (compétences, états) : celui qui est ouvert.
+  const panel = [...drawer.querySelectorAll<HTMLElement>('.collapsible-panel')].find(
+    (candidate) => candidate.style.maxHeight !== '0px',
+  );
+  if (!toggle?.offsetHeight || !panel) return;
   const { top, height } = toggle.getBoundingClientRect();
   const room = Math.floor(top / (height / toggle.offsetHeight)) - MARGIN;
   if (room > 0) panel.style.maxHeight = `${room}px`;
@@ -60,6 +64,15 @@ export function createDrawerPanel({
 
     get title() {
       return `${MODULE_ID}.drawer.title`;
+    }
+
+    // Onglet « états » d'Argon 5 et 6 (Argon 4 ne les appelle pas) : Épuisé se cumule.
+    getConditionLevel(status: { id: string }) {
+      return conditionLevel(this.actor as unknown as ConditionActor, status.id);
+    }
+
+    async changeCondition(status: { id: string }, delta: number) {
+      await changeCondition(this.actor as unknown as ConditionActor, status.id, delta);
     }
 
     _expandPanel(index: number | string | null) {
