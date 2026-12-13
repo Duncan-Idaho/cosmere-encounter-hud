@@ -21,8 +21,7 @@ versions sont tenues à jour par des issues de ce dépôt.
 ## Connaissances nouvelles
 
 Ce qui servirait au-delà de ce module (Foundry, système, Argon, modules tiers) s’écrit dans une section « Pour le
-pilote » de l’état de l’issue en
-cours, ou d'une issue sans label.
+pilote » de l’état de l’issue en cours, ou d'une issue sans label.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
