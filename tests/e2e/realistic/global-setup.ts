@@ -29,7 +29,7 @@ const linkedId = (dir: string): string =>
 export default async function globalSetup(): Promise<() => void> {
   const modules = universeModules(UNIVERSE);
   const linkDist = !SANS_MODULE && !HUD_MANIFEST;
-  const instance = startInstance([...(linkDist ? ['dist'] : []), ...LINKED], WORLD);
+  const instance = await startInstance([...(linkDist ? ['dist'] : []), ...LINKED], WORLD);
 
   try {
     process.env.E2E_BASE_URL = instance.url;

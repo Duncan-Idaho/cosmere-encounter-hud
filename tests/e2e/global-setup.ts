@@ -8,7 +8,7 @@ import { enableModules, seedWorld } from './seed';
 export default async function globalSetup(): Promise<() => void> {
   // dist/ : le module construit (`npm run build`, fait par `npm run test:e2e`).
   const modules = ['dist', await fetchQuench(), 'tests/e2e/quench-module'];
-  const instance = startInstance(modules);
+  const instance = await startInstance(modules);
   const stop = () => {
     if (process.env.E2E_KEEP) {
       console.log(`Instance laissée en marche (E2E_KEEP) : ${instance.url}`);
