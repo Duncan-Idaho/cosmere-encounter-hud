@@ -118,7 +118,12 @@ export async function seedWorld(page: Page): Promise<void> {
       })),
     );
 
-    const combat = await Combat.create({ scene: scene.id, active: true });
+    // En V14, sans canvas (pages des essais), le combat actif est celui de la scène « courante », la scène vue,
+    // qu'il n'y a pas : un combat lié à la scène n'y serait jamais actif. Il n'est donc lié à aucune scène.
+    const combat = await Combat.create({
+      scene: game.release.generation >= 14 ? null : scene.id,
+      active: true,
+    });
     await combat.createEmbeddedDocuments(
       'Combatant',
       tokens.map((token: any) => ({
