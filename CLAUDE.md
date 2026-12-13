@@ -5,22 +5,45 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 
 @.claude/contract.md
 
-## Atelier Foundry
+## Versions visées
 
-Avant de travailler, lire le `CLAUDE.md` de l'atelier commun, puis ce qu'il indique (manifeste `references.json`,
-notes `notes/*.md`). Le clone de l'atelier n'a aucun fichier extrait : on le lit dans `origin/main`, par Git, sans
-rien y écrire (ni `checkout`, ni `pull`, ni `worktree`).
+| Dépendance | Version | Source |
+| --- | --- | --- |
+| Foundry VTT | 13.351 (travail) ; 14.371 surveillée | code non public : pas de lien |
+| Système `cosmere-rpg` | 3.1.2 | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
+| Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0` |
+| Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
+| Advanced Encounters | 1.3.1 (amont) ; fork 1.3.1.2 (pré-release) | `posadist-revolution/cosmere-advanced-encounters` tag `release-1.3.1` ; `Duncan-Idaho/cosmere-advanced-encounters` tag `prerelease-1.3.1.2` |
+
+Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
+versions sont tenues à jour par des issues de ce dépôt.
+
+## Connaissances nouvelles
+
+Ce qui servirait au-delà de ce module (Foundry, système, Argon, modules tiers) s’écrit dans une section « Pour le
+pilote » de l’état de l’issue en cours, ou d'une issue sans label.
+
+## Instance de test (`tests/e2e/lanceur/`)
+
+Les bancs et les essais à la main se font dans une instance Foundry jetable, lancée par le lanceur de ce dépôt. Il
+installe les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et
+n'écrit jamais dans les données Foundry de la machine.
 
 ```
-git -C C:\Users\edoua\gw\projects\foundry-atelier\repo fetch origin
-git -C C:\Users\edoua\gw\projects\foundry-atelier\repo show origin/main:CLAUDE.md
+pwsh -File tests/e2e/lanceur/instance.ps1 lancer -Nom <nom> -Module <worktree>\dist
+pwsh -File tests/e2e/lanceur/instance.ps1 arreter -Nom <nom>     # par pid ; supprimer pour effacer
 ```
 
-Les autres fichiers se lisent de même (`show origin/main:references.json`, `show origin/main:notes/argon.md`).
-Si `fetch` échoue, lire quand même `origin/main` et le signaler : il peut être en retard.
+Prérequis du poste (Windows, PowerShell 7), fournis hors de ce dépôt et réglés une fois pour l'utilisateur Windows :
 
-Une connaissance nouvelle sur Foundry, Argon ou le système Cosmere : la signaler par une issue dans
-`Duncan-Idaho/foundry-atelier`.
+- `FOUNDRY_TEST_ROOT` : racine des instances (défaut `%LOCALAPPDATA%\foundry-test`), avec la copie de Foundry
+  (`foundry/v<génération>/resources/app`) et la licence signée. À la première activation seulement,
+  `FOUNDRY_LICENSE_KEY` dans un fichier env ignoré par Git, donné par `-Secrets` (bancs : `FOUNDRY_SECRETS_FILE`) ; une
+  session ne lit jamais ce fichier.
+- `FOUNDRY_TEST_PROTECTED` : dossiers de la machine où rien ne doit être écrit, séparés par « ; ».
+
+Les fichiers du lanceur sont une copie : on ne les modifie pas ici (une nouvelle copie arrive par une issue de ce
+dépôt) ; un défaut se signale dans « Pour le pilote ».
 
 ## Développement
 
@@ -68,18 +91,16 @@ affichée.
 
 ### Bancs dans Foundry (`npm run test:e2e`)
 
-Construit le module, lance une instance neuve de l'atelier, crée le monde de démonstration, joue les essais en MJ et en
+Construit le module, lance une instance de test neuve, crée le monde de démonstration, joue les essais en MJ et en
 joueur, arrête le serveur par son pid ; code de sortie non nul au moindre échec. Poste Windows seulement (pas en CI).
 
 - Une fois : `npm ci`, puis `npx playwright install chromium`.
-- Prérequis du poste : le clone de l'atelier (`FOUNDRY_ATELIER` pour un autre chemin) et sa copie de Foundry 13. La
-  licence signée de l'atelier suffit ; à la première activation seulement, écrire `FOUNDRY_LICENSE_KEY` dans un fichier
-  env ignoré (`secrets write`, sans jamais le lire) et donner son chemin dans `FOUNDRY_SECRETS_FILE`.
-- Instance `hud-e2e-<empreinte du dossier>` (`E2E_INSTANCE` pour un autre nom), dans `%LOCALAPPDATA%oundry-atelier` :
-  effacée au lancement suivant, laissée arrêtée à la fin (journal `serveur.log`). Jamais le profil Foundry de l'humain
-  ni `link-foundry.ps1`.
+- Prérequis du poste : ceux de l'instance de test (ci-dessus).
+- Instance `hud-e2e-<empreinte du dossier>` (`E2E_INSTANCE` pour un autre nom), sous la racine du lanceur : effacée au
+  lancement suivant, laissée arrêtée à la fin (journal `serveur.log`). Jamais le profil Foundry de la machine ni
+  `link-foundry.ps1`.
 - Déboguer : `E2E_KEEP=1` laisse le serveur en marche et affiche l'adresse (l'arrêter ensuite par
-  `instance.ps1 arreter -Nom <nom>`) ; trace d'un échec : `npx playwright show-trace test-results\…	race.zip`.
+  `tests/e2e/lanceur/instance.ps1 arreter -Nom <nom>`) ; trace d'un échec : `npx playwright show-trace test-results\…	race.zip`.
 - Un seul fichier : `npm run build`, puis `npx playwright test module.spec`.
 
 Dans `tests/e2e/` :
@@ -101,7 +122,7 @@ Dans `tests/e2e/` :
 
 ### Banc en Foundry 14 (`npm run test:e2e:v14`)
 
-Instance `<nom>-v14`, Argon 5.1.0 de l'atelier, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 et
+Instance `<nom>-v14`, Argon 5.1.0 du manifeste, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 et
 Advanced Encounters 1.3.1 n'ont pas de version V14 : leur zip publié (somme vérifiée, `tests/e2e/instance.ts`) est
 installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rapports dans `test-results/v14-argon<5|6>/`
 (un `npm run test:e2e` les efface).
@@ -116,12 +137,12 @@ installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rappo
 ### Modules de règles (Stormlight, Mistborn) : toujours depuis la source
 
 Décision de l'humain (#24) : toute instance de test ou de recette qui a besoin d'un module de règles le **télécharge
-depuis la source en ligne à sa mise en place**, à chaque fois, comme l'humain le fait. Ne pas lier la copie
-`C:\Users\edoua\gw\cache\cosmere-modules\` : elle ne sert qu'à l'analyse (elle peut être incomplète ou en retard).
+depuis la source en ligne à sa mise en place**, à chaque fois, comme l'humain le fait. Une copie locale des modules de
+règles, hors du dépôt, ne sert qu'à l'analyse (elle peut être incomplète ou en retard) : ne pas la lier.
 
 La procédure est `installModules` (`tests/e2e/premium.ts`), à réutiliser :
 
-1. Instance neuve de l'atelier : sa licence, au compte de l'humain, donne droit aux contenus premium achetés. Ni la clé
+1. Instance de test neuve : sa licence, au compte de l'humain, donne droit aux contenus premium achetés. Ni la clé
    ni `license.json` ne sont lus.
 2. Une session MJ attend la fin de la migration du monde neuf, puis le ferme (`game.shutDown()`) : sans mot de passe
    d'administration, la page de connexion refuse de le faire.
@@ -131,7 +152,7 @@ La procédure est `installModules` (`tests/e2e/premium.ts`), à réutiliser :
 
 Les adresses de téléchargement donnent accès au contenu : ne pas les écrire dans un journal. Identifiants :
 `cosmere-rpg-<stormlight|mistborn>-<handbook|worldguide>`. Il faut le réseau ; compter environ une minute pour les deux
-modules Stormlight. Le contenu reste dans les données de l'instance (`%LOCALAPPDATA%\foundry-atelier`).
+modules Stormlight. Le contenu reste dans les données de l'instance (sous la racine du lanceur).
 
 ### Monde réaliste (`npm run demo`, `npm run test:e2e:stormlight`)
 
@@ -156,12 +177,10 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
 - `npm run demo:vierge` : le même monde, sans notre module (ni lié ni activé) : à la recette, l'humain l'installe lui-même 
   par l'URL du manifeste, première étape. Mêmes utilisateurs ; `E2E_INSTANCE` pour un autre nom. Les raccourcis clavier de Foundry 
   (Ctrl+Z) sont un réglage du navigateur de chaque personne : le monde ne peut pas les poser.
-- Arrêter `hud-demo` : extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
-  `instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
+- Arrêter `hud-demo` : `tests/e2e/lanceur/instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
 - Fork d'Advanced Encounters (#91) : `$env:DEMO_ENCOUNTERS_MANIFEST = '<manifeste>'` l'installe par son manifeste à la
   place de l'amont, pour `npm run demo` comme pour `npm run test:e2e:stormlight` (l'essai propre au fork, dans
-  `realistic/hud.spec.ts`, est ignoré sans lui). Ne pas passer par `instance.ps1 -Fork` tant que `references.json` de
-  l'atelier a une version de retard. Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
+  `realistic/hud.spec.ts`, est ignoré sans lui). Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
 - Recette d'une pré-release du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
   lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
   de l'API du fork, `tests/e2e/test-module`).
@@ -174,6 +193,5 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
 
 ### Essai à la main dans Foundry
 
-Après `npm run build`, extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
-`instance.ps1 lancer -Nom <nom> -Module <worktree>\dist`, et `arreter` ou `supprimer` à la fin. Dans le monde `essai`,
-cocher Argon, Advanced Encounters et ce module.
+Après `npm run build`, `tests/e2e/lanceur/instance.ps1 lancer -Nom <nom> -Module <worktree>\dist` (voir « Instance de
+test »), puis `arreter` ou `supprimer` à la fin. Dans le monde `essai`, cocher Argon, Advanced Encounters et ce module.

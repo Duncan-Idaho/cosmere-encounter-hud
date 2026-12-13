@@ -1,4 +1,5 @@
 dist
+tests/e2e/lanceur
 .cache
 test-results
 playwright-report

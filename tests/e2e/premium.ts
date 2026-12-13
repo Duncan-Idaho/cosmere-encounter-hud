@@ -1,6 +1,6 @@
 // Installe des modules depuis la source en ligne de Foundry, comme le fait l'humain : écran de
-// configuration, liste des paquets, installation. La licence de l'instance (celle de l'atelier, au
-// compte de l'humain) donne droit aux contenus premium achetés ; elle n'est jamais lue ici.
+// configuration, liste des paquets, installation. La licence de l'instance (au compte
+// de l'humain) donne droit aux contenus premium achetés ; elle n'est jamais lue ici.
 import type { Browser, Page } from '@playwright/test';
 import { withoutUrls } from './content';
 import { DEMO } from './demo';
