@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dropMacro, firstFreeSlot, macroUuid } from '../src/argon/macro-drop';
+import { dropMacro, firstFreeSlot, importedMacro, macroUuid } from '../src/argon/macro-drop';
 
 describe('firstFreeSlot', () => {
   it('prend la première case libre de la barre de macros', () => {
@@ -47,5 +47,20 @@ describe('dropMacro', () => {
     await dropMacro({ id: 'm' }, host);
     expect(host.assign).not.toHaveBeenCalled();
     expect(host.open).not.toHaveBeenCalled();
+  });
+});
+
+describe('importedMacro', () => {
+  const uuid = 'Compendium.world.essai.Macro.abc';
+  // Comme Foundry 14 : plus de cale `flags.core.sourceId`, seule `_stats` dit la provenance.
+  const macros = [
+    { id: 'autre', _stats: { compendiumSource: null } },
+    { id: 'copie', _stats: { compendiumSource: uuid } },
+  ];
+  it('retrouve la copie déjà importée par sa source de compendium', () => {
+    expect(importedMacro(macros, uuid)?.id).toBe('copie');
+  });
+  it('ne trouve rien pour une macro jamais importée', () => {
+    expect(importedMacro(macros, 'Compendium.world.essai.Macro.xyz')).toBeUndefined();
   });
 });

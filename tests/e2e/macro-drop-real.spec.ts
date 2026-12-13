@@ -87,6 +87,16 @@ test('glisser une macro de compendium sur le panneau l’importe et la range', a
   gmSession,
 }) => {
   const { page } = gmSession;
+  // Les avertissements de compatibilité de Foundry passent par la console, pile comprise.
+  const compatibility: string[] = [];
+  page.on('console', (message) => {
+    if (
+      /sourceId|cosmere-encounter-hud[^]*deprecat|deprecat[^]*cosmere-encounter-hud/i.test(
+        message.text(),
+      )
+    )
+      compatibility.push(message.text());
+  });
   const packId = await page.evaluate(async () => {
     await game.user.update({ hotbar: {} });
     const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
@@ -117,11 +127,14 @@ test('glisser une macro de compendium sur le panneau l’importe et la range', a
     ).toBeVisible();
     // Deux dépôts : une seule macro importée.
     await entry.dragTo(hud.locator('.cosmere-macro-panel'), { timeout: 8000 });
+    // Le dépôt est asynchrone : lui laisser le temps de créer un doublon.
+    await page.waitForTimeout(1000);
     expect(
       await page.evaluate(
         () => game.macros.filter((m: any) => m.name === 'Essai compendium').length,
       ),
     ).toBe(1);
+    expect(compatibility).toEqual([]);
   } finally {
     await page.evaluate(async (id) => {
       await game.user.update({ hotbar: {} });
