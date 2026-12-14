@@ -1,5 +1,6 @@
 // Le HUD sur les acteurs réalistes : il s'ouvre sans erreur, et le Radieux marche et vole.
 // Les captures vont dans test-results/ (ignoré) : elles montrent du contenu sous licence.
+import type { Page } from '@playwright/test';
 import { expect, test as base } from '../fixtures';
 import { DEMO } from '../demo';
 import { join, leave, type Session } from '../foundry';
@@ -17,6 +18,21 @@ const test = base.extend<{ seated: Session }>({
 });
 
 test.skip(UNIVERSE !== 'stormlight', 'essais du monde Stormlight');
+
+/**
+ * Remet le combat à neuf après un essai, dans la page du MJ : le joueur n'a pas le droit d'écrire les
+ * combattants des adversaires, et le système cosmere-rpg 3.1.2 change ce refus du serveur en « A parent
+ * Document provided to the database operation must be a Document instance » (#93).
+ */
+const resetCombat = (gm: Page) =>
+  gm.evaluate(async () => {
+    await game.combat.update({ round: 1, turn: null });
+    for (const combatant of game.combat.combatants) {
+      await combatant.resetActivation();
+      await combatant.onTurnStart();
+      await combatant.unsetFlag('cosmere-encounter-hud', 'travel');
+    }
+  });
 
 /** Une image ou un son absent n'est pas une erreur du HUD. */
 const real = (errors: string[]) => errors.filter((e) => !e.includes('Failed to load resource'));
@@ -53,6 +69,7 @@ test('le Radieux a ses grilles de marche et de vol', async ({ seated }, info) =>
 
 test('un clic sur la colonne vol choisit le mode, et le déplacement y est compté', async ({
   seated,
+  gmSession,
 }) => {
   const { page } = seated;
   await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
@@ -98,17 +115,9 @@ test('un clic sur la colonne vol choisit le mode, et le déplacement y est compt
       page.locator('.cosmere-movement .cosmere-mode[data-mode="walk"] .cosmere-count-traveled'),
     ).toHaveText('0');
   } finally {
+    await resetCombat(gmSession.page);
     await page.evaluate(
       async ({ name, origin }) => {
-        await game.combat.update({ round: 1, turn: null });
-        // Relu par identifiant : Advanced Encounters peut recréer des combattants pendant la boucle.
-        for (const id of [...game.combat.combatants.keys()]) {
-          const combatant = game.combat.combatants.get(id);
-          if (!combatant?.parent) continue;
-          await combatant.resetActivation();
-          await combatant.onTurnStart();
-          await combatant.unsetFlag('cosmere-encounter-hud', 'travel');
-        }
         const doc = game.scenes.active.tokens.getName(name);
         await doc.update({ ...origin, movementAction: null }, { animate: false });
         await doc.clearMovementHistory();
@@ -120,6 +129,7 @@ test('un clic sur la colonne vol choisit le mode, et le déplacement y est compt
 
 test('une action de surge n’ajoute aucune case de déplacement, ni en marche ni en vol', async ({
   seated,
+  gmSession,
 }) => {
   const { page } = seated;
   await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
@@ -203,15 +213,8 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
     // La colonne de vol reste là, avec son taux.
     await expect(page.locator('.cosmere-movement .cosmere-mode[data-mode="fly"]')).toBeVisible();
   } finally {
+    await resetCombat(gmSession.page);
     await page.evaluate(async (name) => {
-      await game.combat.update({ round: 1, turn: null });
-      // Relu par identifiant : Advanced Encounters peut recréer des combattants pendant la boucle.
-      for (const id of [...game.combat.combatants.keys()]) {
-        const combatant = game.combat.combatants.get(id);
-        if (!combatant?.parent) continue;
-        await combatant.resetActivation();
-        await combatant.onTurnStart();
-      }
       await game.scenes.active.tokens.getName(name).update({ movementAction: null });
     }, REALISTIC.radiant);
   }
@@ -219,6 +222,7 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
 
 test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son déplacement, en marche même en vol', async ({
   seated,
+  gmSession,
 }) => {
   const { page } = seated;
   await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
@@ -310,15 +314,8 @@ test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son dé
       ).not.toHaveText('0');
     }
   } finally {
+    await resetCombat(gmSession.page);
     await page.evaluate(async (name) => {
-      await game.combat.update({ round: 1, turn: null });
-      // Relu par identifiant : Advanced Encounters peut recréer des combattants pendant la boucle.
-      for (const id of [...game.combat.combatants.keys()]) {
-        const combatant = game.combat.combatants.get(id);
-        if (!combatant?.parent) continue;
-        await combatant.resetActivation();
-        await combatant.onTurnStart();
-      }
       await game.scenes.active.tokens.getName(name).update({ movementAction: null });
     }, REALISTIC.radiant);
   }
