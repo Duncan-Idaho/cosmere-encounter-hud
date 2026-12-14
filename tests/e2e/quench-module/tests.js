@@ -271,6 +271,17 @@ Hooks.on('quenchReady', (quench) => {
           assert.isOk(strikeButton(sword));
         });
 
+        it('équipe l’arme d’une frappe déposée dans un jeu', async () => {
+          // Ce qu'Argon enregistre quand on dépose une frappe : l'uuid de l'action contenue dans l'arme.
+          await twin.update({ 'system.equipped': false });
+          await choose('3', { primary: twin.strikeAction });
+          await waitFor('la fiche', () => twin.system.equipped);
+
+          assert.deepEqual(stored(twin), { equipped: true, hand: 'main_hand' });
+          const slot = hud('.set-primary[data-set="3"]');
+          assert.include(slot.style.backgroundImage, twin.img, 'icône de l’arme');
+        });
+
         it('refuse une arme à deux mains avec une autre, sans rien écrire', async () => {
           const equipment = () => [sword, knife, pike].map(stored);
           const wanted = equipment();

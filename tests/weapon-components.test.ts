@@ -86,6 +86,33 @@ describe("jeux d'armes", () => {
     expect(notify.warn).toHaveBeenCalledWith('cosmere-encounter-hud.weapons.refused.twoHanded:bow');
   });
 
+  it("lit la frappe d'une arme déposée dans un jeu comme l'arme", async () => {
+    const hammer = fakeWeapon('hammer');
+    const actor = fakeActor([hammer]);
+    actor.getFlag.mockReturnValue({
+      2: { primary: 'Actor.a.Item.hammer.Item.ephdoc0000000000', secondary: null },
+    });
+    vi.stubGlobal('foundry', {
+      utils: {
+        deepClone: structuredClone,
+        mergeObject: (a: object, b: object) => ({ ...a, ...b }),
+      },
+    });
+    vi.stubGlobal('fromUuid', async (uuid: string) => (uuid === hammer.uuid ? hammer : null));
+    const Class = defineWeaponSetsClass(asCoreHud(fakeCoreHud())) as unknown as new () => {
+      getDefaultSets(): Promise<object>;
+      _getSets(): Promise<object>;
+    };
+    const sets = new Class();
+    Object.defineProperty(sets, 'actor', { value: actor });
+    sets.getDefaultSets = async () => ({ 1: { primary: null, secondary: null } });
+
+    expect(await sets._getSets()).toEqual({
+      1: { primary: null, secondary: null },
+      2: { primary: hammer, secondary: null },
+    });
+  });
+
   it("ne change pas la fiche au rendu : seul un clic l'écrit", async () => {
     const Class = defineWeaponSetsClass(asCoreHud(fakeCoreHud())) as unknown as new () => {
       _onSetChange(): Promise<void>;

@@ -4,9 +4,9 @@
  */
 import { resolveDamage, type FormulaActor } from '../actions/formula';
 import { MODULE_ID } from '../constants';
-import type { ArgonCoreHud } from '../types/argon';
+import type { ArgonCoreHud, ArgonWeaponSet } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
-import { matchesLoadout, planLoadout } from '../weapons/loadout';
+import { matchesLoadout, planLoadout, slotUuid, type SetSlots } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
 import { actionButtonState } from '../combat/turn';
 import { turnRights } from '../settings';
@@ -140,6 +140,32 @@ export function defineWeaponSetsClass(coreHud: ArgonCoreHud) {
   const { WeaponSets } = coreHud.ARGON;
 
   class CosmereWeaponSets extends WeaponSets {
+    /**
+     * Comme Argon (`_getSets`), mais un emplacement qui désigne la frappe d'une arme désigne l'arme :
+     * le clic l'équipe et le jeu montre son icône.
+     */
+    async _getSets() {
+      const stored = (this.actor.getFlag(ARGON_ID as never, 'weaponSets' as never) ?? {}) as Record<
+        string,
+        SetSlots
+      >;
+      const sets = foundry.utils.mergeObject(
+        await this.getDefaultSets(),
+        foundry.utils.deepClone(stored),
+      ) as Record<string, SetSlots>;
+      const owned = [...asActor(this.actor).items];
+      const resolved: Record<string, ArgonWeaponSet> = {};
+      for (const [key, slots] of Object.entries(sets)) {
+        const resolve = async (uuid: string | null | undefined) =>
+          uuid ? ((await fromUuid(slotUuid(uuid, owned))) as unknown as HeldItem | null) : null;
+        resolved[key] = {
+          primary: await resolve(slots.primary),
+          secondary: await resolve(slots.secondary),
+        };
+      }
+      return resolved;
+    }
+
     // Appelé à chaque rendu : ne rien écrire ici, sinon le HUD annulerait la fiche.
     async _onSetChange() {}
 

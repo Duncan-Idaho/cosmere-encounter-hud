@@ -27,6 +27,24 @@ const refuse = (reason: LoadoutRefusal, items: HeldItem[]): LoadoutPlan => ({
   names: items.map((item) => item.name),
 });
 
+/** Un emplacement de jeu, tel qu'Argon l'enregistre (uuid), ou vide. */
+export type SetSlots = Partial<Record<'primary' | 'secondary', string | null>>;
+
+const CONTAINED = /^(.+\.Item\.[^.]+)\.Item\.[^.]+$/;
+
+/**
+ * L'uuid de l'objet qu'un emplacement désigne. Argon enregistre l'uuid déposé tel quel : une frappe
+ * déposée est l'action que le système génère dans l'arme (`<arme>.Item.<id>`, même id dans chaque
+ * arme), absente de `actor.items`. Elle désigne l'arme qui la porte. Répare aussi les jeux déjà
+ * enregistrés, sans réécrire le drapeau.
+ */
+export function slotUuid(uuid: string, owned: Iterable<{ uuid: string }>): string {
+  const uuids = new Set([...owned].map((item) => item.uuid));
+  if (uuids.has(uuid)) return uuid;
+  const parent = CONTAINED.exec(uuid)?.[1];
+  return parent && uuids.has(parent) ? parent : uuid;
+}
+
 /** Les écritures qui mettent la fiche dans l'état du jeu, déséquipements d'abord. */
 export function planLoadout(
   { primary, secondary }: Loadout,

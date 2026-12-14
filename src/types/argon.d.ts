@@ -151,6 +151,10 @@ export interface ArgonWeaponSet {
 export interface ArgonWeaponSets extends ArgonComponent {
   /** Les jeux, items résolus, et celui que l'acteur a retenu. */
   getSetData(): Promise<{ sets: Record<string, ArgonWeaponSet | undefined>; active: string }>;
+  /** Les jeux vides par défaut (1 à 3). */
+  getDefaultSets(): Promise<Record<string, { primary: null; secondary: null }>>;
+  /** Le drapeau `weaponSets`, fusionné aux jeux par défaut, items résolus par `fromUuid`. */
+  _getSets(): Promise<Record<string, ArgonWeaponSet>>;
   activateListeners(html: HTMLElement): Promise<void>;
   _onClick(event: Event): Promise<void>;
   _onSetChange(change: { sets: object; active: string }): Promise<void>;
