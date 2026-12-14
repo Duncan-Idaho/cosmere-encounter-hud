@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesLoadout, planLoadout } from '../src/weapons/loadout';
+import { matchesLoadout, planLoadout, slotUuid } from '../src/weapons/loadout';
 import type { HeldItem } from '../src/types/cosmere';
 import { fakeEquipment, fakeWeapon } from './fake-items';
 
@@ -153,5 +153,23 @@ describe('matchesLoadout', () => {
   it('ne reconnaît pas un jeu vide, ni un jeu refusé', () => {
     expect(matchesLoadout({ primary: null, secondary: null }, [])).toBe(false);
     expect(matchesLoadout({ primary: sword, secondary: sword }, [sword])).toBe(false);
+  });
+});
+
+describe('slotUuid', () => {
+  const hammer = fakeWeapon('hammer');
+  const spear = fakeWeapon('spear');
+  const owned = [hammer, spear];
+
+  it("ramène la frappe contenue dans une arme à l'arme", () => {
+    // Le système donne le même id à la frappe de chaque arme : seul le parent les distingue.
+    expect(slotUuid('Actor.a.Item.hammer.Item.ephdoc0000000000', owned)).toBe(hammer.uuid);
+    expect(slotUuid('Actor.a.Item.spear.Item.ephdoc0000000000', owned)).toBe(spear.uuid);
+  });
+
+  it("laisse l'uuid d'un objet de l'acteur, ou d'un objet qui ne lui appartient pas", () => {
+    expect(slotUuid(hammer.uuid, owned)).toBe(hammer.uuid);
+    expect(slotUuid('Actor.b.Item.axe.Item.eph', owned)).toBe('Actor.b.Item.axe.Item.eph');
+    expect(slotUuid('Item.world', owned)).toBe('Item.world');
   });
 });
