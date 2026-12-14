@@ -13,7 +13,7 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Système `cosmere-rpg` | 3.1.2 | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
-| Advanced Encounters | 1.3.1 (amont) ; fork 1.3.1.2 (pré-release) | `posadist-revolution/cosmere-advanced-encounters` tag `release-1.3.1` ; `Duncan-Idaho/cosmere-advanced-encounters` tag `prerelease-1.3.1.2` |
+| Advanced Encounters | 1.3.1 (amont) ; fork 1.3.1.5 (release) | `posadist-revolution/cosmere-advanced-encounters` tag `release-1.3.1` ; `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.5` |
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt.
@@ -182,7 +182,7 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
 - Fork d'Advanced Encounters (#91) : `$env:DEMO_ENCOUNTERS_MANIFEST = '<manifeste>'` l'installe par son manifeste à la
   place de l'amont, pour `npm run demo` comme pour `npm run test:e2e:stormlight` (l'essai propre au fork, dans
   `realistic/hud.spec.ts`, est ignoré sans lui). Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
-- Recette d'une pré-release du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
+- Recette d'une release publiée du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
   lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
   de l'API du fork, `tests/e2e/test-module`).
 - Mistborn : `$env:DEMO_UNIVERSE = 'mistborn'` (puis `npm run demo`) installe son Handbook et son World Guide et crée

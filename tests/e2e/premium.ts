@@ -14,7 +14,7 @@ async function launchWorld(page: Page, world: string): Promise<void> {
   }, world);
 }
 
-/** Un module installé par l'adresse de son manifeste, publique (un fork, une pré-release). */
+/** Un module installé par l'adresse de son manifeste, publique (un fork, une release publiée). */
 export interface ManifestModule {
   id: string;
   manifest: string;

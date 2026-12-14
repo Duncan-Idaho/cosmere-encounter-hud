@@ -54,12 +54,10 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
 
 In Foundry's setup screen, **Add-on Modules → Install Module**, paste a manifest URL:
 
-- latest stable release (none published yet):
+- latest release (the usual choice; Foundry also finds updates there):
   `https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/latest/download/module.json`
-- a given release or pre-release:
+- a given release, to install that exact version:
   `https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/download/<tag>/module.json`
-
-A pre-release is never "latest": install the next one by its own URL.
 
 ## Development
 
@@ -78,20 +76,20 @@ from class names.
 
 The tag is the version (`v1.2.3`): `version` stays `0.0.0` in the repository. Publishing a GitHub release runs
 `.github/workflows/release.yml`, which builds and checks the tagged commit, then attaches `module.json` and
-`module.zip` to the release. In that `module.json`, `manifest` points to the latest stable release (where Foundry
+`module.zip` to the release. In that `module.json`, `manifest` points to the latest release (where Foundry
 looks for updates) and `download` to the zip of this very release.
 
 1. Check that `main` is green and pick a tag never used before.
-2. Publish a pre-release (a stable release, without `--prerelease`, only when the maintainer asks for it):
+2. Publish the release (it becomes "latest", so Foundry offers it as an update):
    ```
-   gh release create v0.0.1 --target main --prerelease --title v0.0.1 --generate-notes
+   gh release create v0.0.1 --target main --title v0.0.1 --generate-notes
    ```
 3. Wait for the `Release` run (`gh run watch`): the release can only be installed once its two files are attached.
    If the run fails, fix `main` and publish a new tag.
 4. On a Windows machine set up for the Foundry test benches (see `CLAUDE.md`), check that a fresh instance installs
-   it by its manifest URL and opens the HUD (PowerShell):
+   it by the `latest` manifest URL and opens the HUD (PowerShell):
    ```
-   $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/download/v0.0.1/module.json'
+   $env:MANIFEST_URL = 'https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/latest/download/module.json'
    npm run test:release
    ```
 
