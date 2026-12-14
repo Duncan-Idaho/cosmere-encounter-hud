@@ -2,7 +2,7 @@
 // script. DEMO_UNIVERSE choisit l'univers (demo.ts). DEMO_SANS_MODULE=1 : le module n'est ni lié ni
 // activé (`npm run demo:vierge`), l'humain l'installe lui-même par son manifeste.
 // DEMO_ENCOUNTERS_MANIFEST : manifeste d'un Advanced Encounters à installer à la place de l'amont
-// (le fork, #91). DEMO_HUD_MANIFEST : notre module installé par son manifeste (une pré-release), au
+// (le fork, #91). DEMO_HUD_MANIFEST : notre module installé par son manifeste (une release publiée), au
 // lieu du lien vers dist/. DEMO_LINK_MODULES : dossiers de modules à lier en plus et à activer,
 // séparés par « ; » (le module d'essai de l'API du fork).
 import { readFileSync } from 'node:fs';

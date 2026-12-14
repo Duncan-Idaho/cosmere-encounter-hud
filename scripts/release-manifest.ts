@@ -15,7 +15,7 @@ export function releaseManifest<T extends { url: string }>(manifest: T, tag: str
     version,
     // Adresse fixe, que Foundry relit pour proposer les mises à jour : la dernière release stable.
     manifest: `${releases}/latest/download/module.json`,
-    // Le zip de cette release : GitHub n'inclut jamais une pré-release dans « latest ».
+    // Le zip de cette release, et non de « latest » : installer un tag donne cette version.
     download: `${releases}/download/${tag}/module.zip`,
   };
 }
