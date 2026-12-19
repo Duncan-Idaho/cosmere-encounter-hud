@@ -39,7 +39,7 @@ the sheet and puts away the weapons it does not contain. A set the hands cannot 
 other held objects are never removed.
 
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
-modifiers: hover for the calculation, click to roll.
+modifiers: hover for the calculation, click to roll. Below the skills, a **Plot die** button rolls `1dp` on its own, without a modifier or an action cost, in the current roll mode.
 
 A long tooltip can be entered with the mouse and scrolled; it closes when the mouse leaves it or at the next click.
 

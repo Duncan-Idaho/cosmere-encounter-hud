@@ -38,6 +38,8 @@ describe('tiroir des compétences', () => {
       'GROUP.cog',
       'GROUP.spi',
       'cosmere-encounter-hud.skills.surges',
+      // La rangée du dé d'intrigue, sans titre.
+      undefined,
     ]);
     expect(categories[0]?.gridCols).toBe('repeat(6, 1fr)');
     expect(categories[0]?.buttons).toHaveLength(1);
@@ -91,6 +93,63 @@ describe('tiroir des compétences', () => {
 
     expect(rollSkill).toHaveBeenCalledWith('ath');
     expect(button.interceptDialogs).toBe(false);
+  });
+});
+
+describe('dé d’intrigue seul', () => {
+  function setup(token: object | null) {
+    const toMessage = vi.fn();
+    const formulas: string[] = [];
+    vi.stubGlobal(
+      'Roll',
+      class {
+        constructor(formula: string) {
+          formulas.push(formula);
+        }
+        toMessage = toMessage;
+      },
+    );
+    vi.stubGlobal('ChatMessage', { getSpeaker: (options: object) => options });
+    vi.stubGlobal('ui', { ARGON: { _token: token } });
+    const rollSkill = vi.fn();
+    const actor = Object.assign(fakeActor(), { rollSkill });
+    const button = drawer(actor).at(-1)!.buttons[0]!;
+    return { actor, button, toMessage, formulas, rollSkill };
+  }
+
+  it('est une rangée à part, sans modificateur', () => {
+    const { button } = setup(null);
+    const [cell] = button.cells;
+
+    expect(button.cells).toHaveLength(1);
+    expect(button.interceptDialogs).toBe(false);
+    expect(cell?.label).toContain('ceh-plot-die');
+    expect(cell?.label).toContain('data-tooltip-text="cosmere-encounter-hud.plotDie.hint"');
+    expect(cell?.label).toContain('cosmere-encounter-hud.plotDie.name');
+    expect(cell?.label).not.toContain('ceh-skill');
+  });
+
+  it('lance 1dp au nom de l’acteur et de son jeton, sans imposer de mode de jet', async () => {
+    const document = {};
+    const { actor, button, toMessage, formulas, rollSkill } = setup({ document });
+
+    button.cells[0]!.onClick();
+    await vi.waitFor(() => expect(toMessage).toHaveBeenCalled());
+
+    expect(formulas).toEqual(['1dp']);
+    expect(toMessage.mock.calls[0]).toEqual([
+      { speaker: { actor, token: document }, flavor: 'cosmere-encounter-hud.plotDie.name' },
+    ]);
+    expect(rollSkill).not.toHaveBeenCalled();
+  });
+
+  it('se lance sans jeton', async () => {
+    const { actor, button, toMessage } = setup(null);
+
+    button.cells[0]!.onClick();
+    await vi.waitFor(() => expect(toMessage).toHaveBeenCalled());
+
+    expect(toMessage.mock.calls[0]![0]).toMatchObject({ speaker: { actor, token: undefined } });
   });
 });
 

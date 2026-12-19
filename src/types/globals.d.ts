@@ -12,7 +12,12 @@ declare global {
   namespace ui {
     /** L'instance du HUD d'Argon, après `ready`. */
     let ARGON:
-      { _actor?: Actor | null; components?: { drawer?: ArgonComponent | null } } | undefined;
+      | {
+          _actor?: Actor | null;
+          _token?: { document: TokenDocument } | null;
+          components?: { drawer?: ArgonComponent | null };
+        }
+      | undefined;
   }
 }
 

@@ -22,6 +22,8 @@
   "cosmere-encounter-hud.pips.reaction": "Réaction",
   "cosmere-encounter-hud.turn.endFast": "Finir le tour rapide",
   "cosmere-encounter-hud.turn.endSlow": "Finir le tour lent",
+  "cosmere-encounter-hud.plotDie.name": "Dé d’intrigue",
+  "cosmere-encounter-hud.plotDie.hint": "Lancer un dé d’intrigue seul (1dp)",
   "cosmere-encounter-hud.skills.surges": "Flux",
   "cosmere-encounter-hud.skills.rank": "Rang",
   "cosmere-encounter-hud.skills.bonus": "Bonus",
