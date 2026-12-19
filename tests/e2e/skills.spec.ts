@@ -77,6 +77,53 @@ for (const who of ['gm', 'player'] as const) {
   });
 }
 
+/** Le dernier message du chat, tel que le monde le tient. */
+const lastMessage = (page: Page) =>
+  page.evaluate(() => {
+    const message = game.messages.contents.at(-1) as any;
+    return {
+      speaker: message.speaker.alias as string,
+      actor: message.speaker.actor as string,
+      flavor: message.flavor as string,
+      formula: message.rolls[0]?.formula as string,
+      plotDie: !!message.rolls[0]?.dice[0]?.isPlotDie,
+      whisper: message.whisper.length as number,
+    };
+  });
+
+for (const who of ['gm', 'player'] as const) {
+  test(`dé d’intrigue seul : lancé au nom de l’acteur affiché (${who})`, async ({ gm, player }) => {
+    const page = who === 'gm' ? gm : player;
+    // Le MJ joue l'adversaire, le joueur son personnage.
+    const name = who === 'gm' ? DEMO.adversary : DEMO.character;
+    await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), name);
+    await drawer(page).locator('.ability-toggle li[data-index="0"]').click();
+    const button = drawer(page).locator('.ceh-plot-die');
+    await expect(button).toBeInViewport();
+
+    await button.hover();
+    await expect(page.locator('#tooltip')).toContainText('1dp');
+
+    const id = await page.evaluate((name) => game.actors.getName(name).id as string, name);
+    const rollMode = await page.evaluate(() => game.settings.get('core', 'rollMode') as string);
+    try {
+      for (const mode of ['publicroll', 'gmroll']) {
+        await page.evaluate((mode) => game.settings.set('core', 'rollMode', mode), mode);
+        const before = await page.evaluate(() => game.messages.size);
+        await button.click();
+        await expect.poll(() => page.evaluate(() => game.messages.size)).toBe(before + 1);
+        const message = await lastMessage(page);
+        expect(message).toMatchObject({ actor: id, formula: '1dp', plotDie: true });
+        expect(message.speaker).toBe(name);
+        expect(message.flavor).toBeTruthy();
+        expect(message.whisper > 0).toBe(mode === 'gmroll');
+      }
+    } finally {
+      await page.evaluate((mode) => game.settings.set('core', 'rollMode', mode), rollMode);
+    }
+  });
+}
+
 /** Chaque compétence est entièrement visible dans le panneau, que rien ne fait défiler. */
 async function expectAllVisible(page: Page, count: number): Promise<void> {
   const panel = drawer(page).locator('.collapsible-panel');
@@ -150,7 +197,7 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
         ]);
     }, DEMO.character);
     await expect(skill(gm, 'all')).toBeVisible();
-    await expect(drawer(gm).locator('.collapsible-panel .ability-title')).toHaveCount(4);
+    await expect(drawer(gm).locator('.collapsible-panel .ability-title:has(span)')).toHaveCount(4);
     // Deux compétences formées, pour que les captures montrent les deux états.
     await setRank(gm, 'lwp', 2);
     await setRank(gm, 'prc', 1);
@@ -160,6 +207,7 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
       await gm.evaluate((auto) => game.settings.set('enhancedcombathud', 'autoScale', auto), auto);
       await showAt(gm, height, scale);
       await expectAllVisible(gm, core + 1);
+      await expect(drawer(gm).locator('.ceh-plot-die')).toBeInViewport({ ratio: 0.99 });
       const size = await displayed(gm);
       expect(size.icon).toBeCloseTo(44 * scale, 0);
       // Un chiffre de moins de 10 px ne se lit pas.

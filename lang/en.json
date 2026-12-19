@@ -22,6 +22,8 @@
   "cosmere-encounter-hud.pips.reaction": "Reaction",
   "cosmere-encounter-hud.turn.endFast": "End fast turn",
   "cosmere-encounter-hud.turn.endSlow": "End slow turn",
+  "cosmere-encounter-hud.plotDie.name": "Plot die",
+  "cosmere-encounter-hud.plotDie.hint": "Roll a plot die on its own (1dp)",
   "cosmere-encounter-hud.skills.surges": "Surges",
   "cosmere-encounter-hud.skills.rank": "Rank",
   "cosmere-encounter-hud.skills.bonus": "Bonus",

@@ -1,5 +1,6 @@
 // Le tiroir des compétences : une grille d'icônes par groupe, dans le tiroir d'Argon.
 import { MODULE_ID } from '../constants';
+import { rollPlotDie } from '../skills/plot-die';
 import { changeCondition, conditionLevel, type ConditionActor } from '../conditions/levels';
 import { calculation, formatModifier, rows, skillGroups, type SkillEntry } from '../skills/model';
 import type { ArgonClasses, ArgonDrawerPanel, ArgonComponentClass } from '../types/argon';
@@ -24,6 +25,16 @@ function cellLabel(skill: SkillEntry): string {
     `<div class="ceh-skill${untrained}" data-skill="${escape(skill.id)}" ` +
     `data-tooltip-text="${text}" aria-label="${text}">${icon}` +
     `<span class="ceh-skill-mod">${formatModifier(skill.modifier)}</span></div>`
+  );
+}
+
+/** La rangée du dé d'intrigue seul : ni compétence ni modificateur. */
+function plotDieLabel(): string {
+  const name = escape(localize(`${MODULE_ID}.plotDie.name`));
+  const hint = escape(localize(`${MODULE_ID}.plotDie.hint`));
+  return (
+    `<div class="ceh-plot-die" data-tooltip-text="${hint}" aria-label="${hint}">` +
+    `<i class="fa-solid fa-dice-d6" inert></i><span>${name}</span></div>`
   );
 }
 
@@ -83,7 +94,7 @@ export function createDrawerPanel({
     // Relu à chaque rendu : les valeurs suivent l'acteur.
     get categories() {
       const actor = this.actor as unknown as CosmereSkillActor;
-      return skillGroups(actor, CONFIG.COSMERE, localize).map((group) => ({
+      const groups = skillGroups(actor, CONFIG.COSMERE, localize).map((group) => ({
         gridCols: `repeat(${COLUMNS}, 1fr)`,
         captions: [{ label: group.label, align: 'left' }],
         buttons: rows(group.skills, COLUMNS).map(
@@ -96,6 +107,10 @@ export function createDrawerPanel({
             ),
         ),
       }));
+      const plotDie = new CosmereDrawerButton([
+        { label: plotDieLabel(), onClick: () => void rollPlotDie(actor, ui.ARGON?._token) },
+      ]);
+      return [...groups, { gridCols: '1fr', captions: [], buttons: [plotDie] }];
     }
   }
 
