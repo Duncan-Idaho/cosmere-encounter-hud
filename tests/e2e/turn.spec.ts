@@ -328,3 +328,57 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
   void gm;
   expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
+
+test('Surprised ou Unconscious : tour rapide grisé, refusé ou averti selon le réglage', async ({
+  gm,
+  playerSession,
+}) => {
+  const player = playerSession.page;
+  await openTokenHud(player, DEMO.character);
+  const { button } = turnPanel(player);
+  const slow = await label(player, 'slow');
+  const speed = button(slow);
+  const setUsability = (value: string) =>
+    gm.evaluate(
+      (v) => game.settings.set('cosmere-advanced-encounters', 'checkActionUsability', v),
+      value,
+    );
+  const setStatus = (id: string, on: boolean) =>
+    gm.evaluate(
+      async ({ name, id, on }) => {
+        const actor = game.actors.getName(name);
+        await actor.toggleStatusEffect(id, { active: on });
+      },
+      { name: DEMO.character, id, on },
+    );
+  const turnSpeed = () =>
+    gm.evaluate(
+      (name) => game.combat.combatants.find((c: any) => c.actor.name === name).turnSpeed,
+      DEMO.character,
+    );
+
+  try {
+    for (const status of ['surprised', 'unconscious']) {
+      await setUsability('block');
+      await setStatus(status, true);
+      await expect(speed).toHaveClass(/ceh-grayed/);
+      await expect(speed).toHaveAttribute('data-tooltip', /.+/);
+      await speed.click();
+      expect(await turnSpeed()).toBe('slow');
+
+      await setUsability('warn');
+      await speed.click();
+      await expect.poll(turnSpeed).toBe('fast');
+      await gm.evaluate(async (name) => {
+        const c = game.combat.combatants.find((c: any) => c.actor.name === name);
+        if (c.turnSpeed === 'fast') await c.toggleTurnSpeed();
+      }, DEMO.character);
+
+      await setStatus(status, false);
+      await expect(speed).not.toHaveClass(/ceh-grayed/);
+    }
+  } finally {
+    await setUsability('warn');
+    for (const id of ['surprised', 'unconscious']) await setStatus(id, false);
+  }
+});

@@ -21,7 +21,7 @@ const setup = (
   game.combat = encounter;
   game.user = { isGM };
   game.settings = { get: () => force };
-  game.i18n = { localize: (text: string) => text };
+  game.i18n = { localize: (text: string) => text, format: (text: string) => text };
 };
 
 beforeEach(() => vi.stubGlobal('game', game));
@@ -270,5 +270,68 @@ describe('rafraîchissement (F5)', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(refresh).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+});
+
+describe('tour rapide interdit (Surprised, Unconscious)', () => {
+  const settings = (usability?: string) => {
+    game.modules = { get: () => ({ active: usability !== undefined }) };
+    game.settings = {
+      settings: new Map([['cosmere-advanced-encounters.checkActionUsability', {}]]),
+      get: (scope: string) => (scope === 'cosmere-advanced-encounters' ? usability : 'gm'),
+    };
+  };
+  const notify = vi.fn();
+  beforeEach(() => {
+    vi.stubGlobal('ui', { notifications: { warn: notify } });
+    notify.mockClear();
+  });
+
+  for (const status of ['surprised', 'unconscious']) {
+    it(`grise le passage en rapide sous ${status}, avec le nom de l'état`, async () => {
+      const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: [status] });
+      setup(combat([me]));
+      settings('warn');
+      const { speed } = await buttons();
+      expect(speed.grayed).toBe(true);
+      expect(speed.tooltip).toBe(key('barred'));
+    });
+  }
+
+  it('revient à la normale sans l’état', async () => {
+    setup(combat([combatant({ actorId: 'a', turnSpeed: 'slow' })]));
+    settings('block');
+    const { speed } = await buttons();
+    expect([speed.grayed, speed.tooltip]).toEqual([false, key('toFast')]);
+  });
+
+  it('réglage bloquant : clic refusé', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['surprised'] });
+    setup(combat([me]));
+    settings('block');
+    const { speed } = await buttons();
+    await speed._onLeftClick();
+    expect(me.toggleTurnSpeed).not.toHaveBeenCalled();
+  });
+
+  it('réglage permissif : clic possible, avec avertissement', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['unconscious'] });
+    setup(combat([me]));
+    settings('warn');
+    const { speed } = await buttons();
+    await speed._onLeftClick();
+    expect(me.toggleTurnSpeed).toHaveBeenCalledOnce();
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it('sans Advanced Encounters : grisé, jamais bloqué ni averti', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['surprised'] });
+    setup(combat([me]));
+    game.modules = { get: () => undefined };
+    const { speed } = await buttons();
+    await speed._onLeftClick();
+    expect(speed.grayed).toBe(true);
+    expect(me.toggleTurnSpeed).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
   });
 });

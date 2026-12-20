@@ -14,12 +14,19 @@ interface CombatantOptions {
   tokenId?: string;
   /** Flags d'Advanced Encounters. */
   flags?: Record<string, unknown>;
+  /** États de l'acteur. */
+  statuses?: string[];
 }
 
 let nextId = 0;
 
 /** Doublure d'un combattant d'Advanced Encounters. */
-export function combatant({ type = 'character', flags = {}, ...options }: CombatantOptions) {
+export function combatant({
+  type = 'character',
+  flags = {},
+  statuses = [],
+  ...options
+}: CombatantOptions) {
   return {
     id: `c${nextId++}`,
     actorId: 'a',
@@ -31,7 +38,7 @@ export function combatant({ type = 'character', flags = {}, ...options }: Combat
     hidden: false,
     isOwner: true,
     ...options,
-    actor: type ? { type } : null,
+    actor: type ? { type, statuses: new Set(statuses) } : null,
     getFlag: (scope: string, key: string) =>
       scope === 'cosmere-advanced-encounters' ? flags[key] : undefined,
     toggleTurnSpeed: vi.fn(async () => {}),

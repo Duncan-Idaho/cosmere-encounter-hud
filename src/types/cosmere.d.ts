@@ -179,7 +179,7 @@ export interface CosmereCombatant {
   readonly id: string | null;
   readonly actorId: string | null;
   readonly tokenId: string | null;
-  readonly actor: { type: string } | null;
+  readonly actor: { type: string; statuses?: Set<string> } | null;
   readonly turnSpeed: 'fast' | 'slow';
   readonly activated: boolean;
   readonly isBoss: boolean;
