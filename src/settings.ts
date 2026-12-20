@@ -1,15 +1,30 @@
 import { PACK_SETTING } from './actions/pack';
 import { argonHud } from './argon/hud';
-import { MODULE_ID } from './constants';
+import { ENCOUNTERS_ID, MODULE_ID } from './constants';
 import { HIDDEN_ACTIONS_SETTING } from './argon/hidden-actions';
-import type { TurnRights } from './combat/turn';
+import type { TurnRights, UsabilityMode } from './combat/turn';
 
 export const FORCE_SETTING = 'forceGrayed';
 
 /** Les droits de l'utilisateur sur les boutons de tour grisés. */
 export function turnRights(): TurnRights {
   const force = game.settings!.get(MODULE_ID, FORCE_SETTING);
-  return { isGM: !!game.user?.isGM, force };
+  return { isGM: !!game.user?.isGM, force, usability: encountersUsability() };
+}
+
+/**
+ * Le réglage « check action usability » d'Advanced Encounters (none, warn, block) : le HUD le suit
+ * pour le tour rapide interdit. Sans le module, ou sans ce réglage, jamais de blocage ni d'avertissement.
+ */
+function encountersUsability(): UsabilityMode {
+  const id = `${ENCOUNTERS_ID}.checkActionUsability`;
+  const settings = game.settings as unknown as {
+    settings?: Map<string, unknown>;
+    get(scope: string, key: string): unknown;
+  };
+  if (!game.modules?.get(ENCOUNTERS_ID)?.active || !settings.settings?.has(id)) return 'none';
+  const value = settings.get(ENCOUNTERS_ID, 'checkActionUsability');
+  return value === 'block' || value === 'none' ? value : 'warn';
 }
 
 export function registerSettings(): void {

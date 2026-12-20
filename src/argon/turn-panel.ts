@@ -1,5 +1,11 @@
 import { MODULE_ID } from '../constants';
-import { actorCombatants, speedButtonState, turnButtonState, turnEntry } from '../combat/turn';
+import {
+  actorCombatants,
+  type NoFastTurnStatus,
+  speedButtonState,
+  turnButtonState,
+  turnEntry,
+} from '../combat/turn';
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 import { turnRights } from '../settings';
@@ -63,6 +69,21 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     else delete button.element.dataset.tooltip;
   }
 
+  /** Pourquoi le tour rapide est interdit : le nom de l'état. */
+  function barredTooltip(status: NoFastTurnStatus | undefined): string {
+    if (!status) return '';
+    const i18n = game.i18n!;
+    return i18n.format(key('barred'), { state: i18n.localize(key(`state.${status}`)) });
+  }
+
+  /** Clic permis malgré l'interdit (réglage permissif) : l'avertissement d'Advanced Encounters. */
+  function warnBarred(status: NoFastTurnStatus | undefined) {
+    if (!status || turnRights().usability !== 'warn') return;
+    (ui as unknown as { notifications: { warn(message: string): void } }).notifications.warn(
+      barredTooltip(status),
+    );
+  }
+
   /**
    * Commencer, puis finir, puis « tour terminé » (grisé). Un bouton pour un acteur ordinaire ; un boss
    * en a deux, un par entrée.
@@ -103,7 +124,7 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
 
     async _renderInner() {
       await super._renderInner();
-      decorate(this, this.grayed, '');
+      decorate(this, this.grayed, barredTooltip(this.state?.state.barredBy));
     }
 
     get grayed() {
@@ -113,6 +134,7 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     async _onLeftClick() {
       const current = this.state;
       if (this.busy || !current?.state.usable) return;
+      warnBarred(current.state.barredBy);
       const { combat, combatant } = current.turn;
       this.busy = true;
       try {
@@ -160,12 +182,17 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
 
     get tooltip() {
       const fast = currentTurn(this)?.combatant.turnSpeed === 'fast';
-      return game.i18n!.localize(key(fast ? 'toSlow' : 'toFast'));
+      return (
+        barredTooltip(this.state?.state?.barredBy) ||
+        game.i18n!.localize(key(fast ? 'toSlow' : 'toFast'))
+      );
     }
 
     async _onLeftClick() {
       const current = this.state;
-      if (current?.state?.usable) await current.turn.combatant.toggleTurnSpeed();
+      if (!current?.state?.usable) return;
+      warnBarred(current.state.barredBy);
+      await current.turn.combatant.toggleTurnSpeed();
     }
   }
 
@@ -238,4 +265,7 @@ export function watchTurn(panelClass: TurnPanelClass): void {
   Hooks.on('createCombatant', schedule);
   Hooks.on('updateCombatant', schedule);
   Hooks.on('deleteCombatant', schedule);
+  // Surprised et Unconscious sont des effets de l'acteur : le tour rapide interdit suit leur pose et leur retrait.
+  Hooks.on('createActiveEffect', schedule);
+  Hooks.on('deleteActiveEffect', schedule);
 }

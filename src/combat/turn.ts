@@ -48,9 +48,24 @@ export function isCurrent(combat: CosmereCombat, combatant: CosmereCombatant): b
 /** Qui peut agir malgré un bouton grisé (réglage de monde). */
 export type ForceMode = 'none' | 'gm' | 'all';
 
+/** Réglage « check action usability » d'Advanced Encounters ; `none` sans lui. */
+export type UsabilityMode = 'none' | 'warn' | 'block';
+
 export interface TurnRights {
   isGM: boolean;
   force: ForceMode;
+  /** Le clic d'un tour rapide interdit est refusé en `block`, averti en `warn`. */
+  usability?: UsabilityMode;
+}
+
+/** États qui interdisent le tour rapide (règles : Surprised et Unconscious). */
+export const NO_FAST_TURN_STATUSES = ['surprised', 'unconscious'] as const;
+export type NoFastTurnStatus = (typeof NO_FAST_TURN_STATUSES)[number];
+
+/** L'état qui interdit le tour rapide à ce combattant, s'il en a un. */
+export function noFastTurnStatus(combatant: CosmereCombatant): NoFastTurnStatus | null {
+  const statuses = combatant.actor?.statuses;
+  return NO_FAST_TURN_STATUSES.find((id) => statuses?.has(id)) ?? null;
 }
 
 export const mayForce = ({ isGM, force }: TurnRights): boolean =>
@@ -62,6 +77,8 @@ const mayAct = (combatant: CosmereCombatant, { isGM }: TurnRights) => isGM || co
 export interface ButtonState {
   /** Aspect : grisé quand l'action est impossible ou déconseillée. */
   grayed: boolean;
+  /** Grisé parce que le combattant n'a pas droit au tour rapide (infobulle, avertissement au clic). */
+  barredBy?: NoFastTurnStatus;
   /** Le clic agit : permis par les règles, ou forcé par le réglage. */
   usable: boolean;
 }
@@ -84,10 +101,15 @@ export function turnButtonState(
     return { phase: 'done', grayed: true, usable: owner && combat.started && mayForce(rights) };
   }
   const allowed = canStartTurn(combat, combatant);
+  const barredBy = combatant.turnSpeed === 'fast' ? noFastTurnStatus(combatant) : null;
   return {
     phase: 'start',
-    grayed: !allowed,
-    usable: owner && (allowed || (combat.started && mayForce(rights))),
+    grayed: !allowed || !!barredBy,
+    ...(barredBy ? { barredBy } : {}),
+    usable:
+      owner &&
+      (allowed || (combat.started && mayForce(rights))) &&
+      !(barredBy && rights.usability === 'block'),
   };
 }
 
@@ -113,9 +135,15 @@ export function speedButtonState(
 ): ButtonState | null {
   if (combatant.isBoss) return null;
   const allowed = canToggleSpeed(combat, combatant);
+  // Passer en rapide : interdit sous Surprised ou Unconscious.
+  const barredBy = combatant.turnSpeed === 'slow' ? noFastTurnStatus(combatant) : null;
   return {
-    grayed: !allowed,
-    usable: mayAct(combatant, rights) && (allowed || mayForce(rights)),
+    grayed: !allowed || !!barredBy,
+    ...(barredBy ? { barredBy } : {}),
+    usable:
+      mayAct(combatant, rights) &&
+      (allowed || mayForce(rights)) &&
+      !(barredBy && rights.usability === 'block'),
   };
 }
 
