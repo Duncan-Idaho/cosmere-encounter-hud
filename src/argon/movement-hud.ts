@@ -250,12 +250,15 @@ export function watchMovement(panelClass: MovementPanelClass): void {
     if (!(panel instanceof panelClass)) return;
     if ((panel as { token?: { id?: string } | null }).token?.id !== token.id) return;
     // « Unconstrained Movement » (MJ) : le déplacement ne dépense rien, aucun cube n'est à marquer.
-    const unconstrained = Boolean(
-      (game.settings as unknown as { get(module: string, key: string): unknown }).get(
-        'core',
-        'unconstrainedMovement',
-      ),
-    );
+    // Foundry ne l'applique qu'au MJ (le réglage, propre au client, ne change rien pour un joueur).
+    const unconstrained =
+      Boolean(game.user?.isGM) &&
+      Boolean(
+        (game.settings as unknown as { get(module: string, key: string): unknown }).get(
+          'core',
+          'unconstrainedMovement',
+        ),
+      );
     const next = unconstrained
       ? {}
       : previewDistances(

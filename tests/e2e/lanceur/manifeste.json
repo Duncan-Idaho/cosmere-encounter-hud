@@ -8,6 +8,6 @@
     {"id": "cosmere-rpg", "depot": "the-metalworks/cosmere-rpg", "versions": {"13": {"tag": "release-3.1.2"}, "14": null}},
     {"id": "enhancedcombathud", "depot": "theripper93/enhancedcombathud", "versions": {"13": {"tag": "4.1.2"}, "14": {"tag": "5.1.0"}}},
     {"id": "cosmere-advanced-encounters", "depot": "posadist-revolution/cosmere-advanced-encounters", "versions": {"13": {"tag": "release-1.3.1"}, "14": null}},
-    {"id": "cosmere-advanced-encounters-fork", "id_foundry": "cosmere-advanced-encounters", "fork_de": "cosmere-advanced-encounters", "depot": "Duncan-Idaho/cosmere-advanced-encounters", "versions": {"13": {"tag": "release-1.3.1.5"}, "14": null}}
+    {"id": "cosmere-advanced-encounters-fork", "id_foundry": "cosmere-advanced-encounters", "fork_de": "cosmere-advanced-encounters", "depot": "Duncan-Idaho/cosmere-advanced-encounters", "versions": {"13": {"tag": "release-1.3.1.15"}, "14": null}}
   ]
 }

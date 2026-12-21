@@ -190,7 +190,13 @@ export async function startInstance(modules: string[], world = 'demo'): Promise<
     const list = linked.map((dir) => quote(path.resolve(dir))).join(',');
     // Sans module à lier : l'essai de publication installe le sien par son manifeste.
     const link = list ? ` -Module ${list}` : '';
-    runInstanceScript(`lancer ${name}${generation} -Monde ${quote(world)}${link}${secrets}`);
+    // Le banc vise le fork d'Advanced Encounters (dernière release du manifeste) ; `E2E_ENCOUNTERS=upstream`
+    // garde l'amont. La V14 installe son propre paquet d'amont (`prepareV14`).
+    const fork =
+      GENERATION === 13 && process.env.E2E_ENCOUNTERS !== 'upstream'
+        ? ' -Fork cosmere-advanced-encounters-fork'
+        : '';
+    runInstanceScript(`lancer ${name}${generation} -Monde ${quote(world)}${link}${fork}${secrets}`);
 
     const record = path.join(instanceFolder(), 'instance.json');
     const { port } = JSON.parse(readFileSync(record, 'utf8')) as { port: number };

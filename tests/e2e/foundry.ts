@@ -29,10 +29,10 @@ export async function join(
 ): Promise<Session> {
   const context = await browser.newContext({ baseURL, viewport: VIEWPORT });
   // Réglage client : posé avant le chargement, il évite un rechargement.
-  await context.addInitScript(
-    (noCanvas) => localStorage.setItem('core.noCanvas', noCanvas),
-    String(!canvas),
-  );
+  await context.addInitScript((noCanvas) => {
+    // Un essai qui recharge sa page avec la scène pose `ceh.keepCanvas` : le réglage est alors respecté.
+    if (!localStorage.getItem('ceh.keepCanvas')) localStorage.setItem('core.noCanvas', noCanvas);
+  }, String(!canvas));
   const page = await context.newPage();
 
   const errors: string[] = [];

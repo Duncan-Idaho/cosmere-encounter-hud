@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
-import { join, leave, type Session } from './foundry';
+import { join, leave, waitForReady, type Session } from './foundry';
 import { glyphs, openTokenHud } from './hud';
 
 /** MJ sans canvas (fixtures) ; le joueur, lui, voit la scène. */
@@ -288,12 +288,23 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
         expect(shown.glyph, where).toBeCloseTo((fly ? 36 : 26) * e, 0);
         expect(shown.cell, where).toBeGreaterThanOrEqual(5);
 
-        const [zone, actions] = await Promise.all(
-          ['.cosmere-movement', '.extended-combat-hud .action-hud'].map((selector) =>
-            player.locator(selector).boundingBox(),
-          ),
-        );
-        expect(zone!.x + zone!.width, where).toBeLessThanOrEqual(actions!.x + 1);
+        const boxes = () =>
+          Promise.all(
+            ['.cosmere-movement', '.extended-combat-hud .action-hud'].map((selector) =>
+              player.locator(selector).boundingBox(),
+            ),
+          );
+        // Argon anime l'échelle et recale la barre : attendre qu'elle se pose (intermittent sinon).
+        await expect
+          .poll(
+            async () => {
+              const [zone, actions] = await boxes();
+              return actions!.x + 1 - (zone!.x + zone!.width) >= 0;
+            },
+            { message: where },
+          )
+          .toBe(true);
+        const [zone] = await boxes();
         await player.screenshot({
           path: info.outputPath(`${screen.height}-${scale ?? 'auto'}-vol${fly}.png`),
           clip: {
@@ -357,4 +368,51 @@ test('glisser le jeton : les cases du HUD se prévisualisent, sans rien écrire'
   expect(await travel(gm)).toHaveLength(0);
 
   expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
+});
+
+test('« Unconstrained Movement » (MJ) : aucun cube marqué au glissement ; réglage inactif, il en marque', async ({
+  gm,
+  gmSession,
+}) => {
+  // Le MJ des fixtures est sans canvas : recharger avec la scène (réglage client).
+  await gm.evaluate(() => {
+    localStorage.setItem('ceh.keepCanvas', '1');
+    localStorage.setItem('core.noCanvas', 'false');
+  });
+  await gm.reload();
+  await waitForReady(gm);
+  await gm.waitForFunction(() => canvas.ready);
+  const setting = (on: boolean) =>
+    gm.evaluate((value) => game.settings.set('core', 'unconstrainedMovement', value), on);
+  try {
+    await gm.evaluate(() => game.togglePause(false, true));
+    await startTurn(gm);
+    await openTokenHud(gm);
+    await useMove(gm);
+    await expect.poll(() => counts(gm)).toBe('0/5/10');
+    const preview = grid(gm).locator('.cosmere-cell-preview');
+
+    await setting(false);
+    await plan(gm, [5, 5, 5]);
+    await expect(preview).toHaveCount(3);
+    await plan(gm, null);
+    await expect(preview).toHaveCount(0);
+
+    // Réglage actif : le trajet prévu ne dépense rien.
+    await setting(true);
+    await plan(gm, [5, 5, 5]);
+    await gm.waitForTimeout(500);
+    await expect(preview).toHaveCount(0);
+    await plan(gm, null);
+
+    await setting(false);
+    await plan(gm, [5, 5, 5]);
+    await expect(preview).toHaveCount(3);
+    await plan(gm, null);
+    expect(await travel(gm)).toHaveLength(0);
+    expect(gmSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
+  } finally {
+    await setting(false);
+    await gm.evaluate(() => localStorage.removeItem('ceh.keepCanvas'));
+  }
 });

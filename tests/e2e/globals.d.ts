@@ -15,3 +15,4 @@ declare const Combat: any;
 declare const CONFIG: any;
 declare const Item: any;
 declare const fromUuid: any;
+declare const canvas: any;
