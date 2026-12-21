@@ -288,12 +288,23 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
         expect(shown.glyph, where).toBeCloseTo((fly ? 36 : 26) * e, 0);
         expect(shown.cell, where).toBeGreaterThanOrEqual(5);
 
-        const [zone, actions] = await Promise.all(
-          ['.cosmere-movement', '.extended-combat-hud .action-hud'].map((selector) =>
-            player.locator(selector).boundingBox(),
-          ),
-        );
-        expect(zone!.x + zone!.width, where).toBeLessThanOrEqual(actions!.x + 1);
+        const boxes = () =>
+          Promise.all(
+            ['.cosmere-movement', '.extended-combat-hud .action-hud'].map((selector) =>
+              player.locator(selector).boundingBox(),
+            ),
+          );
+        // Argon anime l'échelle et recale la barre : attendre qu'elle se pose (intermittent sinon).
+        await expect
+          .poll(
+            async () => {
+              const [zone, actions] = await boxes();
+              return actions!.x + 1 - (zone!.x + zone!.width) >= 0;
+            },
+            { message: where },
+          )
+          .toBe(true);
+        const [zone] = await boxes();
         await player.screenshot({
           path: info.outputPath(`${screen.height}-${scale ?? 'auto'}-vol${fly}.png`),
           clip: {
