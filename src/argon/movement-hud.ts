@@ -249,10 +249,19 @@ export function watchMovement(panelClass: MovementPanelClass): void {
       ?.components?.movement;
     if (!(panel instanceof panelClass)) return;
     if ((panel as { token?: { id?: string } | null }).token?.id !== token.id) return;
-    const next = previewDistances(
-      token._plannedMovement?.[game.user!.id],
-      token.document.movementAction ?? 'walk',
+    // « Unconstrained Movement » (MJ) : le déplacement ne dépense rien, aucun cube n'est à marquer.
+    const unconstrained = Boolean(
+      (game.settings as unknown as { get(module: string, key: string): unknown }).get(
+        'core',
+        'unconstrainedMovement',
+      ),
     );
+    const next = unconstrained
+      ? {}
+      : previewDistances(
+          token._plannedMovement?.[game.user!.id],
+          token.document.movementAction ?? 'walk',
+        );
     if (JSON.stringify(next) === JSON.stringify(dragPreview)) return;
     dragPreview = next;
     (panel as InstanceType<MovementPanelClass>).updateMovement();
