@@ -54,7 +54,7 @@ export type UsabilityMode = 'none' | 'warn' | 'block';
 export interface TurnRights {
   isGM: boolean;
   force: ForceMode;
-  /** Le clic d'un tour rapide interdit est refusé en `block`, averti en `warn`. */
+  /** Le clic d'un tour rapide interdit : refusé à tous en `block` ; sinon à qui peut forcer, averti en `warn`. */
   usability?: UsabilityMode;
 }
 
@@ -70,6 +70,13 @@ export function noFastTurnStatus(combatant: CosmereCombatant): NoFastTurnStatus 
 
 export const mayForce = ({ isGM, force }: TurnRights): boolean =>
   force === 'all' || (force === 'gm' && isGM);
+
+/**
+ * Un tour rapide interdit est un bouton grisé : le clic suit « qui peut utiliser un bouton grisé ». Le blocage
+ * d'Advanced Encounters le refuse en plus à tous.
+ */
+const mayForceBarred = (rights: TurnRights): boolean =>
+  rights.usability !== 'block' && mayForce(rights);
 
 /** Le MJ agit sur tous les combattants ; un joueur sur les siens. */
 const mayAct = (combatant: CosmereCombatant, { isGM }: TurnRights) => isGM || combatant.isOwner;
@@ -108,8 +115,9 @@ export function turnButtonState(
     ...(barredBy ? { barredBy } : {}),
     usable:
       owner &&
-      (allowed || (combat.started && mayForce(rights))) &&
-      !(barredBy && rights.usability === 'block'),
+      (barredBy
+        ? combat.started && mayForceBarred(rights)
+        : allowed || (combat.started && mayForce(rights))),
   };
 }
 
@@ -142,8 +150,7 @@ export function speedButtonState(
     ...(barredBy ? { barredBy } : {}),
     usable:
       mayAct(combatant, rights) &&
-      (allowed || mayForce(rights)) &&
-      !(barredBy && rights.usability === 'block'),
+      (barredBy ? mayForceBarred(rights) : allowed || mayForce(rights)),
   };
 }
 
@@ -194,6 +201,8 @@ export interface PipRow {
   name: string | null;
   max: number;
   remaining: number;
+  /** Réservées à certains usages par un autre module (groupe à filtre d'Advanced Encounters). */
+  reserved?: true;
 }
 
 /** Actions et réactions restantes, lues dans les flags d'Advanced Encounters. */
@@ -201,12 +210,13 @@ export function pipRows(combatant: CosmereCombatant): PipRow[] {
   const rows = (kind: PipRow['kind'], flag: string): PipRow[] => {
     const groups = combatant.getFlag(ENCOUNTERS_ID, flag);
     if (!Array.isArray(groups)) return [];
-    return (groups as { max: number; remaining: number; name: string }[]).map(
-      ({ max, remaining, name }) => ({
+    return (groups as { max: number; remaining: number; name: string; filter?: string }[]).map(
+      ({ max, remaining, name, filter }) => ({
         kind,
         name: name === 'base' ? null : name,
         max,
         remaining,
+        ...(filter ? { reserved: true as const } : {}),
       }),
     );
   };

@@ -100,9 +100,12 @@ export function movementModes({
   );
 }
 
-/** Actions restantes, tous groupes confondus (flags d'Advanced Encounters). */
+/**
+ * Actions restantes qui peuvent servir à se déplacer (flags d'Advanced Encounters). Un groupe réservé (à filtre :
+ * Flamestance, Windstance…) n'en est pas.
+ */
 export function remainingActions(combatant: CosmereCombatant): number {
   return pipRows(combatant)
-    .filter((row) => row.kind === 'action')
+    .filter((row) => row.kind === 'action' && !row.reserved)
     .reduce((total, row) => total + positive(row.remaining), 0);
 }

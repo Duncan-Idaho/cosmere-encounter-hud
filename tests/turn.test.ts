@@ -198,6 +198,34 @@ describe('vitesse', () => {
   });
 });
 
+describe('tour rapide interdit : le clic suit « qui peut utiliser un bouton grisé »', () => {
+  const barred = (turnSpeed: 'fast' | 'slow') =>
+    combatant({ type: 'character', turnSpeed, statuses: ['surprised'] });
+
+  it.each([
+    ['none', false, false],
+    ['none', true, false],
+    ['gm', false, false],
+    ['gm', true, true],
+    ['all', false, true],
+    ['all', true, true],
+  ] as const)('réglage %s, MJ %s : utilisable %s', (force, isGM, usable) => {
+    for (const usability of ['warn', 'none'] as const) {
+      const given = { isGM, force, usability };
+      const slow = barred('slow');
+      const fast = barred('fast');
+      expect(speedButtonState(combat([slow]), slow, given)?.usable).toBe(usable);
+      expect(turnButtonState(combat([fast]), fast, given).usable).toBe(usable);
+    }
+  });
+
+  it('Advanced Encounters bloquant : refusé même à qui peut forcer', () => {
+    const fast = barred('fast');
+    const given = { isGM: true, force: 'all' as const, usability: 'block' as const };
+    expect(turnButtonState(combat([fast]), fast, given).usable).toBe(false);
+  });
+});
+
 describe('entrées d’un acteur', () => {
   const boss = (id: string, turnSpeed: 'fast' | 'slow') =>
     combatant({ id, type: 'adversary', turnSpeed, isBoss: true, actorId: 'boss' });

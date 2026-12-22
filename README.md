@@ -12,7 +12,11 @@ Work in progress: the HUD opens on characters and adversaries. Its portrait show
 investiture, conditions and injuries, opens the sheet and, for a character out of combat, takes short and long rests.
 The turn panel, first in the bar, picks fast or slow, starts the turn when the
 earlier phases have acted and ends it (a boss plays its fast turn, then its slow one). With a token, the actions and
-reaction left are shown at the top of the movement column.
+reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by
+Surprised or Unconscious, only answers to whom the “Who can use a greyed-out turn button” setting allows (Advanced
+Encounters set to block refuses a barred fast turn to everyone). With the Advanced Encounters fork, the movement grid
+counts Slowed, Prone and standing up before any Move action, and reserved actions (Flamestance, Windstance) add no
+movement.
 
 The actor's own actions are direct buttons, one panel per cost (1, 2, 3 actions, free, reaction, special), titled with
 the cost's glyph; empty panels are hidden, and a click uses the action through the system, so Advanced Encounters counts

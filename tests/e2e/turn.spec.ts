@@ -2,7 +2,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
-import { glyphs, openTokenHud } from './hud';
+import { glyphs, openTokenHud, settled } from './hud';
+import { attendreRepos } from './kit/foundry.mjs';
 
 const AE = 'cosmere-advanced-encounters';
 
@@ -302,6 +303,8 @@ test('Surprised ou Unconscious : tour rapide grisé, refusé ou averti selon le 
       (v) => game.settings.set('cosmere-advanced-encounters', 'checkActionUsability', v),
       value,
     );
+  const setForce = (value: string) =>
+    gm.evaluate(([id, mode]) => game.settings.set(id!, 'forceGrayed', mode!), [MODULE_ID, value]);
   const setStatus = (id: string, on: boolean) =>
     gm.evaluate(
       async ({ name, id, on }) => {
@@ -325,9 +328,18 @@ test('Surprised ou Unconscious : tour rapide grisé, refusé ou averti selon le 
       await speed.click();
       expect(await turnSpeed()).toBe('slow');
 
+      // « warn » n'ouvre rien à un joueur que le réglage « forcer » (MJ seul) n'autorise pas.
       await setUsability('warn');
       await speed.click();
+      expect(await attendreRepos(player)).toBe(true);
+      expect(await turnSpeed()).toBe('slow');
+
+      await setForce('all');
+      await expect(speed).toHaveClass(/ceh-grayed/);
+      await settled(player);
+      await speed.click();
       await expect.poll(turnSpeed).toBe('fast');
+      await setForce('gm');
       await gm.evaluate(async (name) => {
         const c = game.combat.combatants.find((c: any) => c.actor.name === name);
         if (c.turnSpeed === 'fast') await c.toggleTurnSpeed();
@@ -337,7 +349,67 @@ test('Surprised ou Unconscious : tour rapide grisé, refusé ou averti selon le 
       await expect(speed).not.toHaveClass(/ceh-grayed/);
     }
   } finally {
+    await setForce('gm');
     await setUsability('warn');
     for (const id of ['surprised', 'unconscious']) await setStatus(id, false);
   }
 });
+
+/** « Qui peut utiliser un bouton grisé » : le clic d'un tour rapide interdit le suit, en MJ comme en joueur. */
+for (const role of ['gm', 'player'] as const) {
+  for (const force of ['none', 'gm', 'all'] as const) {
+    const allowed = force === 'all' || (force === 'gm' && role === 'gm');
+    test(`Surprised, réglage ${force}, ${role} : le clic ${allowed ? 'agit' : 'n’agit pas'}`, async ({
+      gm,
+      player,
+    }) => {
+      const page = role === 'gm' ? gm : player;
+      const setForce = (value: string) =>
+        gm.evaluate(
+          ([id, mode]) => game.settings.set(id!, 'forceGrayed', mode!),
+          [MODULE_ID, value],
+        );
+      const surprised = (on: boolean) =>
+        gm.evaluate(
+          async ({ name, on }) => {
+            await game.actors.getName(name).toggleStatusEffect('surprised', { active: on });
+          },
+          { name: DEMO.character, on },
+        );
+      const state = () =>
+        gm.evaluate((name) => {
+          const c = game.combat.combatants.find((c: any) => c.actor.name === name);
+          return [c.turnSpeed, game.combat.combatant?.id === c.id];
+        }, DEMO.character);
+      const click = async (name: string) => {
+        const target = turnPanel(page).button(await label(page, name));
+        await expect(target).toHaveClass(/ceh-grayed/);
+        await settled(page);
+        await target.click();
+        expect(await attendreRepos(page)).toBe(true);
+        expect(await attendreRepos(gm)).toBe(true);
+      };
+
+      try {
+        await setForce(force);
+        await surprised(true);
+        // Le bouton de vitesse, vers le rapide.
+        await openTokenHud(page, DEMO.character);
+        await click('slow');
+        expect(await state()).toEqual([allowed ? 'fast' : 'slow', false]);
+
+        // Le bouton « Commencer » d'un tour rapide, premier de sa phase : seul Surprised le grise.
+        await gm.evaluate(async (name) => {
+          const c = game.combat.combatants.find((c: any) => c.actor.name === name);
+          if (c.turnSpeed !== 'fast') await c.toggleTurnSpeed();
+        }, DEMO.character);
+        await openTokenHud(page, DEMO.character);
+        await click('start');
+        expect(await state()).toEqual(['fast', allowed]);
+      } finally {
+        await surprised(false);
+        await setForce('gm');
+      }
+    });
+  }
+}
