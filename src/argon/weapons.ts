@@ -16,8 +16,8 @@ import {
 import { COST_GLYPHS } from '../actions/cost';
 import type { ArgonCoreHud, ArgonItemButton, ArgonWeaponSet } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
-import { forbiddenByStatus } from '../conditions/forbidden';
-import { conditionsApply, turnRights } from '../settings';
+import { forbiddenByStatus } from '../conditions/encounters';
+import { turnRights } from '../settings';
 import { matchesLoadout, planLoadout, slotUuid, type SetSlots } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
 import { actionGray } from './action-gray';
@@ -95,8 +95,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
         rights: turnRights(),
         reaction: reactiveStrikeOf(asActor(this.actor)),
         owed: owedStrikes.has(this.actor.uuid),
-        conditions: conditionsApply(),
-        strikeId: strikeOf(this.strikeItem)?.system.id,
+        strike: strikeOf(this.strikeItem),
         ranged: this.strikeItem.system.attack?.type === 'ranged',
       });
     }
@@ -114,11 +113,12 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     /** Une frappe coûte une action ; hors de son tour, elle peut valoir une réaction. */
     get gray() {
       if (this.mode !== 'normal') return { grayed: false, usable: true };
-      const id = strikeOf(this.strikeItem)?.system.id;
+      const strike = strikeOf(this.strikeItem);
+      const state = actionGray(this, 'act1', strike);
       // Les états : le même interdit que pour les actions.
-      const statuses = conditionsApply() ? currentTurn(this)?.combatant.actor?.statuses : undefined;
-      const state = actionGray(this, 'act1', id);
-      return forbiddenByStatus(statuses, id) ? { ...state, grayed: true } : state;
+      return forbiddenByStatus(currentTurn(this)?.combatant, strike)
+        ? { ...state, grayed: true }
+        : state;
     }
 
     applyGrayed() {

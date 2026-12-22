@@ -14,6 +14,7 @@ import type { ArmedActor, HeldItem } from '../src/types/cosmere';
 import type { TurnRights } from '../src/combat/turn';
 import { combat, combatant } from './fake-combat';
 import { fakeWeapon } from './fake-items';
+import { fakeStates } from './fake-states';
 
 const rights: TurnRights = { isGM: false, force: 'gm' };
 
@@ -63,13 +64,16 @@ describe('identifiants', () => {
 });
 
 describe('strikeMode', () => {
+  const encounters = (api: object) => vi.stubGlobal('game', { modules: { get: () => ({ api }) } });
+  beforeEach(() => encounters({}));
+  afterEach(() => vi.unstubAllGlobals());
+
   const mode = (
     me: ReturnType<typeof combatant>,
     {
       current = false,
       owed = false,
       reaction = reactive as HeldItem | null,
-      conditions = false,
       started = true,
       ranged = false,
     } = {},
@@ -80,8 +84,7 @@ describe('strikeMode', () => {
       rights,
       reaction,
       owed,
-      conditions,
-      strikeId: 'strike-sword',
+      strike: action('strike-sword'),
       ranged,
     });
 
@@ -98,9 +101,10 @@ describe('strikeMode', () => {
     expect(mode(combatant({ flags: reactions(1) }), { reaction: null })).toBe('normal');
     expect(mode(combatant({ flags: reactions(1) }), { started: false })).toBe('normal');
     const out = combatant({ flags: reactions(1), statuses: ['unconscious'] });
-    expect(mode(out, { conditions: true })).toBe('normal');
-    // L'amont d'Advanced Encounters n'interdit rien.
+    // Sans les fonctions du fork, rien n'est interdit.
     expect(mode(out)).toBe('reaction');
+    encounters(fakeStates());
+    expect(mode(out)).toBe('normal');
     expect(strikeMode({ combat: null, combatant: null, rights, reaction: reactive })).toBe(
       'normal',
     );
@@ -122,7 +126,8 @@ describe('strikeMode', () => {
   it('une Reactive Strike déjà payée laisse la frappe due, même sans réaction', () => {
     expect(mode(combatant({ flags: reactions(0) }), { owed: true })).toBe('owed');
     const out = combatant({ flags: reactions(0), statuses: ['unconscious'] });
-    expect(mode(out, { owed: true, conditions: true })).toBe('normal');
+    encounters(fakeStates());
+    expect(mode(out, { owed: true })).toBe('normal');
   });
 });
 

@@ -9,7 +9,7 @@ import {
   type TurnActor,
   type TurnRights,
 } from '../combat/turn';
-import { forbiddenByStatus } from '../conditions/forbidden';
+import { forbiddenByStatus } from '../conditions/encounters';
 import { ENCOUNTERS_ID, SYSTEM_ID } from '../constants';
 import type { ArmedActor, CosmereCombat, CosmereCombatant, HeldItem } from '../types/cosmere';
 import { isUnarmedAttack } from './strikes';
@@ -67,8 +67,7 @@ export function strikeMode({
   rights,
   reaction,
   owed = false,
-  conditions = false,
-  strikeId,
+  strike,
   ranged = false,
 }: {
   combat: CosmereCombat | null | undefined;
@@ -77,21 +76,18 @@ export function strikeMode({
   /** La Reactive Strike de l'acteur. */
   reaction: HeldItem | null;
   owed?: boolean;
-  /** Les états interdisent-ils des actions (fork d'Advanced Encounters) ? */
-  conditions?: boolean;
-  /** `system.id` de la frappe de l'arme. */
-  strikeId?: string;
+  /** La frappe de l'arme. */
+  strike?: HeldItem | null;
   /** Arme à distance : le fork ne lui réserve pas de frappe. */
   ranged?: boolean;
 }): StrikeMode {
   if (!combat?.started || !combatant) return 'normal';
-  const statuses = conditions ? combatant.actor?.statuses : undefined;
-  if (forbiddenByStatus(statuses, strikeId)) return 'normal';
+  if (forbiddenByStatus(combatant, strike)) return 'normal';
   // Le fork la retient pour tous les clients et après un rechargement ; `owed` sert aussi sans lui.
   if (owed || (!ranged && reservedByFork(combatant))) return 'owed';
   if (!reaction || isCurrent(combat, combatant)) return 'normal';
   // Une réaction disponible et permise par les états : comme le grisé du bouton Reactive Strike.
-  const barred = forbiddenByStatus(statuses, reaction.system.id);
+  const barred = forbiddenByStatus(combatant, reaction);
   return actionButtonState('reaction', combat, combatant, rights, barred).grayed
     ? 'normal'
     : 'reaction';

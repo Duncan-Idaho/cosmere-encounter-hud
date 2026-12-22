@@ -1,6 +1,6 @@
 import { actionButtonState, type ButtonState } from '../combat/turn';
-import { forbiddenByStatus } from '../conditions/forbidden';
-import { conditionsApply, turnRights } from '../settings';
+import { forbiddenByStatus } from '../conditions/encounters';
+import { turnRights } from '../settings';
 import type { ArgonComponent } from '../types/argon';
 import { currentTurn } from './turn-panel';
 
@@ -8,7 +8,7 @@ import { currentTurn } from './turn-panel';
 export function actionGray(
   component: ArgonComponent,
   cost: string,
-  id: string | undefined,
+  item: object | null | undefined,
 ): ButtonState {
   const turn = currentTurn(component);
   return actionButtonState(
@@ -16,7 +16,7 @@ export function actionGray(
     turn?.combat,
     turn?.combatant,
     turnRights(),
-    conditionsApply() && forbiddenByStatus(turn?.combatant.actor?.statuses, id),
+    forbiddenByStatus(turn?.combatant, item),
   );
 }
 
