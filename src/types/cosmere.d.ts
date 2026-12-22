@@ -163,6 +163,7 @@ export interface CosmereActor {
 
 /** L'acteur vu par le panneau de frappe et les jeux d'armes. */
 export interface ArmedActor {
+  type?: string;
   items: Iterable<HeldItem>;
   /** Les actions de l'acteur et celles que portent ses objets. */
   actions: Iterable<HeldItem>;

@@ -54,12 +54,14 @@ export interface TooltipOptions {
   resolveFormula: (formula: string) => string;
   /** Description déjà enrichie. */
   description: string;
+  /** Frappe par Reactive Strike : l'allonge, montrée à la place de la portée. */
+  reach?: string;
 }
 
 /** `item` : une arme, ou l'action à mains nues. */
 export function strikeTooltip(
   item: HeldItem,
-  { config, localize, resolveFormula, description }: TooltipOptions,
+  { config, localize, resolveFormula, description, reach }: TooltipOptions,
 ): ArgonTooltipData {
   const label = (entry: { label: string } | undefined) => (entry ? localize(entry.label) : '');
   const strike = strikeOf(item);
@@ -86,14 +88,16 @@ export function strikeTooltip(
             .join(' ')
         : '',
     ],
-    [
-      'range',
-      range?.value
-        ? [[range.value, range.long].filter(Boolean).join(' / '), range.unit]
-            .filter(Boolean)
-            .join(' ')
-        : '',
-    ],
+    reach
+      ? ['reach', reach]
+      : [
+          'range',
+          range?.value
+            ? [[range.value, range.long].filter(Boolean).join(' / '), range.unit]
+                .filter(Boolean)
+                .join(' ')
+            : '',
+        ],
     ['grip', label(grip)],
     ['ammo', ammo && ammo.max > 0 ? `${ammo.value} / ${ammo.max}` : ''],
   ];

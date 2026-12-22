@@ -114,6 +114,19 @@ describe('strikeTooltip', () => {
     });
   });
 
+  it('montre l’allonge à la place de la portée pour une Reactive Strike', () => {
+    const axe = fakeWeapon('axe');
+    Object.assign(axe.system, {
+      attack: { type: 'melee', range: { value: 20, long: 60, unit: 'ft' } },
+    });
+    const labels = (reach?: string) =>
+      strikeTooltip(axe, { ...options, reach }).details!.map(({ value }) => value);
+
+    expect(labels()).toContain('20 / 60 ft');
+    expect(labels('5 ft')).toContain('5 ft');
+    expect(labels('5 ft')).not.toContain('20 / 60 ft');
+  });
+
   it("indique la main d'une arme à une main", () => {
     const knife = fakeWeapon('knife', { hand: 'off_hand' });
 

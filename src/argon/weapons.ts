@@ -4,23 +4,21 @@
  */
 import { resolveDamage, type FormulaActor } from '../actions/formula';
 import { MODULE_ID } from '../constants';
-import {
-  focusCost,
-  owedStrikes,
-  reactiveStrikeOf,
-  strikeMode,
-  strikeReserved,
-  useConfirmed,
-  type StrikeMode,
-} from '../weapons/reaction';
-import { COST_GLYPHS } from '../actions/cost';
+import { strikeReserved, useConfirmed, type StrikeMode } from '../weapons/reaction';
+import { reactiveReach } from '../weapons/reactive';
 import type { ArgonCoreHud, ArgonItemButton, ArgonWeaponSet } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
 import { forbiddenByStatus } from '../conditions/encounters';
-import { turnRights } from '../settings';
 import { matchesLoadout, planLoadout, slotUuid, type SetSlots } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
 import { actionGray } from './action-gray';
+import {
+  applyReaction,
+  reachText,
+  reactionDetails,
+  reactionMode,
+  reactionOf,
+} from './reaction-mode';
 import { strikeFlow, type StrikeEvent } from './strike-flow';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { currentTurn } from './turn-panel';
@@ -38,6 +36,8 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
 
   class CosmereStrikeButton extends ItemButton {
     private busy = false;
+    /** Bouton du choix de *Reactive Strike*, y compris à son tour. */
+    reactive = false;
 
     private get strikeItem() {
       return this.item as unknown as HeldItem;
@@ -55,7 +55,11 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       return (this as unknown as { token?: unknown }).token ? 1 : 0;
     }
 
+    /** Par *Reactive Strike*, l'allonge : une arme de jet frappe, elle n'est pas lancée. */
     get ranges() {
+      if (this.reactive || this.mode !== 'normal') {
+        return { normal: reactiveReach(this.strikeItem), long: null };
+      }
       return strikeRanges(this.strikeItem);
     }
 
@@ -66,6 +70,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     async getTooltipData() {
       const item = this.strikeItem;
       const actor = this.actor;
+      const mode = this.mode;
       const TextEditor = foundry.applications.ux.TextEditor.implementation;
       const data = strikeTooltip(item, {
         config: CONFIG.COSMERE,
@@ -80,34 +85,14 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
           relativeTo: item as unknown as Item,
           rollData: actor.getRollData(),
         }),
+        reach: mode === 'normal' ? '' : reachText(item),
       });
-      const cost = this.reactionText;
-      if (cost) data.details?.unshift({ label: `${MODULE_ID}.tooltip.reaction`, value: cost });
+      data.details?.unshift(...reactionDetails(this, mode));
       return data;
     }
 
-    /** Ce que vaut le clic : voir `strikeMode`. */
     get mode(): StrikeMode {
-      const turn = currentTurn(this);
-      if (!turn) return 'normal';
-      return strikeMode({
-        ...turn,
-        rights: turnRights(),
-        reaction: reactiveStrikeOf(asActor(this.actor)),
-        owed: owedStrikes.has(this.actor.uuid),
-        strike: strikeOf(this.strikeItem),
-        ranged: this.strikeItem.system.attack?.type === 'ranged',
-      });
-    }
-
-    private get reactionText(): string {
-      const mode = this.mode;
-      if (mode === 'normal') return '';
-      if (mode === 'owed') return game.i18n!.localize(`${MODULE_ID}.tooltip.reactionPaid`);
-      const reaction = reactiveStrikeOf(asActor(this.actor))!;
-      return game.i18n!.format(`${MODULE_ID}.tooltip.reactionCost`, {
-        focus: String(focusCost(reaction)),
-      });
+      return reactionMode(this, this.strikeItem);
     }
 
     /** Une frappe coûte une action ; hors de son tour, elle peut valoir une réaction. */
@@ -124,25 +109,8 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     applyGrayed() {
       const element = this.element;
       if (!element) return;
-      const mode = this.mode;
       element.classList.toggle('ceh-grayed', this.gray.grayed);
-      element.classList.toggle('ceh-reaction', mode !== 'normal');
-      element.querySelector('.ceh-reaction-badge')?.remove();
-      if (mode === 'normal') return;
-      // Le glyphe de la réaction, puis le focus à dépenser, ou la coche d'une réaction déjà payée.
-      const badge = document.createElement('span');
-      badge.className = 'ceh-reaction-badge';
-      const glyph = document.createElement('span');
-      glyph.className = 'ceh-reaction-glyph';
-      glyph.textContent = COST_GLYPHS.reaction;
-      const cost = document.createElement('span');
-      if (mode === 'owed') cost.className = 'ceh-reaction-paid fa-solid fa-check';
-      else {
-        cost.className = 'ceh-reaction-focus';
-        cost.textContent = String(focusCost(reactiveStrikeOf(asActor(this.actor))!));
-      }
-      badge.append(glyph, cost);
-      element.append(badge);
+      applyReaction(this, this.mode);
     }
 
     async _renderInner() {
@@ -159,13 +127,13 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       dismissTooltip(this);
       const actor = this.actor;
       let reaction = flow?.reaction ?? null;
-      if (!flow && this.mode === 'reaction') reaction = reactiveStrikeOf(asActor(actor));
+      if (!flow && this.mode === 'reaction') reaction = reactionOf(this);
       this.busy = true;
       try {
         // Focus insuffisant, fenêtre fermée ou blocage : pas de frappe.
         if (reaction) {
           if (!(await useConfirmed(reaction, actor))) return;
-          if (this.strikeItem.system.attack?.type !== 'ranged') await strikeReserved(actor);
+          await strikeReserved(actor);
         }
         // Coût, test, dégâts et munitions : le système et Advanced Encounters s'en chargent.
         // `null` en retour (abandon, blocage) n'est pas une erreur.
@@ -180,6 +148,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
   // La méthode d'Argon ouvre d'abord son sélecteur de cibles : rien n'est dépensé avant la cible.
   strikeFlow.attack = async (item, reaction) => {
     const button = new CosmereStrikeButton({ item: item as never, inActionPanel: true });
+    button.reactive = !!reaction;
     const event = { cehFlow: { reaction } } as StrikeEvent;
     await (button as unknown as ArgonItemButton)._onPreLeftClick(event);
   };

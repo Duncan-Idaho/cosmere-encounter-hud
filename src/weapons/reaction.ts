@@ -12,6 +12,7 @@ import {
 import { forbiddenByStatus } from '../conditions/encounters';
 import { ENCOUNTERS_ID, SYSTEM_ID } from '../constants';
 import type { ArmedActor, CosmereCombat, CosmereCombatant, HeldItem } from '../types/cosmere';
+import { isAdversaryAttack } from './reactive';
 import { isUnarmedAttack } from './strikes';
 
 /** Le `system.id` du système, puis celui des Handbooks. */
@@ -68,7 +69,7 @@ export function strikeMode({
   reaction,
   owed = false,
   strike,
-  ranged = false,
+  allowed = true,
 }: {
   combat: CosmereCombat | null | undefined;
   combatant: CosmereCombatant | null | undefined;
@@ -78,13 +79,13 @@ export function strikeMode({
   owed?: boolean;
   /** La frappe de l'arme. */
   strike?: HeldItem | null;
-  /** Arme à distance : le fork ne lui réserve pas de frappe. */
-  ranged?: boolean;
+  /** Reactive Strike permet cette arme ou cette attaque (`reactiveAllowed`). */
+  allowed?: boolean;
 }): StrikeMode {
-  if (!combat?.started || !combatant) return 'normal';
+  if (!allowed || !combat?.started || !combatant) return 'normal';
   if (forbiddenByStatus(combatant, strike)) return 'normal';
   // Le fork la retient pour tous les clients et après un rechargement ; `owed` sert aussi sans lui.
-  if (owed || (!ranged && reservedByFork(combatant))) return 'owed';
+  if (owed || reservedByFork(combatant)) return 'owed';
   if (!reaction || isCurrent(combat, combatant)) return 'normal';
   // Une réaction disponible et permise par les états : comme le grisé du bouton Reactive Strike.
   const forbidden = forbiddenByStatus(combatant, reaction);
@@ -97,7 +98,10 @@ export function strikeMode({
 /** Les acteurs (`uuid`) dont la Reactive Strike est payée et la frappe pas encore partie ; propre à ce client. */
 export const owedStrikes = new Set<string>();
 
-type UseHook = (item: HeldItem, options: { actor?: { uuid: string } | null }) => void;
+type UseHook = (
+  item: HeldItem,
+  options: { actor?: { uuid: string; type?: string } | null },
+) => void;
 
 const hooks = () =>
   Hooks as unknown as {
@@ -163,7 +167,7 @@ export function watchOwedStrikes(changed: () => void): void {
       if (!combat?.started) return;
       owedStrikes.add(actor.uuid);
       changed();
-    } else if ((item as { isStrikeAction?: boolean }).isStrikeAction || isUnarmedAttack(item)) {
+    } else if (item.isStrikeAction || isUnarmedAttack(item) || isAdversaryAttack(item, actor)) {
       forget(actor.uuid);
     }
   }) as UseHook);
