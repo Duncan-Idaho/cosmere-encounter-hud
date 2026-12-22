@@ -75,7 +75,7 @@ describe('strikeMode', () => {
       owed = false,
       reaction = reactive as HeldItem | null,
       started = true,
-      ranged = false,
+      allowed = true,
     } = {},
   ) =>
     strikeMode({
@@ -85,7 +85,7 @@ describe('strikeMode', () => {
       reaction,
       owed,
       strike: action('strike-sword'),
-      ranged,
+      allowed,
     });
 
   it('vaut une réaction hors de son tour, avec une réaction et Reactive Strike', () => {
@@ -110,7 +110,7 @@ describe('strikeMode', () => {
     );
   });
 
-  it('lit la frappe réservée par le fork d’Advanced Encounters, hors armes à distance', () => {
+  it('lit la frappe réservée par le fork d’Advanced Encounters', () => {
     const flags = reactions(0);
     flags.actionsAvailableGroups.push({
       name: 'Reactive Strike',
@@ -120,7 +120,13 @@ describe('strikeMode', () => {
     } as never);
     const me = combatant({ flags });
     expect(mode(me)).toBe('owed');
-    expect(mode(me, { ranged: true })).toBe('normal');
+    expect(mode(me, { allowed: false })).toBe('normal');
+  });
+
+  it('reste ordinaire pour une arme ou une attaque que Reactive Strike ne permet pas', () => {
+    const me = combatant({ flags: reactions(1) });
+    expect(mode(me, { allowed: false })).toBe('normal');
+    expect(mode(me, { allowed: false, owed: true })).toBe('normal');
   });
 
   it('une Reactive Strike déjà payée laisse la frappe due, même sans réaction', () => {
@@ -227,6 +233,17 @@ describe('hooks du système', () => {
     call('cosmere-rpg.useItem', action('unarmed'), { actor: me });
     expect(owedStrikes.has(me.uuid)).toBe(false);
     expect(changed).toHaveBeenCalledTimes(4);
+
+    // L'attaque d'un adversaire est une action ordinaire.
+    const villain = { uuid: 'Actor.b', type: 'adversary' };
+    const activation = { type: 'skill_test', cost: { type: 'act', value: 1 } };
+    call('cosmere-rpg.useItem', reactive, { actor: villain });
+    call(
+      'cosmere-rpg.useItem',
+      action('strike-claw', { system: { id: 'strike-claw', activation } }),
+      { actor: villain },
+    );
+    expect(owedStrikes.has(villain.uuid)).toBe(false);
   });
 
   it('perd la frappe due au début de son tour et à la fin du combat', () => {

@@ -1,9 +1,9 @@
-// Reactive Strike depuis le HUD (#141) : gestes réels du joueur, hors de son tour et à son tour.
+// Reactive Strike depuis le HUD (#141, #144) : gestes réels du joueur, hors de son tour et à son tour.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO } from './demo';
-import { actionButton, openTokenHud, settled } from './hud';
-import { attendreRepos } from './kit/foundry.mjs';
+import { actionButton, faded, openHud, openTokenHud, settled } from './hud';
+import { attendreRepos, marquer } from './kit/foundry.mjs';
 
 const AE = 'cosmere-advanced-encounters';
 
@@ -84,6 +84,7 @@ const pay = (page: Page) => consume(page).locator('button[data-action="continue"
 
 test.afterEach(async ({ gm }) => {
   await usability(gm, 'warn');
+  await noFocus(gm);
 });
 
 test('hors de son tour, le clic sur l’arme paie Reactive Strike puis frappe', async ({
@@ -155,7 +156,7 @@ test('le bouton Reactive Strike demande l’arme, puis frappe', async ({ gm, pla
   await prepare(gm, false, 0);
   await open(player);
   const before = await state(gm);
-  const count = await weapons(player).count();
+  const count = await weapons(player).and(player.locator('.ceh-reaction')).count();
   expect(count).toBeGreaterThan(1);
   const button = actionButton(player.locator('.extended-combat-hud'), 'Reactive Strike');
 
@@ -227,4 +228,193 @@ test('une seule possibilité : sans demander', async ({ gm, player }) => {
       { name: DEMO.character, ids: equipped },
     );
   }
+});
+
+/** Les portées données au sélecteur de cibles d'Argon par le bouton d'un objet (`system.id`). */
+const ranges = (page: Page, id: string) =>
+  page.evaluate(
+    (systemId) =>
+      ui.ARGON.components.main
+        .flatMap((panel: any) => panel.buttons ?? [])
+        .find((button: any) => button.item?.system.id === systemId).ranges as object,
+    id,
+  );
+
+/** Les armes du compendium du système, tenues par un acteur, avec la marque du kit. */
+const give = (gm: Page, actor: string, ids: string[], marque: string) =>
+  gm.evaluate(
+    async ({ actor, ids, mark }) => {
+      const pack = await game.packs.get('cosmere-rpg.items').getDocuments();
+      const actions = await game.packs.get('cosmere-rpg.actions').getDocuments();
+      const data = ids.map((id: string) => {
+        const source = [...pack, ...actions].find((i: any) => i.system.id === id).toObject();
+        if (source.type === 'weapon') source.system.equipped = true;
+        return foundry.utils.mergeObject(source, mark);
+      });
+      await game.actors.getName(actor).createEmbeddedDocuments('Item', data);
+    },
+    { actor, ids, mark: marquer({}, marque) },
+  );
+
+test('arc, hache et mains nues : l’arc est exclu, la hache donne son allonge', async ({
+  gm,
+  player,
+  marque,
+}) => {
+  await give(gm, DEMO.character, ['longbow'], marque);
+  await prepare(gm, false);
+  await open(player);
+  const button = (name: string) => weapons(player).filter({ hasText: name });
+  const [axe, bow, unarmed] = [button('Axe'), button('Longbow'), button('Unarmed')];
+  await expect(axe).toHaveClass(/ceh-reaction/);
+  await expect(unarmed).toHaveClass(/ceh-reaction/);
+  await expect(bow).toHaveClass(/ceh-grayed/);
+  await expect(bow).not.toHaveClass(/ceh-reaction/);
+
+  expect(await ranges(player, 'axe')).toEqual({ normal: 5, long: null });
+  const tooltip = player.locator('#tooltip .ech-tooltip');
+  await axe.hover();
+  await faded(tooltip);
+  await expect(tooltip).toContainText('5 ft');
+  await expect(tooltip).not.toContainText('20 / 60 ft');
+  await player.mouse.move(800, 100);
+
+  await actionButton(player.locator('.extended-combat-hud'), 'Reactive Strike').click();
+  await expect(choice(player)).toContainText('Axe');
+  await expect(choice(player)).toContainText('Unarmed');
+  await expect(choice(player)).not.toContainText('Longbow');
+  await choice(player).locator('button[data-action="cancel"]').click();
+
+  // À son tour : rien ne change, ni l'arc ni la portée de jet ; Strike propose tout.
+  await prepare(gm, true);
+  await settled(player);
+  await expect(bow).not.toHaveClass(/ceh-grayed/);
+  await expect(axe).not.toHaveClass(/ceh-reaction/);
+  expect(await ranges(player, 'axe')).toEqual({ normal: 20, long: 60 });
+  await axe.hover();
+  await faded(tooltip);
+  await expect(tooltip).toContainText('20 / 60 ft');
+  await player.mouse.move(800, 100);
+  await player
+    .locator('.cosmere-cost-act1 .item-button')
+    .filter({ hasText: /^\s*Strike\s*$/ })
+    .click();
+  await expect(choice(player)).toContainText('Longbow');
+  await choice(player).locator('button[data-action="cancel"]').click();
+});
+
+test('rien de permis : Reactive Strike le dit et ne dépense rien', async ({ gm, marque }) => {
+  const name = 'Archer sans mains nues';
+  await gm.evaluate(
+    (data) => Actor.create(data),
+    marquer({ name, type: 'character', system: { resources: { foc: { value: 2 } } } }, marque),
+  );
+  await give(gm, name, ['longbow', 'reactive_strike'], marque);
+  const spent = () =>
+    gm.evaluate(
+      (actor) => [game.actors.getName(actor).system.resources.foc.value, game.messages.size],
+      name,
+    );
+  const before = await spent();
+  const hud = await openHud(gm, name);
+  await settled(gm);
+  await actionButton(hud, 'Reactive Strike').click();
+  await expect(gm.locator('#notifications')).toContainText('Nothing was spent');
+  expect(await attendreRepos(gm)).toBe(true);
+  await expect(consume(gm)).toHaveCount(0);
+  await expect(choice(gm)).toHaveCount(0);
+  expect(await spent()).toEqual(before);
+});
+
+const noFocus = (gm: Page) =>
+  gm.evaluate(
+    (name) =>
+      game.actors.getName(name).update({
+        'system.resources.foc': { value: 0, max: { useOverride: false, override: null } },
+      }),
+    DEMO.adversary,
+  );
+
+test('adversaire : l’attaque à 1 action avec une allonge, ni la portée seule ni 2 actions', async ({
+  gm,
+  marque,
+}) => {
+  await give(gm, DEMO.adversary, ['reactive_strike'], marque);
+  await gm.evaluate(
+    async ({ name, mark }) => {
+      const attack = (label: string, id: string, value: number, text: string) => ({
+        ...mark,
+        name: label,
+        type: 'action',
+        system: {
+          id,
+          activation: { type: 'skill_test', cost: { type: 'act', value } },
+          skillTest: { skill: 'ath', attribute: 'default' },
+          damage: { formula: '1d6', type: 'keen' },
+          description: { value: `<p>Attack +4; ${text}; Targets one</p>` },
+        },
+      });
+      const actor = game.actors.getName(name);
+      // Ce que l'adversaire de démonstration n'a pas : de la focalisation (retirée à la fin).
+      await actor.update({ 'system.resources.foc.max': { useOverride: true, override: 2 } });
+      await actor.update({ 'system.resources.foc.value': 2 });
+      await game.settings.set('enhancedcombathud', 'targetPickerGuideShown', true);
+      await actor.createEmbeddedDocuments('Item', [
+        attack('Strike: Claw', 'strike-claw', 1, 'Reach 10 ft.'),
+        attack('Strike: Dart', 'strike-dart', 1, 'Range 80/320 ft'),
+        attack('Maul', 'maul', 2, 'Reach 5 ft.'),
+      ]);
+      await game.combat.nextTurn();
+    },
+    { name: DEMO.adversary, mark: marquer({}, marque) },
+  );
+  await gm.evaluate(
+    (target) =>
+      canvas.tokens.placeables
+        .find((t: any) => t.name === target)
+        .setTarget(true, { releaseOthers: true }),
+    DEMO.character,
+  );
+  await openTokenHud(gm, DEMO.adversary);
+  await settled(gm);
+  const hud = gm.locator('.extended-combat-hud');
+  const [claw, dart, maul] = ['Claw', 'Dart', 'Maul'].map((label) => actionButton(hud, label));
+  await expect(claw!).toHaveClass(/ceh-reaction/);
+  await expect(claw!).not.toHaveClass(/ceh-grayed/);
+  for (const other of [dart!, maul!]) {
+    await expect(other).toHaveClass(/ceh-grayed/);
+    await expect(other).not.toHaveClass(/ceh-reaction/);
+  }
+  const tooltip = gm.locator('#tooltip .ech-tooltip');
+  await claw!.hover();
+  await faded(tooltip);
+  await expect(tooltip).toContainText('Reactive Strike');
+  await gm.mouse.move(800, 100);
+
+  // Une seule possibilité : le bouton Reactive Strike frappe sans demander, comme le bouton de l'attaque.
+  const spent = () =>
+    gm.evaluate(
+      ({ name, scope }) => {
+        const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+        const sum = (flag: string) =>
+          Object.values<any>(combatant.getFlag(scope, flag) ?? {}).reduce(
+            (total, group) => total + group.remaining,
+            0,
+          ) as number;
+        return { actions: sum('actionsAvailableGroups'), reaction: sum('reactionsAvailable') };
+      },
+      { name: DEMO.adversary, scope: AE },
+    );
+  const before = await spent();
+  await actionButton(hud, 'Reactive Strike').click();
+  await consume(gm).locator('button[data-action="close"]').click();
+  await expect(choice(gm)).toHaveCount(0);
+  expect(await attendreRepos(gm)).toBe(true);
+  expect(await spent()).toEqual(before);
+
+  await claw!.click();
+  await pay(gm);
+  await submitRoll(gm);
+  await expect.poll(spent).toEqual({ actions: before.actions, reaction: before.reaction - 1 });
+  await expect(claw!).toHaveClass(/ceh-grayed/);
 });

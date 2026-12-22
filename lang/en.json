@@ -50,6 +50,7 @@
   "cosmere-encounter-hud.panel.strikes": "Strikes",
   "cosmere-encounter-hud.tooltip.skill": "Skill",
   "cosmere-encounter-hud.tooltip.range": "Range",
+  "cosmere-encounter-hud.tooltip.reach": "Reach",
   "cosmere-encounter-hud.tooltip.grip": "Grip",
   "cosmere-encounter-hud.tooltip.ammo": "Ammo",
   "cosmere-encounter-hud.tooltip.traits": "Traits",
@@ -79,6 +80,7 @@
   "cosmere-encounter-hud.strike.content": "Which weapon or attack strikes?",
   "cosmere-encounter-hud.strike.cancel": "Cancel",
   "cosmere-encounter-hud.strike.offHand": "{name} (off hand)",
+  "cosmere-encounter-hud.strike.noReactive": "Reactive Strike: no melee weapon in hand, no unarmed attack and no 1-action attack with a reach. Nothing was spent.",
   "cosmere-encounter-hud.tooltip.reaction": "Reaction",
   "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike: 1 reaction, {focus} focus",
   "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike already paid"

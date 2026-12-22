@@ -10,12 +10,21 @@ import { resolveDamage, type FormulaActor } from '../actions/formula';
 import { actionTooltipData, type TooltipContext } from '../actions/tooltip';
 import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
-import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
+import type { CosmereAction, CosmereActionActor, HeldItem } from '../types/cosmere';
+import type { StrikeMode } from '../weapons/reaction';
+import { isAdversaryAttack } from '../weapons/reactive';
 import { scheduleBarFit } from './bar';
 import { canStandUp, hasStandUpAction, standUp, standUpAvailable } from '../conditions/encounters';
 import { MODULE_ID } from '../constants';
 import { actionGray } from './action-gray';
-import { strikeFromAction } from './strike-flow';
+import {
+  applyReaction,
+  reachText,
+  reactionDetails,
+  reactionMode,
+  reactionOf,
+} from './reaction-mode';
+import { strikeFromAction, strikeWith } from './strike-flow';
 import { icon } from './icon';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { hiddenActionIds, hideAction } from './hidden-actions';
@@ -41,7 +50,8 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     }
 
     async getTooltipData() {
-      return actionTooltipData(this.item, {
+      const mode = this.mode;
+      const data = await actionTooltipData(this.item, {
         localize: (key) => game.i18n!.localize(key),
         escape: (text) => foundry.utils.escapeHTML(text),
         resolveDamage: (damage) =>
@@ -55,15 +65,33 @@ function defineActionButton({ MAIN }: ArgonClasses) {
           }),
         config: (CONFIG as unknown as { COSMERE: TooltipContext['config'] }).COSMERE,
       });
+      const reach = mode === 'normal' ? '' : reachText(this.attack);
+      if (reach) data.details?.unshift({ label: `${MODULE_ID}.tooltip.reach`, value: reach });
+      data.details?.unshift(...reactionDetails(this, mode));
+      return data;
+    }
+
+    private get attack() {
+      return this.item as unknown as HeldItem;
+    }
+
+    /** L'attaque d'un adversaire est une action : comme une arme, elle vaut une réaction hors de son tour. */
+    get mode(): StrikeMode {
+      return this.actor && isAdversaryAttack(this.attack, this.actor)
+        ? reactionMode(this, this.attack)
+        : 'normal';
     }
 
     get gray() {
+      if (this.mode !== 'normal') return { grayed: false, usable: true };
       const cost = actionCost(this.item as unknown as CosmereAction) ?? 'special';
       return actionGray(this, cost, this.item);
     }
 
     applyGrayed() {
-      this.element?.classList.toggle('ceh-grayed', this.gray.grayed);
+      if (!this.element) return;
+      this.element.classList.toggle('ceh-grayed', this.gray.grayed);
+      applyReaction(this, this.mode);
     }
 
     async _renderInner() {
@@ -74,6 +102,11 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     async _onLeftClick() {
       if (!this.gray.usable) return;
       dismissTooltip(this);
+      const mode = this.mode;
+      if (mode !== 'normal') {
+        await strikeWith(this.attack, mode === 'reaction' ? reactionOf(this) : null);
+        return;
+      }
       const actor = this.actor as unknown as CosmereActionActor;
       // *Strike* et *Reactive Strike* n'attaquent pas : le HUD demande l'arme et lance sa frappe.
       if (await strikeFromAction(this.item, actor)) return;

@@ -5,6 +5,7 @@
 import { MODULE_ID } from '../constants';
 import type { ArmedActor, CosmereAction, CosmereActionActor, HeldItem } from '../types/cosmere';
 import { isBasicStrike, isReactiveStrike } from '../weapons/reaction';
+import { reactiveItems } from '../weapons/reactive';
 import { strikeItems } from '../weapons/strikes';
 
 export type StrikeEvent = MouseEvent & { cehFlow?: { reaction: HeldItem | null } };
@@ -33,25 +34,46 @@ async function chooseStrike(items: HeldItem[]): Promise<HeldItem | null> {
   return items.find((_, index) => choice === `strike${index}`) ?? null;
 }
 
-/** Une fenêtre à la fois : un second clic ne doit rien payer de plus. */
+/** Une frappe à la fois : un second clic ne doit rien payer de plus. */
 let busy = false;
 
-/** `false` : ce n'est pas une de ces actions, ou l'acteur n'a rien pour frapper ; l'utiliser comme d'habitude. */
+async function once(run: () => Promise<void>): Promise<void> {
+  if (busy) return;
+  busy = true;
+  try {
+    await run();
+  } finally {
+    busy = false;
+  }
+}
+
+/** Frappe avec `item`, sans demander ; `reaction` est à payer d'abord. */
+export const strikeWith = (item: HeldItem, reaction: HeldItem | null) =>
+  once(async () => strikeFlow.attack?.(item, reaction));
+
+/**
+ * `false` : ce n'est pas une de ces actions, ou l'acteur n'a rien pour *Strike* ; l'utiliser comme d'habitude. Sans rien de
+ * permis, *Reactive Strike* le dit et ne dépense rien.
+ */
 export async function strikeFromAction(
   action: CosmereAction,
   actor: CosmereActionActor,
 ): Promise<boolean> {
   const reactive = isReactiveStrike(action);
   if (!reactive && !isBasicStrike(action)) return false;
-  const items = strikeItems(actor as unknown as ArmedActor);
-  if (!items.length || !strikeFlow.attack) return false;
-  if (busy) return true;
-  busy = true;
-  try {
-    const item = items.length === 1 ? items[0]! : await chooseStrike(items);
-    if (item) await strikeFlow.attack(item, reactive ? (action as unknown as HeldItem) : null);
-  } finally {
-    busy = false;
+  const { attack } = strikeFlow;
+  if (!attack) return false;
+  const items = (reactive ? reactiveItems : strikeItems)(actor as unknown as ArmedActor);
+  if (!items.length) {
+    if (reactive) {
+      const { notifications } = ui as unknown as { notifications: { warn(message: string): void } };
+      notifications.warn(game.i18n!.localize(`${MODULE_ID}.strike.noReactive`));
+    }
+    return reactive;
   }
+  await once(async () => {
+    const item = items.length === 1 ? items[0]! : await chooseStrike(items);
+    if (item) await attack(item, reactive ? (action as unknown as HeldItem) : null);
+  });
   return true;
 }

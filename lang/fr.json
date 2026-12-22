@@ -50,6 +50,7 @@
   "cosmere-encounter-hud.panel.strikes": "Frappes",
   "cosmere-encounter-hud.tooltip.skill": "Compétence",
   "cosmere-encounter-hud.tooltip.range": "Portée",
+  "cosmere-encounter-hud.tooltip.reach": "Allonge",
   "cosmere-encounter-hud.tooltip.grip": "Prise",
   "cosmere-encounter-hud.tooltip.ammo": "Munitions",
   "cosmere-encounter-hud.tooltip.traits": "Traits",
@@ -79,6 +80,7 @@
   "cosmere-encounter-hud.strike.content": "Avec quelle arme ou attaque frapper ?",
   "cosmere-encounter-hud.strike.cancel": "Annuler",
   "cosmere-encounter-hud.strike.offHand": "{name} (main secondaire)",
+  "cosmere-encounter-hud.strike.noReactive": "Reactive Strike : ni arme de mêlée en main, ni attaque à mains nues, ni attaque à 1 action avec une allonge. Rien n’a été dépensé.",
   "cosmere-encounter-hud.tooltip.reaction": "Réaction",
   "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike : 1 réaction, {focus} focalisation",
   "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike déjà payée"
