@@ -16,6 +16,8 @@ export default defineConfig({
   reporter: [['list'], ['./tests/e2e/kit/reporter.mjs']],
   outputDir: 'test-results',
   use: {
+    // Un clic bloqué échoue vite, au lieu d'attendre la limite de l'essai.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // Le canevas sur la carte graphique du poste : sans écran, Chromium le dessine en logiciel, bien plus lentement.

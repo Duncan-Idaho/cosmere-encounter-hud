@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
 import { attendreRepos } from './kit/foundry.mjs';
-import { glyphs, openTokenHud } from './hud';
+import { glyphs, landed, openTokenHud, settled } from './hud';
 
 const grid = (page: Page) => page.locator('.cosmere-movement');
 
@@ -33,14 +33,16 @@ const useMove = (page: Page) =>
   }, DEMO.character);
 
 /** Déplace le jeton du personnage de `cells` cases vers le haut. */
-const moveUp = (page: Page, cells: number) =>
-  page.evaluate(
+const moveUp = async (page: Page, cells: number) => {
+  await page.evaluate(
     async ({ name, cells }) => {
       const token = game.scenes.active.tokens.getName(name);
       await token.move({ x: token.x, y: token.y - cells * token.parent.grid.size });
     },
     { name: DEMO.character, cells },
   );
+  await landed(page);
+};
 
 const travel = (gm: Page) =>
   gm.evaluate(
@@ -127,6 +129,7 @@ test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', a
   await player.setViewportSize({ width: 1366, height: 768 });
   await player.evaluate(() => ui.ARGON.refresh());
   await openTokenHud(player);
+  await settled(player);
   const layout = await grid(player).evaluate((zone) => {
     const box = zone.getBoundingClientRect();
     const inside = [...zone.querySelectorAll('.cosmere-mode, .cosmere-cell')].every((element) => {

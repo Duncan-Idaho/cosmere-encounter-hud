@@ -8,12 +8,16 @@ const ARGON = 'enhancedcombathud';
 async function strikes(page: Page, loaded = false): Promise<void> {
   // Le combattant du personnage prend son tour : Advanced Encounters lui rend ses actions.
   const before = await page.evaluate(
-    async ({ name, loaded }) => {
+    async ({ name, target, loaded }) => {
       const actor = game.actors.getName(name);
       const combatant = game.combat.combatants.find((c: any) => c.actor === actor);
       await combatant.markActivated();
       await game.combat.setCurrentTurnFromCombatant(combatant);
       await ui.ARGON.bind(actor);
+      // Une cible déjà prise : le sélecteur de cibles d'Argon ne s'ouvre pas (targeting.spec.ts l'essaie).
+      canvas.tokens.placeables
+        .find((t: any) => t.name === target)
+        .setTarget(true, { releaseOthers: true });
       const weapon = actor.items.find(
         (i: any) =>
           i.type === 'weapon' && i.system.equipped && i.system.resources?.ammo?.max > 0 === loaded,
@@ -26,7 +30,7 @@ async function strikes(page: Page, loaded = false): Promise<void> {
         weapon: weapon.id as string,
       };
     },
-    { name: DEMO.character, loaded },
+    { name: DEMO.character, target: DEMO.adversary, loaded },
   );
 
   const remaining = () =>

@@ -35,13 +35,20 @@ async function remettrePage() {
   if (canvas.ready) {
     canvas.tokens.releaseAll();
     canvas.tokens.history.length = 0;
+    // Le sélecteur de cibles d'Argon change d'outil.
+    if (ui.controls.tool?.name !== 'select') {
+      await ui.controls.activate({ control: 'tokens', tool: 'select' });
+    }
     // Argon ferme son HUD 100 ms après la perte du dernier jeton : passer après sa minuterie (même délai, posée
     // avant la nôtre), sinon elle fermerait le HUD de l'essai suivant.
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   await ui.ARGON?.bind(null);
-  // Les tiroirs ouverts, qu'Argon retient par acteur.
-  ui.ARGON?._hudState?.clear();
+  // Les tiroirs ouverts, qu'Argon retient d'un affichage à l'autre.
+  if (ui.ARGON) {
+    ui.ARGON._hudState.clear();
+    ui.ARGON._lastExpandedDrawer = null;
+  }
   game.tooltip.deactivate();
   game.tooltip.dismissLockedTooltips();
   for (const [cle, valeur] of [

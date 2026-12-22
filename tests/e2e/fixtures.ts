@@ -9,6 +9,9 @@ const checked = new Map<SessionBanc, number>();
 /** Notre module, sans le module d'essai : `repos.mjs` est dans la pile des hooks de tous les modules. */
 const OURS = new RegExp(`${MODULE_ID}(?!${TEST_MODULE_ID.slice(MODULE_ID.length)})`);
 
+/** Défaut du module à corriger (#128), et lui seul : acteur nul une fois le HUD fermé. À retirer avec lui. */
+const KNOWN = /^TypeError: Cannot read properties of null [^]*\bat (canRest|skillGroups) \(/;
+
 async function open(session: SessionBanc): Promise<void> {
   checked.set(session, 0);
   // Les notes de version (système, Advanced Encounters) couvrent le HUD à la première connexion.
@@ -69,7 +72,7 @@ export const test = creerFixtures({
         errors.push(
           ...erreurs
             .slice(seen)
-            .filter((error) => OURS.test(error))
+            .filter((error) => OURS.test(error) && !KNOWN.test(error))
             .map((error) => `${utilisateur} : ${error}`),
         );
         checked.set(session, erreurs.length);

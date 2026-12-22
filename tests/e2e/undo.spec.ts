@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID, TEST_MODULE_ID } from './demo';
+import { landed } from './hud';
 import { attendreRepos } from './kit/foundry.mjs';
 
 const flag = (page: Page) =>
@@ -18,11 +19,13 @@ const startTurn = (page: Page) =>
     await game.combat.setCurrentTurnFromCombatant(combatant);
   }, DEMO.character);
 
-const moveUp = (page: Page) =>
-  page.evaluate(async (name) => {
+const moveUp = async (page: Page) => {
+  await page.evaluate(async (name) => {
     const token = game.scenes.active.tokens.getName(name);
     await token.move({ x: token.x, y: token.y - token.parent.grid.size });
   }, DEMO.character);
+  await landed(page);
+};
 
 const tokenY = (page: Page) =>
   page.evaluate((name) => game.scenes.active.tokens.getName(name).y, DEMO.character);
@@ -82,14 +85,16 @@ const ae = (page: Page) =>
     };
   }, DEMO.character);
 
-const moveCells = (page: Page, cells: number) =>
-  page.evaluate(
+const moveCells = async (page: Page, cells: number) => {
+  await page.evaluate(
     async ({ name, cells }) => {
       const token = game.scenes.active.tokens.getName(name);
       await token.move({ x: token.x, y: token.y - cells * token.parent.grid.size });
     },
     { name: DEMO.character, cells },
   );
+  await landed(page);
+};
 
 const useMove = (page: Page) =>
   page.evaluate(async (name) => {
@@ -126,8 +131,9 @@ test('annuler le déplacement qui avait ouvert une action remet l’action et le
   expect(await ae(page)).toMatchObject({ used: 0, left: 3 });
 
   // Comme Advanced Encounters sans budget : l'action « Se déplacer » ouvre du budget, le jeton bouge
-  // aussitôt après.
+  // aussitôt après (son budget écrit, sinon le déplacement ne le dépense pas).
   await useMove(page);
+  await expect.poll(() => ae(page).then((a) => a.budget?.walk)).toBe(25);
   await moveCells(page, 2);
   await expect.poll(() => ae(page)).toMatchObject({ used: 1, left: 2 });
   await expect.poll(() => ae(page).then((a) => a.budget.walk)).toBe(15);

@@ -1,6 +1,7 @@
 // Gestes sur le HUD, communs aux essais des actions.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { DEMO } from './demo';
+import { attendreRepos } from './kit/foundry.mjs';
 
 export async function openHud(page: Page, actorName = DEMO.character): Promise<Locator> {
   await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), actorName);
@@ -124,6 +125,19 @@ export async function openTokenHud(page: Page, actorName = DEMO.character): Prom
   const column = page.locator('.cosmere-movement');
   await column.waitFor();
   return column;
+}
+
+/**
+ * Attend la fin du déplacement d'un jeton : son animation, et ce qu'Advanced Encounters et le module écrivent ensuite.
+ * Un geste fait avant (autre déplacement, Ctrl+Z) partirait d'une position intermédiaire.
+ */
+export async function landed(page: Page, tokenName = DEMO.character): Promise<void> {
+  expect(await attendreRepos(page)).toBe(true);
+  await page.waitForFunction((name) => {
+    const token = game.scenes.active.tokens.getName(name)?.object;
+    return !token?.movementAnimationPromise && !token?.animationContexts.size;
+  }, tokenName);
+  expect(await attendreRepos(page)).toBe(true);
 }
 
 /** « restantes/total » des glyphes d'une ligne de la colonne ; « 0/0 » si elle n'en a pas. */
