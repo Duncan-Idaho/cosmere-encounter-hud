@@ -196,7 +196,7 @@ export interface CosmereCombatant {
   getFlag(scope: string, key: string): unknown;
   toggleTurnSpeed(): Promise<unknown>;
   markActivated(): Promise<unknown>;
-  /** D'Advanced Encounters (amont et fork) : un groupe d'actions ou de réactions peut-il payer cet objet, en entier ? */
+  /** D'Advanced Encounters (comme l'original) : un groupe d'actions ou de réactions peut-il payer cet objet, en entier ? */
   canUseItem?(item: object): boolean;
 }
 

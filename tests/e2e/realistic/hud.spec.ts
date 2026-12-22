@@ -178,13 +178,6 @@ test('une action de surge n’ajoute aucune case de déplacement, ni en marche n
 test('avec le fork d’Advanced Encounters, un pouvoir de sa liste garde son déplacement, en marche même en vol', async ({
   player: page,
 }) => {
-  const fork = await page.evaluate(
-    () =>
-      typeof (game.modules.get('cosmere-advanced-encounters') as any)?.api?.registerMovement ===
-      'function',
-  );
-  test.skip(!fork, 'Advanced Encounters amont (E2E_ENCOUNTERS=upstream) : propre au fork (#91)');
-
   // Le nom de l'action, retrouvé par son empreinte : il n'est pas écrit ici.
   const action = await page.evaluate(
     async ({ name, key }) => {

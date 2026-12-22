@@ -75,6 +75,7 @@
   "cosmere-encounter-hud.settings.forceGrayed.gm": "GM only",
   "cosmere-encounter-hud.settings.forceGrayed.all": "Everyone",
   "cosmere-encounter-hud.warning.argonTooOld": "Encounter HUD: Foundry 14 needs Argon (Combat HUD) 5 or later. Update it in Add-on Modules.",
+  "cosmere-encounter-hud.warning.encountersUnsupported": "Encounter HUD: the installed Advanced Encounters ({version}) is not supported. Install the Cosmere Advanced Encounters fork 1.3.1.19 or later: in the setup screen, Add-on Modules, Install Module, paste {manifest}",
   "cosmere-encounter-hud.warning.compactStyle": "Encounter HUD does not support Argon's compact style: the classic style has been restored.",
   "cosmere-encounter-hud.strike.title": "Choose a weapon",
   "cosmere-encounter-hud.strike.content": "Which weapon or attack strikes?",

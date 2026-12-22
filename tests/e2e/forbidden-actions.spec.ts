@@ -11,10 +11,6 @@ const ALLOWED = 'Essai permise';
 /** Ce qu'Advanced Cards donne à un personnage Prone : seul son `system.id` compte. */
 const CARDS_ACTION = 'Essai relever';
 
-/** L'amont n'a ni la règle ni la commande : seul le dernier essai y tourne. */
-const UPSTREAM = process.env.E2E_ENCOUNTERS === 'upstream';
-const forkOnly = () => test.skip(UPSTREAM, "propre au fork d'Advanced Encounters");
-
 const setUsability = (gm: Page, value: string) =>
   gm.evaluate(([id, v]) => game.settings.set(id!, 'checkActionUsability', v!), [AE, value]);
 const setForce = (gm: Page, value: string) =>
@@ -95,7 +91,6 @@ for (const role of ['gm', 'player'] as const) {
       player,
       marque,
     }) => {
-      forkOnly();
       const page = role === 'gm' ? gm : player;
       try {
         await setUsability(gm, usability);
@@ -123,7 +118,6 @@ test('clic sur une action grisée par Unconscious : le réglage « forcer », et
   gm,
   player,
 }) => {
-  forkOnly();
   const remaining = async () => (await record(gm)).actions;
   const clickBrace = async (page: Page) => {
     await openTokenHud(page);
@@ -170,7 +164,6 @@ for (const role of ['gm', 'player'] as const) {
     gm,
     player,
   }) => {
-    forkOnly();
     const page = role === 'gm' ? gm : player;
     const button = page
       .locator('.cosmere-cost-free .action-element')
@@ -213,7 +206,6 @@ test("« Se relever » : un seul bouton avec l'action d'Advanced Cards, HUD ouve
   player,
   marque,
 }) => {
-  forkOnly();
   const free = player.locator('.cosmere-cost-free .action-element');
   const own = free.filter({ hasText: 'Stand up' });
   const card = free.filter({ hasText: CARDS_ACTION });
@@ -249,27 +241,6 @@ test("« Se relever » : un seul bouton avec l'action d'Advanced Cards, HUD ouve
     );
     await expect(card).toHaveCount(0);
     await expect(own).toBeVisible();
-  } finally {
-    await restore(gm);
-  }
-});
-
-test("Advanced Encounters d'amont : ni actions grisées par un état, ni « Se relever »", async ({
-  gm,
-}) => {
-  test.skip(!UPSTREAM, "propre à l'amont (E2E_ENCOUNTERS=upstream)");
-  try {
-    await startTurn(gm);
-    await openTokenHud(gm);
-    await settled(gm);
-    const before = await buttonNames(gm);
-    for (const id of ['prone', 'unconscious']) {
-      await setStatus(gm, id, true);
-      expect(await attendreRepos(gm)).toBe(true);
-      await settled(gm);
-      expect(await buttonNames(gm)).toEqual(before);
-      await expect(gm.locator('.cosmere-cost-free', { hasText: 'Stand up' })).toHaveCount(0);
-    }
   } finally {
     await restore(gm);
   }

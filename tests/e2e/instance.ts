@@ -47,10 +47,10 @@ function openManifest(file: string): void {
 }
 
 /**
- * V14 : le système publié et Advanced Encounters, au manifeste ouvert. Le système est copié dans les données
- * de l'instance (le manifeste n'en a pas pour la V14), Advanced Encounters est lié (un module lié remplace la
- * référence de même identifiant), Argon 6 aussi sur demande. Le monde est écrit avant le lancement : la
- * création par `/setup` échoue en V14. Rend les dossiers à lier en plus.
+ * V14 : le système publié, au manifeste ouvert, et le fork d'Advanced Encounters, qui ne déclare pas de version
+ * maximale de Foundry. Le système est copié dans les données de l'instance (le manifeste n'en a pas pour la V14),
+ * le fork est lié (la référence d'Advanced Encounters n'a pas de version V14), Argon 6 aussi sur demande. Le monde
+ * est écrit avant le lancement : la création par `/setup` échoue en V14. Rend les dossiers à lier en plus.
  */
 export async function prepareV14(world: string): Promise<string[]> {
   const data = path.join(instanceFolder(), 'donnees', 'Data');
@@ -58,9 +58,6 @@ export async function prepareV14(world: string): Promise<string[]> {
   mkdirSync(path.dirname(system), { recursive: true });
   cpSync(await fetchPackage('system'), system, { recursive: true });
   openManifest(path.join(system, 'system.json'));
-
-  const encounters = await fetchPackage('encounters');
-  openManifest(path.join(encounters, 'module.json'));
 
   const worldFolder = path.join(data, 'worlds', world);
   mkdirSync(worldFolder, { recursive: true });
@@ -74,7 +71,7 @@ export async function prepareV14(world: string): Promise<string[]> {
       compatibility: { minimum: '14', verified: '14' },
     }),
   );
-  return [encounters, ...(ARGON === 6 ? [await fetchPackage('argon6')] : [])];
+  return [await fetchPackage('fork'), ...(ARGON === 6 ? [await fetchPackage('argon6')] : [])];
 }
 
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
@@ -111,12 +108,8 @@ export async function startInstance(modules: string[], world = 'demo'): Promise<
     const list = linked.map((dir) => quote(path.resolve(dir))).join(',');
     // Sans module à lier : l'essai de publication installe le sien par son manifeste.
     const link = list ? ` -Module ${list}` : '';
-    // Le banc vise le fork d'Advanced Encounters (dernière release du manifeste) ; `E2E_ENCOUNTERS=upstream`
-    // garde l'amont. La V14 installe son propre paquet d'amont (`prepareV14`).
-    const fork =
-      GENERATION === 13 && process.env.E2E_ENCOUNTERS !== 'upstream'
-        ? ' -Fork cosmere-advanced-encounters-fork'
-        : '';
+    // Le banc vise le fork d'Advanced Encounters (dernière release du manifeste). En V14, il est lié (`prepareV14`).
+    const fork = GENERATION === 13 ? ' -Fork cosmere-advanced-encounters-fork' : '';
     runInstanceScript(`lancer ${name}${generation} -Monde ${quote(world)}${link}${fork}${secrets}`);
 
     const record = path.join(instanceFolder(), 'instance.json');

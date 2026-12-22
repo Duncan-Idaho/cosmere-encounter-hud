@@ -4,17 +4,12 @@ import { DEMO, MODULE_ID, MODULES, TEST_MODULE_ID } from './demo';
 import { miseEnPlace } from './kit/mise-en-place.mjs';
 import { fetchPackage, fetchQuench, FORK_VERSION } from './packages';
 
-/** `E2E_ENCOUNTERS=upstream` garde l'Advanced Encounters de l'instance, l'amont, au lieu du fork. */
-const UPSTREAM = process.env.E2E_ENCOUNTERS === 'upstream';
-
 async function checkEncounters(page: Page): Promise<void> {
   const version = await page.evaluate(
     () => game.modules.get('cosmere-advanced-encounters').version as string,
   );
-  if ((version === FORK_VERSION) === UPSTREAM) {
-    throw new Error(
-      `Advanced Encounters ${version} actif, ${UPSTREAM ? 'amont' : FORK_VERSION} attendu`,
-    );
+  if (version !== FORK_VERSION) {
+    throw new Error(`Advanced Encounters ${version} actif, ${FORK_VERSION} attendu`);
   }
 }
 
@@ -33,7 +28,7 @@ export async function reserveBench(
     'dist',
     'tests/e2e/quench-module',
     await fetchQuench(),
-    ...(UPSTREAM ? [] : [await fetchPackage('fork')]),
+    await fetchPackage('fork'),
   ];
   return miseEnPlace({
     module: MODULE_ID,

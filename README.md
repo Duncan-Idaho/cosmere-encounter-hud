@@ -15,11 +15,10 @@ earlier phases have acted and ends it (a boss plays its fast turn, then its slow
 reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by
 Surprised or Unconscious, only answers to whom the “Who can use a greyed-out button” setting allows (Advanced
 Encounters set to block refuses what a condition forbids to everyone). A button is active only if one group of
-actions, ordinary or reserved by another module, can pay its whole cost. With the Advanced Encounters fork (1.3.1.19 or
-later), the actions an Unconscious character cannot use are greyed out too (the sheet stays free unless Advanced
-Encounters blocks), a Prone one gets a “Stand up” button among the free actions, with the effect of the combat
-tracker's icon, the movement grid counts Slowed, Prone and standing up before any Move action, and reserved actions
-(Flamestance, Windstance) add no movement.
+actions, ordinary or reserved by another module, can pay its whole cost. The actions an Unconscious character cannot use
+are greyed out too (the sheet stays free unless Advanced Encounters blocks), a Prone one gets a “Stand up” button among
+the free actions, with the effect of the combat tracker's icon, the movement grid counts Slowed, Prone and standing up
+before any Move action, and reserved actions (Flamestance, Windstance) add no movement.
 
 The actor's own actions are direct buttons, one panel per cost (1, 2, 3 actions, free, reaction, special), titled with
 the cost's glyph; empty panels are hidden, and a click uses the action through the system, so Advanced Encounters counts
@@ -55,7 +54,7 @@ and costs nothing more. Whether an enemy has left your reach is your call, as on
 knife) is offered to strike with: its tooltip and the target picker's rings then give its reach, not its thrown range. An adversary can also use
 its attacks that cost 1 action and have a reach, from their own buttons or the choice; since the system only gives reach
 and range in the description, an attack that states neither is offered. With nothing to strike with, the button says so
-and spends nothing. With the Cosmere Advanced Encounters fork 1.3.1.18 or later, the strike that follows costs no
+and spends nothing. The strike that follows costs no
 action, except an adversary's attack that is not one of its *Strike* actions (the fork does not recognize it).
 
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
@@ -67,11 +66,11 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
 
 - Foundry VTT 13 (verified on 13.351)
 - `cosmere-rpg` system 3.1.2 or later
-- Modules: Argon (`enhancedcombathud`) and Cosmere Advanced Encounters (`cosmere-advanced-encounters`)
-- Conditions (forbidden actions greyed out, “Stand up”, speed after Slowed, Prone or standing up) need the
+- Modules: Argon (`enhancedcombathud`) and the
   [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 1.3.1.19 or later.
-  With the original module or an older fork, these are simply absent: nothing is greyed out by a condition, there is no
-  “Stand up” button, and the grid shows the speed on the sheet
+  The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it is already installed,
+  install the fork over it (in the setup screen, **Add-on Modules → Install Module**, manifest URL
+  `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json`)
 - With Advanced Cards 0.5.6 or later, a Prone character has its own “Stand Up” action: the HUD shows it instead of its
   “Stand up” button
 - Not compatible with `enhancedcombathud-cosmere-rpg`: disable it first

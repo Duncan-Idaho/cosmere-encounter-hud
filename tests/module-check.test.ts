@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { argonTooOld, replaceModuleCheck } from '../src/argon/module-check';
+import { argonTooOld, encountersUnsupported, replaceModuleCheck } from '../src/argon/module-check';
 import type { ArgonCoreHud } from '../src/types/argon';
 
 describe('replaceModuleCheck', () => {
@@ -37,5 +37,28 @@ describe('argonTooOld', () => {
     expect(argonTooOld(14, '5.1.0')).toBe(false);
     expect(argonTooOld(14, '6.0.4')).toBe(false);
     expect(argonTooOld(14, undefined)).toBe(false);
+  });
+});
+
+describe('encountersUnsupported', () => {
+  const fn = () => undefined;
+  const fork = {
+    registerMovement: fn,
+    registerActionFilter: fn,
+    getForbiddingStatus: fn,
+    canStandUp: fn,
+    standUp: fn,
+    getSpeed: fn,
+  };
+
+  it('accepte le fork qui a toute l’API employée', () => {
+    expect(encountersUnsupported({ api: fork })).toBe(false);
+  });
+
+  it('refuse l’original, un fork trop ancien et un module absent', () => {
+    expect(encountersUnsupported({})).toBe(true);
+    expect(encountersUnsupported({ api: { registerMovement: fn } })).toBe(true);
+    expect(encountersUnsupported({ api: { ...fork, getSpeed: undefined } })).toBe(true);
+    expect(encountersUnsupported(undefined)).toBe(true);
   });
 });

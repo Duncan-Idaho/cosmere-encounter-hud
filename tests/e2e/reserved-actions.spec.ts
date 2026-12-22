@@ -38,8 +38,6 @@ const setBase = (gm: Page, remaining: number) =>
   );
 
 test('une action réservée ne dégrise que ce qu’elle peut payer', async ({ gm, player, marque }) => {
-  test.skip(process.env.E2E_ENCOUNTERS === 'upstream', "propre au fork d'Advanced Encounters");
-
   // Un filtre s'enregistre sur chaque client, comme le fait Advanced Cards.
   for (const page of [gm, player]) {
     await page.evaluate(
