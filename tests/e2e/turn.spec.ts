@@ -253,12 +253,14 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
   // Hors du tour : les actions sont grisées, la réaction non.
   await expect.poll(() => allGrayed('act1')).toBe(true);
   expect(await noneGrayed('reaction')).toBe(true);
+  // Les frappes aussi ne sont pas grisées : avec la réaction, elles valent une Reactive Strike.
   await expect
     .poll(async () => {
       const { total, grayed } = await strikeCount(player);
-      return total > 0 && grayed === total;
+      return total > 0 && grayed === 0;
     })
     .toBe(true);
+  await expect(player.locator('.item-button[data-uuid].ceh-reaction').first()).toBeVisible();
 
   // Le boss joue d'abord ; le joueur passe en rapide et commence : tout se dégrise.
   await button((await label(player, 'slow'))!).click();
@@ -278,7 +280,7 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
   await useAction(player, 'dodge');
   await expect.poll(() => allGrayed('reaction')).toBe(true);
 
-  // Fin du tour : tout est grisé.
+  // Fin du tour : tout est grisé, les frappes aussi, la réaction étant dépensée.
   await button(end!).click();
   await expect.poll(() => allGrayed('act1')).toBe(true);
   expect(await allGrayed('reaction')).toBe(true);

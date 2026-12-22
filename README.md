@@ -44,6 +44,15 @@ The strikes panel shows the weapons equipped on the sheet, plus the unarmed atta
 the sheet and puts away the weapons it does not contain. A set the hands cannot hold is refused with a message, and
 other held objects are never removed.
 
+**Reactive Strike.** Out of your turn, with a reaction left and the *Reactive Strike* action, a weapon button is not greyed
+out: it is framed and shows the reaction and focus it will spend. Clicking it uses *Reactive Strike*, then the weapon's
+strike; if the focus is missing or the system's window is closed, no strike follows. A *Reactive Strike* used elsewhere
+(the sheet, another module's button) or whose strike was abandoned leaves that strike due: the button shows a check mark
+and costs nothing more. Whether an enemy has left your reach is your call, as on the sheet. The *Reactive Strike* and
+*Strike* buttons ask which weapon or unarmed attack to use (no question when there is only one), then roll its strike.
+Cosmere Advanced Encounters still charges an action for the strike that follows a *Reactive Strike*
+([its issue #91](https://github.com/Duncan-Idaho/cosmere-advanced-encounters/issues/91)).
+
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
 modifiers: hover for the calculation, click to roll. Below the skills, a **Plot die** button rolls `1dp` on its own, without a modifier or an action cost, in the current roll mode.
 

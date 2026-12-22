@@ -89,6 +89,8 @@ export interface HeldItem extends CosmereItem {
       traits?: Record<string, { active?: boolean; value?: number | null }>;
       resources?: { ammo?: { value: number; max: number } | null };
       skillTest?: { resolvedSkill?: string | null };
+      /** Sur une action seulement. */
+      activation?: CosmereAction['system']['activation'];
       damage?: {
         formula?: string | null;
         type?: string | null;
@@ -99,6 +101,10 @@ export interface HeldItem extends CosmereItem {
   isEquippable(): boolean;
   /** La frappe d'une arme : action éphémère, recréée à chaque préparation de l'arme. */
   strikeAction?: HeldItem | null;
+  /** La frappe éphémère d'une arme (actions seulement). */
+  isStrikeAction?: boolean;
+  /** Sur une action : l'acteur, ou l'objet qui la contient. */
+  parent?: CosmereAction['parent'];
   /** Sur une action seulement. */
   use(options?: { actor?: Actor }): Promise<unknown>;
 }

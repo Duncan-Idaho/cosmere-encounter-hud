@@ -2,7 +2,9 @@ import { ACTOR_TYPES, MODULE_ID, SYSTEM_ID } from '../constants';
 import { formatPortrait, type Translator } from '../portrait/format';
 import { canRest, restButtons, type CombatLike } from '../portrait/rest';
 import type { ArgonCoreHud } from '../types/argon';
+import { watchOwedStrikes } from '../weapons/reaction';
 import { defineActionPanels } from './action-panels';
+import { refreshActionGray } from './action-gray';
 import { createDrawerPanel } from './drawer';
 import { defineMovementPanel, watchMovement } from './movement-hud';
 import { packButton } from './pack-button';
@@ -128,4 +130,9 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   coreHud.defineSupportedActorTypes(ACTOR_TYPES);
   watchTurn(CosmereTurnPanel);
   watchMovement(CosmereMovementHud);
+  watchOwedStrikes(() =>
+    refreshActionGray(
+      (ui as unknown as { ARGON?: { itemButtons?: unknown[] } }).ARGON?.itemButtons ?? [],
+    ),
+  );
 }
