@@ -87,13 +87,17 @@ export function createDrawerPanel({
     }
 
     _expandPanel(index: number | string | null) {
+      // Fin d'un rendu après la fermeture : Argon lirait `ui.ARGON.element`, devenu nul.
+      if (!this.actor) return;
       super._expandPanel(index);
       fitHeight(this.element);
     }
 
     // Relu à chaque rendu : les valeurs suivent l'acteur.
     get categories() {
-      const actor = this.actor as unknown as CosmereSkillActor;
+      const actor = this.actor as unknown as CosmereSkillActor | null;
+      // HUD fermé pendant le rendu : pas même le dé d'intrigue.
+      if (!actor) return [];
       const groups = skillGroups(actor, CONFIG.COSMERE, localize).map((group) => ({
         gridCols: `repeat(${COLUMNS}, 1fr)`,
         captions: [{ label: group.label, align: 'left' }],

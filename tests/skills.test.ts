@@ -47,6 +47,10 @@ describe('icônes', () => {
 });
 
 describe('skillGroups', () => {
+  it('ne liste rien sans acteur (HUD fermé)', () => {
+    expect(skillGroups(null, fakeConfig(), localize)).toEqual([]);
+  });
+
   it('range les compétences par groupe d’attributs, dans l’ordre de la configuration', () => {
     const groups = skillGroups(fakeActor(), fakeConfig(), localize);
 

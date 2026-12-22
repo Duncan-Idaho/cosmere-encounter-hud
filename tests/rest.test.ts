@@ -27,6 +27,11 @@ describe('canRest', () => {
     // Comme la fiche du système : pas de repos pour un adversaire.
     expect(canRest(fakeActor({ type: 'adversary' }), [])).toBe(false);
   });
+
+  it('ne propose rien sans acteur (HUD fermé)', () => {
+    expect(canRest(null, [])).toBe(false);
+    expect(restButtons(null)).toEqual([]);
+  });
 });
 
 describe('restButtons', () => {

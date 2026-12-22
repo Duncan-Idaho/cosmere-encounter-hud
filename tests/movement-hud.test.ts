@@ -4,6 +4,7 @@ import {
   defineMovementPanel,
   movementView,
   selectMode,
+  watchMovement,
 } from '../src/argon/movement-hud';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
@@ -141,5 +142,33 @@ describe('actions de la colonne', () => {
     ]);
     game.combat = combat([combatant({ actorId: 'a', flags: AE })], { started: false });
     expect(actionsView(panel())).toEqual([]);
+  });
+});
+
+describe('redessin différé', () => {
+  it.each([
+    ['ouvert', actor, 1],
+    ['fermé', null, 0],
+  ])('HUD %s', (_, shown, times) => {
+    vi.useFakeTimers();
+    const hooks = new Map<string, () => void>();
+    vi.stubGlobal('Hooks', {
+      on: (name: string, callback: () => void) => hooks.set(name, callback),
+    });
+    const Panel = defineMovementPanel(asCoreHud(fakeCoreHud()));
+    const movement = new Panel();
+    const updateMovement = vi.spyOn(movement, 'updateMovement').mockImplementation(() => {});
+    const updateSidePortraitHuds = vi.fn();
+    vi.stubGlobal('ui', {
+      ARGON: { _actor: shown, components: { movement }, updateSidePortraitHuds },
+    });
+
+    watchMovement(Panel);
+    hooks.get('updateActor')!();
+    vi.runAllTimers();
+
+    expect(updateMovement).toHaveBeenCalledTimes(times);
+    expect(updateSidePortraitHuds).toHaveBeenCalledTimes(times);
+    vi.useRealTimers();
   });
 });
