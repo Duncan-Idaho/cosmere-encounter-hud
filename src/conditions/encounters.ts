@@ -2,7 +2,7 @@
  * Ce que les états permettent, demandé à l'API du fork d'Advanced Encounters (1.3.1.19 ou plus) : actions interdites,
  * « Se relever », vitesse. Elle tient compte de son réglage « Conditions apply to combatant actions and movement ».
  * Le fork est exigé. Les appels restent gardés : un Advanced Encounters d'origine déjà actif (signalé au MJ, voir
- * `module-check.ts`), celui du banc V14 compris, ne doit pas provoquer d'erreur ; il n'interdit alors rien.
+ * `module-check.ts`), ne doit pas provoquer d'erreur ; il n'interdit alors rien.
  */
 import { ENCOUNTERS_ID } from '../constants';
 import type { CosmereCombatant } from '../types/cosmere';

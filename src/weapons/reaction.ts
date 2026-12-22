@@ -132,7 +132,7 @@ const RESERVATION_TIMEOUT = 3000;
 
 /**
  * Le fork écrit la réaction dépensée, puis la frappe réservée : frapper entre les deux coûterait une action (ou serait
- * refusé en « block »). L'original (non pris en charge, mais encore au banc V14) ne réserve rien : sans l'API, pas
+ * refusé en « block »). L'original, non pris en charge, ne réserve rien : sans l'API, pas
  * d'attente.
  */
 export async function strikeReserved(actor: TurnActor): Promise<void> {

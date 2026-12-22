@@ -13,7 +13,7 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Système `cosmere-rpg` | 3.1.2 | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
-| Advanced Encounters | fork 1.3.1.19, exigé (#150) ; original 1.3.1 au seul banc V14 | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.19` ; `posadist-revolution/cosmere-advanced-encounters` tag `release-1.3.1` |
+| Advanced Encounters | fork 1.3.1.19, exigé (#150) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.19` |
 
 Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui le fork
 d'Advanced Encounters, seul pris en charge : `module.json` l'exige avec sa version minimale et son manifeste). Quand l'un d'eux publie, une issue de ce dépôt aligne le
@@ -149,9 +149,9 @@ Règles d'écriture :
 ### Banc en Foundry 14 (`npm run test:e2e:v14`)
 
 Sa propre instance, lancée par le lanceur : `hud-e2e-<empreinte du dossier>-v14` (`E2E_INSTANCE` pour un autre nom), effacée au
-lancement suivant, laissée arrêtée à la fin ; `E2E_KEEP=1` la laisse en marche. Argon 5.1.0 du manifeste, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 et
-Advanced Encounters 1.3.1 n'ont pas de version V14 : leur zip publié (somme vérifiée, `tests/e2e/packages.ts`) est
-installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rapports dans `test-results/v14-argon<5|6>/`
+lancement suivant, laissée arrêtée à la fin ; `E2E_KEEP=1` la laisse en marche. Argon 5.1.0 du manifeste, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 n'a pas
+de version V14 : son zip publié (somme vérifiée, `tests/e2e/packages.ts`) est installé avec `compatibility.maximum`
+retiré, dans l'instance seulement. Rapports dans `test-results/v14-argon<5|6>/`
 (un `npm run test:e2e` les efface).
 
 - Le système non porté perd en V14 ses champs de données maison : les événements des objets (un pack n'accorde
@@ -159,8 +159,7 @@ installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rappo
   essais qui en dépendent échouent en V14 : ce n'est pas un défaut du HUD.
 - Le combat de démonstration n'y a pas de scène : sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue.
 - Pas rejoué depuis que les fixtures viennent du kit, avec le canevas (#127).
-- Advanced Encounters y reste l'original (`prepareV14`) : le fork, exigé par le module, n'a pas été essayé en V14. Le HUD
-  avertit le MJ ; les fonctions des états sont absentes, et les appels à l'API restent gardés pour cette raison.
+- Advanced Encounters y est le fork, lié depuis `.cache/` : sans version maximale de Foundry, il s'y installe tel quel.
 - Argon 6 ouvre au MJ un dialogue de choix du style, qui prend le clavier : `seed.ts` le marque comme vu.
 - Onglet des états d'Argon 5/6 : `conditions.spec.ts`. Style compact d'Argon 6 refusé (décision de l'humain, #101 :
   `src/argon/style.ts`) : `styles.spec.ts`.
