@@ -39,13 +39,15 @@ export async function installSeedTools(page: Page, universe: string): Promise<vo
     // ordre qui leur est propre : attendre le retrait, puis la fin des ajouts.
     // Un pack peut ne rien ajouter (actions déjà là).
     const grant = async (actor: any, source: any) => {
+      // Au banc, le module d'essai suit les hooks et les demandes au serveur. Ce qui attendait déjà (un dialogue
+      // d'accueil d'un module, ouvert à son activation) n'est pas de l'octroi.
+      const repos = (globalThis as any)[Symbol.for('banc.repos')];
+      repos?.oublier();
       await actor.createEmbeddedDocuments('Item', [copy(source)]);
       await waitFor(
         `retrait de ${source.name}`,
         () => !actor.items.some((i: any) => i.name === source.name),
       );
-      // Au banc, le module d'essai suit les hooks et les demandes au serveur : attendre le repos de la page.
-      const repos = (globalThis as any)[Symbol.for('banc.repos')];
       if (repos) {
         if (!(await repos.attendre(30_000))) fail(`octroi de ${source.name} attendu en vain`);
         return;
