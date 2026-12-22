@@ -87,6 +87,8 @@ export function createDrawerPanel({
     }
 
     _expandPanel(index: number | string | null) {
+      // Fin d'un rendu après la fermeture : Argon lirait `ui.ARGON.element`, devenu nul.
+      if (!this.actor) return;
       super._expandPanel(index);
       fitHeight(this.element);
     }

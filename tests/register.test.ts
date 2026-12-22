@@ -113,6 +113,21 @@ describe('registerArgon', () => {
     expect(drawer.categories).toEqual([]);
   });
 
+  it('ne déplie pas le tiroir une fois le HUD fermé', () => {
+    const coreHud = fakeCoreHud();
+    // Argon y lit `ui.ARGON.element`, nul une fois le HUD fermé.
+    const parent = vi.spyOn(coreHud.ARGON.DRAWER.DrawerPanel.prototype, '_expandPanel');
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const drawer = new (declared(coreHud.defineDrawerPanel))() as unknown as {
+      _expandPanel(index: number): void;
+    };
+    Object.defineProperty(drawer, 'actor', { value: null });
+
+    drawer._expandPanel(0);
+
+    expect(parent).not.toHaveBeenCalled();
+  });
+
   it('laisse le portrait vide sans acteur, sans lire celui d’Argon', async () => {
     const coreHud = fakeCoreHud();
     // Comme Argon : `get name` lit l'acteur.

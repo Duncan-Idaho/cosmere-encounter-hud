@@ -230,6 +230,7 @@ describe('hauteur du tiroir ouvert', () => {
     };
     const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
     const drawerPanel = new Panel();
+    Object.defineProperty(drawerPanel, 'actor', { value: fakeActor() });
     Object.defineProperty(drawerPanel, 'element', {
       value: {
         querySelector: (selector: string) => (selector === '.ability-toggle' ? toggle : null),
