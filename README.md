@@ -14,7 +14,8 @@ The turn panel, first in the bar, picks fast or slow, starts the turn when the
 earlier phases have acted and ends it (a boss plays its fast turn, then its slow one). With a token, the actions and
 reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by
 Surprised or Unconscious, only answers to whom the “Who can use a greyed-out button” setting allows (Advanced
-Encounters set to block refuses what a condition forbids to everyone). With the Advanced Encounters fork (1.3.1.19 or
+Encounters set to block refuses what a condition forbids to everyone). A button is active only if one group of
+actions, ordinary or reserved by another module, can pay its whole cost. With the Advanced Encounters fork (1.3.1.19 or
 later), the actions an Unconscious character cannot use are greyed out too (the sheet stays free unless Advanced
 Encounters blocks), a Prone one gets a “Stand up” button among the free actions, with the effect of the combat
 tracker's icon, the movement grid counts Slowed, Prone and standing up before any Move action, and reserved actions

@@ -363,7 +363,50 @@ describe('boutons d’action grisés', () => {
     expect(actionButtonState('reaction', playing(me), me, rights).grayed).toBe(true);
   });
 
-  it('additionne les groupes supplémentaires', () => {
+  const withGroups = (kind: 'actionsAvailableGroups' | 'reactionsAvailable', groups: object[]) =>
+    combatant({ flags: { [kind]: groups } });
+
+  it.each([
+    ['ordinaire 0, réservée 1', 0, 'act1', true],
+    ['ordinaire 1, réservée 1', 1, 'act1', false],
+    ['ordinaire 1, réservée 1', 1, 'act2', true],
+    ['ordinaire 2, réservée 1', 2, 'act3', true],
+  ] as const)('%s : %i ordinaire(s), %s grisé = %s (#139)', (_, base, cost, grayed) => {
+    const me = withGroups('actionsAvailableGroups', [
+      { name: 'base', max: 3, remaining: base },
+      { name: 'Flurry', max: 1, remaining: 1, filter: 'cards.flurry' },
+    ]);
+    expect(actionButtonState(cost, playing(me), me, rights).grayed).toBe(grayed);
+  });
+
+  it('ne partage pas un coût entre deux groupes ordinaires (#139)', () => {
+    const me = withGroups('actionsAvailableGroups', [
+      { name: 'base', max: 3, remaining: 1 },
+      { name: 'bonus', max: 1, remaining: 1 },
+    ]);
+    expect(actionButtonState('act2', playing(me), me, rights).grayed).toBe(true);
+  });
+
+  it('une réaction réservée ne dégrise pas les autres réactions (#139)', () => {
+    const me = withGroups('reactionsAvailable', [
+      { name: 'base', max: 1, remaining: 0 },
+      { name: 'Guard', max: 1, remaining: 1, filter: 'cards.guard' },
+    ]);
+    expect(actionButtonState('reaction', combat([me]), me, rights).grayed).toBe(true);
+  });
+
+  it('demande à Advanced Encounters ce que l’action peut payer (#139)', () => {
+    const accepted = {};
+    const me = Object.assign(mine(0), { canUseItem: (item: object) => item === accepted });
+    const grayed = (item: object, encounter = playing(me)) =>
+      actionButtonState('act1', encounter, me, rights, { item }).grayed;
+    expect(grayed(accepted)).toBe(false);
+    expect(grayed({})).toBe(true);
+    // Payable, mais hors du tour.
+    expect(grayed(accepted, combat([me]))).toBe(true);
+  });
+
+  it('compte un groupe supplémentaire', () => {
     const me = combatant({
       flags: {
         actionsAvailableGroups: [

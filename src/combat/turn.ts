@@ -245,19 +245,27 @@ export function actionRows(combatant: CosmereCombatant): ActionRow[] {
   return [...rows.values()];
 }
 
-/** Actions (ou réactions) restantes, tous groupes confondus. */
-function remaining(combatant: CosmereCombatant, kind: PipRow['kind']): number {
-  return pipRows(combatant)
-    .filter((row) => row.kind === kind)
-    .reduce((sum, row) => sum + Math.max(0, row.remaining), 0);
-}
-
-/** Actions nécessaires par panneau ; les actions libres et spéciales n'en coûtent pas. */
-const ACTIONS_NEEDED: Record<string, number> = { act1: 1, act2: 2, act3: 3 };
+/** Actions ou réactions nécessaires par panneau ; les actions libres et spéciales n'en coûtent pas. */
+const NEEDED: Record<string, number> = { act1: 1, act2: 2, act3: 3, reaction: 1 };
 
 /**
- * Bouton d'action : grisé hors du tour (sauf réaction et spéciale), quand il reste trop peu d'actions,
- * plus de réaction, ou qu'un état l'interdit (`forbidden`). Le clic reste permis selon le réglage « forcer ».
+ * Un seul groupe peut-il payer ? Un coût ne se partage pas entre deux groupes. Advanced Encounters répond pour
+ * l'objet : lui seul connaît les filtres des groupes réservés et les coûts changés par d'autres modules. Sans objet,
+ * d'après le panneau, et aucun groupe réservé ne compte.
+ */
+function payable(combatant: CosmereCombatant, cost: string, item?: object | null): boolean {
+  if (item && combatant.canUseItem) return combatant.canUseItem(item);
+  const needed = NEEDED[cost] ?? 0;
+  const kind = cost === 'reaction' ? 'reaction' : 'action';
+  return (
+    needed === 0 ||
+    pipRows(combatant).some((row) => row.kind === kind && !row.reserved && row.remaining >= needed)
+  );
+}
+
+/**
+ * Bouton d'action : grisé hors du tour (sauf réaction et spéciale), quand aucun groupe d'actions ou de réactions ne
+ * peut payer `item`, ou qu'un état l'interdit (`forbidden`). Le clic reste permis selon le réglage « forcer ».
  * Sans combat démarré ni entrée, rien n'est grisé.
  */
 export function actionButtonState(
@@ -265,15 +273,11 @@ export function actionButtonState(
   combat: CosmereCombat | null | undefined,
   combatant: CosmereCombatant | null | undefined,
   rights: TurnRights,
-  forbidden = false,
+  { item, forbidden = false }: { item?: object | null; forbidden?: boolean } = {},
 ): ButtonState {
   if (!combat?.started || !combatant) return { grayed: false, usable: true };
   if (forbidden) return { grayed: true, usable: mayForceBarred(rights) };
-  let grayed = false;
-  if (cost === 'reaction') grayed = remaining(combatant, 'reaction') < 1;
-  else if (cost !== 'special') {
-    grayed =
-      !isCurrent(combat, combatant) || remaining(combatant, 'action') < (ACTIONS_NEEDED[cost] ?? 0);
-  }
+  const anytime = cost === 'reaction' || cost === 'special';
+  const grayed = (!anytime && !isCurrent(combat, combatant)) || !payable(combatant, cost, item);
   return { grayed, usable: !grayed || mayForce(rights) };
 }

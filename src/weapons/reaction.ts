@@ -87,8 +87,9 @@ export function strikeMode({
   if (owed || (!ranged && reservedByFork(combatant))) return 'owed';
   if (!reaction || isCurrent(combat, combatant)) return 'normal';
   // Une réaction disponible et permise par les états : comme le grisé du bouton Reactive Strike.
-  const barred = forbiddenByStatus(combatant, reaction);
-  return actionButtonState('reaction', combat, combatant, rights, barred).grayed
+  const forbidden = forbiddenByStatus(combatant, reaction);
+  return actionButtonState('reaction', combat, combatant, rights, { item: reaction, forbidden })
+    .grayed
     ? 'normal'
     : 'reaction';
 }

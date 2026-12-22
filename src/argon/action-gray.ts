@@ -11,13 +11,10 @@ export function actionGray(
   item: object | null | undefined,
 ): ButtonState {
   const turn = currentTurn(component);
-  return actionButtonState(
-    cost,
-    turn?.combat,
-    turn?.combatant,
-    turnRights(),
-    forbiddenByStatus(turn?.combatant, item),
-  );
+  return actionButtonState(cost, turn?.combat, turn?.combatant, turnRights(), {
+    item,
+    forbidden: forbiddenByStatus(turn?.combatant, item),
+  });
 }
 
 /** Redonne leur aspect aux boutons d'action et de frappe, ceux du tiroir +N compris, sans redessin. */
