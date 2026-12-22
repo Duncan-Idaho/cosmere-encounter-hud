@@ -84,7 +84,7 @@ Hooks.on('quenchReady', (quench) => {
         const found = ui.ARGON.components.main.find(
           (p) => p.constructor.name === `CosmereActionPanel${cost}`,
         );
-        return found ? found.buttons.map((b) => b.item.name) : [];
+        return found ? found.buttons.flatMap((b) => (b.item ? [b.item.name] : [])) : [];
       };
 
       describe('Actions lues sur un acteur réel', () => {
