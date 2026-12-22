@@ -1,7 +1,7 @@
 // Argon 6 : le style compact n'est pas pris en charge (#101). Le MJ garde le classique, et le dialogue d'accueil
 // d'Argon, qui le propose, est fermé. Sauté avant Argon 6.
 import { expect, test } from './fixtures';
-import { waitForReady } from './foundry';
+import { attendrePret, attendreRepos } from './kit/foundry.mjs';
 
 const style = (page: import('@playwright/test').Page) =>
   page.evaluate(() => game.settings.get('enhancedcombathud', 'hudStyle') as string);
@@ -18,11 +18,11 @@ test('style compact d’Argon 6 : refusé, et non proposé au MJ', async ({ gm }
   // Monde neuf pour Argon : le dialogue d'accueil s'ouvre au chargement ; le HUD le ferme.
   await gm.evaluate(() => game.settings.set('enhancedcombathud', 'styleOnboarding', false));
   await gm.reload();
-  await waitForReady(gm);
+  await attendrePret(gm);
   await expect
     .poll(() => gm.evaluate(() => game.settings.get('enhancedcombathud', 'styleOnboarding')))
     .toBe(true);
-  await gm.waitForTimeout(1000);
+  expect(await attendreRepos(gm)).toBe(true);
   await expect(gm.locator('.ech-onboarding')).toHaveCount(0);
   expect(await style(gm)).toBe('classic');
 });

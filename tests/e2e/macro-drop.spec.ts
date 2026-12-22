@@ -1,21 +1,26 @@
 // Macros (#51) : déposer une macro sur le panneau des macros l'y range et l'ouvre ; elle se lance.
 import { expect, test } from './fixtures';
+import { attendreRepos, marquer } from './kit/foundry.mjs';
 import { openHud } from './hud';
 
 test('une macro déposée sur le panneau y apparaît, le panneau s’ouvre, la macro se lance', async ({
-  gmSession,
+  gm: page,
+  marque,
 }) => {
-  const { page } = gmSession;
-  const uuid = await page.evaluate(async () => {
-    await game.user.update({ hotbar: {} });
-    (window as any).__macroRan = 0;
-    const macro = await Macro.create({
-      name: 'Essai dépôt',
-      type: 'script',
-      command: 'window.__macroRan = (window.__macroRan ?? 0) + 1;',
-    });
-    return macro.uuid as string;
-  });
+  const uuid = await page.evaluate(
+    async (mark) => {
+      await game.user.update({ hotbar: {} });
+      (window as any).__macroRan = 0;
+      const macro = await Macro.create({
+        name: 'Essai dépôt',
+        type: 'script',
+        command: 'window.__macroRan = (window.__macroRan ?? 0) + 1;',
+        ...mark,
+      });
+      return macro.uuid as string;
+    },
+    marquer({}, marque),
+  );
   try {
     const hud = await openHud(page);
     const panel = hud.locator('.cosmere-macro-panel');
@@ -45,15 +50,13 @@ test('une macro déposée sur le panneau y apparaît, le panneau s’ouvre, la m
 
     // Déposée une seconde fois, elle n'est pas rangée en double.
     await drop();
+    expect(await attendreRepos(page)).toBe(true);
     const slots = await page.evaluate(
       (uuid) => Object.values(game.user.hotbar).filter((id) => id === fromUuidSync(uuid).id).length,
       uuid,
     );
     expect(slots).toBe(1);
   } finally {
-    await page.evaluate(async (uuid) => {
-      await game.user.update({ hotbar: {} });
-      await (await fromUuid(uuid))?.delete();
-    }, uuid);
+    await page.evaluate(() => game.user.update({ hotbar: {} }));
   }
 });

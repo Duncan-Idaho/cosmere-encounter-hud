@@ -1,24 +1,8 @@
-// Le panneau de tour et les actions restantes : en joueur sur son personnage, en MJ sur le boss. Avec
-// canvas : la colonne des actions n'existe qu'avec un jeton.
+// Le panneau de tour et les actions restantes : en joueur sur son personnage, en MJ sur le boss.
 import type { Page } from '@playwright/test';
-import { expect, test as base } from './fixtures';
+import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
-import { join, leave } from './foundry';
 import { glyphs, openTokenHud } from './hud';
-
-const test = base.extend({
-  gmSession: async ({ browser, baseURL }, use) => {
-    const session = await join(browser, baseURL!, DEMO.gm, { canvas: true });
-    await use(session);
-    await leave(session);
-  },
-  playerSession: async ({ browser, baseURL, gmSession }, use) => {
-    void gmSession; // Advanced Encounters compte sur un MJ actif.
-    const session = await join(browser, baseURL!, DEMO.player, { canvas: true });
-    await use(session);
-    await leave(session);
-  },
-});
 
 const AE = 'cosmere-advanced-encounters';
 
@@ -45,25 +29,10 @@ async function useAction(page: Page, systemId: string) {
   );
 }
 
-/** Remet le combat de démonstration comme au départ. */
-async function resetCombat(gm: Page) {
-  await gm.evaluate(async () => {
-    await game.combat.update({ turn: null });
-    for (const combatant of game.combat.combatants) {
-      await combatant.resetActivation();
-      if (!combatant.isBoss && combatant.turnSpeed === 'fast') await combatant.toggleTurnSpeed();
-      await combatant.onTurnStart();
-    }
-  });
-}
-
-test.afterEach(async ({ gm }) => resetCombat(gm));
-
 test('le joueur choisit sa vitesse, commence, dépense et finit son tour', async ({
   gm,
-  playerSession,
+  player,
 }) => {
-  const player = playerSession.page;
   await openTokenHud(player, DEMO.character);
   const { panel, button, buttons } = turnPanel(player);
   const [start, end, done, fast, slow] = await Promise.all(
@@ -137,12 +106,9 @@ test('le joueur choisit sa vitesse, commence, dépense et finit son tour', async
   await turnPanel(gm).button(done!).click();
   await expect.poll(current).toBe(DEMO.character);
   await expect(turnPanel(gm).button(end!)).toBeVisible();
-
-  expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
-test('la vitesse se ferme quand un PNJ rapide a commencé', async ({ gm, playerSession }) => {
-  const player = playerSession.page;
+test('la vitesse se ferme quand un PNJ rapide a commencé', async ({ gm, player }) => {
   await openTokenHud(player, DEMO.character);
   const { button } = turnPanel(player);
   const slow = await label(player, 'slow');
@@ -188,7 +154,7 @@ test('le MJ force un bouton grisé selon le réglage', async ({ gm }) => {
   await setForce('gm');
 });
 
-test('le boss a un bouton par tour, chacun avec son état', async ({ gm, playerSession }) => {
+test('le boss a un bouton par tour, chacun avec son état', async ({ gm, player }) => {
   await openTokenHud(gm, DEMO.boss);
   const { button, buttons } = turnPanel(gm);
   const [startFast, endFast, doneFast, startSlow, endSlow] = await Promise.all(
@@ -219,7 +185,6 @@ test('le boss a un bouton par tour, chacun avec son état', async ({ gm, playerS
   await expect(buttons).toHaveCount(2);
 
   // Le tour rapide du boss joué, le joueur peut commencer le sien : le HUD suit sans rouvrir.
-  const player = playerSession.page;
   await openTokenHud(player, DEMO.character);
   const mine = turnPanel(player);
   await mine.button(await label(player, 'start')).click();
@@ -272,10 +237,8 @@ async function strikeCount(page: Page) {
 }
 
 test('les boutons d’action se grisent selon le tour et les actions restantes', async ({
-  gm,
-  playerSession,
+  player,
 }) => {
-  const player = playerSession.page;
   await openTokenHud(player, DEMO.character);
   const { button } = turnPanel(player);
   const [start, end] = await Promise.all(['start', 'end'].map((name) => label(player, name)));
@@ -324,16 +287,12 @@ test('les boutons d’action se grisent selon le tour et les actions restantes',
       return total > 0 && grayed === total;
     })
     .toBe(true);
-
-  void gm;
-  expect(playerSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
 test('Surprised ou Unconscious : tour rapide grisé, refusé ou averti selon le réglage', async ({
   gm,
-  playerSession,
+  player,
 }) => {
-  const player = playerSession.page;
   await openTokenHud(player, DEMO.character);
   const { button } = turnPanel(player);
   const slow = await label(player, 'slow');

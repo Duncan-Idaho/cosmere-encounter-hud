@@ -5,6 +5,7 @@ import { DEMO } from './demo';
 export async function openHud(page: Page, actorName = DEMO.character): Promise<Locator> {
   await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), actorName);
   const hud = page.locator('.extended-combat-hud');
+  await expect(hud.locator('.player-name')).toHaveText(actorName);
   // Le panneau de tour, en tête, est masqué hors combat.
   await hud.locator('.actions-container:not(.hidden)').first().waitFor();
   return hud;
@@ -41,34 +42,64 @@ export function packButton(hud: Locator): Locator {
 }
 
 /**
- * Attend une barre rangée qui ne bouge plus : à la fin de son rendu, Argon retire la marge du portrait,
- * et la place gagnée peut faire disparaître un +N.
+ * Attend un HUD posé : barre rangée, plus rien ne bouge. Argon rend sans signaler la fin, coupe ses transitions pendant
+ * 500 ms à chaque placement (il les rétablit dans le style), et la barre se range 50 ms après le dernier changement :
+ * on lit ces états, puis des images de suite sans changement.
  */
-export async function fitted(hud: Locator): Promise<void> {
-  const bar = hud.locator('.action-hud[data-ceh-fitted]');
-  await bar.waitFor({ state: 'attached' });
-  const columns = () =>
-    bar.evaluate((element) =>
-      [...element.children]
-        .map((panel) => panel.querySelectorAll('.cosmere-column, .cosmere-more').length)
-        .join(),
-    );
-  let previous = '';
+export async function settled(page: Page): Promise<void> {
+  const done = await page.evaluate(async () => {
+    const PARTS =
+      '.action-hud > *, .cosmere-column, .cosmere-more, .action-element, .portrait-hud, .cosmere-movement, .player-button';
+    const moving = (element: Element | null) =>
+      !!element
+        ?.getAnimations({ subtree: true })
+        .some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+    const limit = performance.now() + 10_000;
+    let previous = '';
+    let since = performance.now();
+    while (performance.now() < limit) {
+      const now = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      const hud = document.querySelector<HTMLElement>('.extended-combat-hud');
+      const bar = hud?.querySelector<HTMLElement>('.action-hud');
+      const shape = [hud, ...(hud?.querySelectorAll(PARTS) ?? [])]
+        .map((element) => {
+          const { x, y, width, height } = element?.getBoundingClientRect() ?? new DOMRect();
+          return [x, y, width, height].join();
+        })
+        .join(';');
+      const calm =
+        !!bar &&
+        hud!.style.transition !== 'none' &&
+        (!bar.querySelector('.cosmere-cost-panel') || 'cehFitted' in bar.dataset) &&
+        ![hud!, document.querySelector('#sidebar')].some(moving) &&
+        shape === previous;
+      previous = shape;
+      if (!calm) since = now;
+      else if (now - since >= 150) return true;
+    }
+    return false;
+  });
+  expect(done, 'HUD posé').toBe(true);
+}
+
+/** Attend la fin du fondu d'apparition d'une infobulle affichée. */
+export async function faded(tooltip: Locator): Promise<void> {
   await expect
-    .poll(
-      async () => {
-        const seen = previous;
-        previous = await columns();
-        return previous === seen;
-      },
-      { intervals: [700] },
+    .poll(() =>
+      tooltip.evaluate((element) => {
+        const host = element.closest('#tooltip') ?? element;
+        const moving = host
+          .getAnimations({ subtree: true })
+          .some((a) => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity);
+        return !moving && getComputedStyle(host).opacity === '1';
+      }),
     )
     .toBe(true);
 }
 
 /** Les noms des actions d'un panneau de coût, ceux du +N compris. */
 export async function actionNames(hud: Locator, title: string): Promise<string[]> {
-  await fitted(hud);
+  await settled(hud.page());
   const direct = panel(hud, title);
   const names = await direct.locator('.item-button .action-element-title').allTextContents();
   const more = direct.locator('.cosmere-more');

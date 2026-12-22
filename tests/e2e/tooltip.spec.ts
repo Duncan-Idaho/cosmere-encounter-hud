@@ -1,8 +1,7 @@
 // Infobulles d'Argon : on y entre, on les fait défiler, rien ne reste ni ne se voit au travers.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MODULE_ID } from './demo';
-import { actionButton, openHud } from './hud';
+import { actionButton, faded, openHud, settled } from './hud';
 
 const shown = (page: Page) => page.locator('.ech-tooltip');
 const description = (page: Page) => page.locator('.locked-tooltip .ech-tooltip-description');
@@ -17,7 +16,7 @@ async function showAt(page: Page, height: number, auto: boolean): Promise<void> 
   });
   await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
   // Le reste du HUD se rend, puis la barre se range : le survol attend que les boutons soient en place.
-  await page.waitForTimeout(500);
+  await settled(page);
 }
 
 /** Survole « Brace » et remonte dans son infobulle comme le ferait une souris. */
@@ -46,35 +45,29 @@ const SCREENS = [
 
 test('on entre dans une infobulle et on la fait défiler ; elle part avec la souris', async ({
   gm,
-  gmSession,
 }, testInfo) => {
   await openHud(gm);
-  try {
-    for (const { height, auto } of SCREENS) {
-      await showAt(gm, height, auto);
-      await enterTooltip(gm);
-      // Bien après le délai au bout duquel Foundry la fermait.
-      await gm.waitForTimeout(1500);
-      await expect(shown(gm)).toHaveCount(1);
-      await expect(shown(gm)).toContainText('Brace');
-      await expect(shown(gm)).toBeVisible();
+  for (const { height, auto } of SCREENS) {
+    await showAt(gm, height, auto);
+    await enterTooltip(gm);
+    // Attente fixe : « elle reste » après la minuterie de Foundry (une demi-seconde), que rien ne signale.
+    await gm.waitForTimeout(1500);
+    await expect(shown(gm)).toHaveCount(1);
+    await expect(shown(gm)).toContainText('Brace');
+    await expect(shown(gm)).toBeVisible();
 
-      await gm.mouse.wheel(0, 120);
-      await expect
-        .poll(() => description(gm).evaluate((element) => element.scrollTop))
-        .toBeGreaterThan(0);
-      await gm.screenshot({
-        path: testInfo.outputPath(`infobulle-${height}-${auto ? 'auto' : 'fixe'}.png`),
-      });
+    await gm.mouse.wheel(0, 120);
+    await expect
+      .poll(() => description(gm).evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
+    await gm.screenshot({
+      path: testInfo.outputPath(`infobulle-${height}-${auto ? 'auto' : 'fixe'}.png`),
+    });
 
-      await gm.mouse.move(800, 100);
-      await expect(shown(gm)).toBeHidden();
-      await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
-    }
-  } finally {
-    await gm.evaluate(() => game.settings.set('enhancedcombathud', 'autoScale', true));
+    await gm.mouse.move(800, 100);
+    await expect(shown(gm)).toBeHidden();
+    await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
   }
-  expect(gmSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
 test('une infobulle où l’on est entré ne reste pas après un clic', async ({ gm }) => {
@@ -100,12 +93,13 @@ test('une infobulle où l’on est entré ne reste pas après un clic', async ({
 test('les boutons du HUD ne se voient pas à travers une infobulle', async ({ gm }) => {
   const hud = await openHud(gm);
   // Sans le panneau de tour, la première frappe est de nouveau sous la valise.
-  await gm.addStyleTag({ content: '.cosmere-turn-panel { display: none !important; }' });
+  const noTurn = await gm.addStyleTag({
+    content: '.cosmere-turn-panel { display: none !important; }',
+  });
   await hud.locator('.actions-container [data-uuid]').first().hover();
   const tooltip = gm.locator('#tooltip .ech-tooltip');
   await expect(tooltip).toBeVisible();
-  // La fin du fondu d'apparition.
-  await gm.waitForTimeout(800);
+  await faded(tooltip);
   const area = (await tooltip.boundingBox())!;
   const valise = (await hud.locator('.player-button').first().boundingBox())!;
   // L'essai n'a de sens que si l'infobulle recouvre la valise.
@@ -114,10 +108,12 @@ test('les boutons du HUD ne se voient pas à travers une infobulle', async ({ gm
 
   const clip = { ...valise, height: Math.min(valise.height, area.y + area.height - valise.y) };
   const before = await gm.screenshot({ clip, animations: 'disabled' });
-  await gm.addStyleTag({
+  const noButton = await gm.addStyleTag({
     content: '.extended-combat-hud .player-button { visibility: hidden !important; }',
   });
   const after = await gm.screenshot({ clip, animations: 'disabled' });
+  // La page sert à tout le worker.
+  for (const tag of [noTurn, noButton]) await tag.evaluate((element: Element) => element.remove());
   expect(after.equals(before)).toBe(true);
 });
 
@@ -138,29 +134,21 @@ const look = (page: Page, selector: string) =>
 
 test('l’infobulle garde son style quand on y entre', async ({ gm }) => {
   await openHud(gm);
-  try {
-    for (const { height, auto } of SCREENS) {
-      await showAt(gm, height, auto);
-      const hud = gm.locator('.extended-combat-hud');
-      await gm.mouse.move(800, 100);
-      await actionButton(hud, 'Brace').hover();
-      await expect(gm.locator('#tooltip .ech-tooltip')).toContainText('Brace');
-      await gm.waitForTimeout(800);
-      const parts = [
-        '.ech-tooltip',
-        '.ech-tooltip-description p',
-        '.ech-tooltip-description strong',
-      ];
-      const before = await Promise.all(parts.map((part) => look(gm, `#tooltip ${part}`)));
-      await enterTooltip(gm);
-      await expect(gm.locator('.locked-tooltip')).toHaveCount(1);
-      const after = await Promise.all(parts.map((part) => look(gm, `.locked-tooltip ${part}`)));
-      expect(after).toEqual(before);
-      await gm.mouse.move(800, 100);
-      await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
-    }
-  } finally {
-    await gm.evaluate(() => game.settings.set('enhancedcombathud', 'autoScale', true));
+  for (const { height, auto } of SCREENS) {
+    await showAt(gm, height, auto);
+    const hud = gm.locator('.extended-combat-hud');
+    await gm.mouse.move(800, 100);
+    await actionButton(hud, 'Brace').hover();
+    await expect(gm.locator('#tooltip .ech-tooltip')).toContainText('Brace');
+    await faded(gm.locator('#tooltip .ech-tooltip'));
+    const parts = ['.ech-tooltip', '.ech-tooltip-description p', '.ech-tooltip-description strong'];
+    const before = await Promise.all(parts.map((part) => look(gm, `#tooltip ${part}`)));
+    await enterTooltip(gm);
+    await expect(gm.locator('.locked-tooltip')).toHaveCount(1);
+    const after = await Promise.all(parts.map((part) => look(gm, `.locked-tooltip ${part}`)));
+    expect(after).toEqual(before);
+    await gm.mouse.move(800, 100);
+    await expect(gm.locator('.locked-tooltip')).toHaveCount(0);
   }
 });
 
@@ -233,10 +221,7 @@ test('le bouton de l’infobulle masque l’action de la barre ; un seul bouton 
       expect(await hiddenIds()).toEqual({});
     }
   } finally {
-    await gm.evaluate(() => {
-      game.settings.set('cosmere-encounter-hud', 'hiddenActions', {});
-      game.settings.set('enhancedcombathud', 'autoScale', true);
-    });
+    await reset();
   }
 });
 

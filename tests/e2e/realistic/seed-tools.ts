@@ -36,7 +36,7 @@ export async function installSeedTools(page: Page, universe: string): Promise<vo
       Object.fromEntries(Object.entries(values).map(([key, rank]) => [key, { rank }]));
 
     // Les packs et le kit accordent leurs actions de façon asynchrone et se retirent, dans un
-    // ordre qui leur est propre : attendre le retrait, puis un nombre d'actions qui ne bouge plus.
+    // ordre qui leur est propre : attendre le retrait, puis la fin des ajouts.
     // Un pack peut ne rien ajouter (actions déjà là).
     const grant = async (actor: any, source: any) => {
       await actor.createEmbeddedDocuments('Item', [copy(source)]);
@@ -44,6 +44,13 @@ export async function installSeedTools(page: Page, universe: string): Promise<vo
         `retrait de ${source.name}`,
         () => !actor.items.some((i: any) => i.name === source.name),
       );
+      // Au banc, le module d'essai suit les hooks et les demandes au serveur : attendre le repos de la page.
+      const repos = (globalThis as any)[Symbol.for('banc.repos')];
+      if (repos) {
+        if (!(await repos.attendre(30_000))) fail(`octroi de ${source.name} attendu en vain`);
+        return;
+      }
+      // `npm run demo` n'a pas le module d'essai (le monde est pour l'humain) : rien n'y dit la fin de l'octroi.
       let count = -1;
       while (count !== [...actor.actions].length) {
         count = [...actor.actions].length;

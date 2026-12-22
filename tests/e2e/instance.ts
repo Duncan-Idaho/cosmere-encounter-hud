@@ -1,50 +1,17 @@
-// Instance Foundry de test (tests/e2e/lanceur/instance.ps1) : lancement, port, arrêt par pid.
+// Instance Foundry propre au dépôt (tests/e2e/lanceur/instance.ps1), pour ce que le service de bancs ne fait pas :
+// V14, monde laissé à l'humain (`npm run demo`), essai d'une release. Lancement, port, arrêt par pid.
 // Les données restent sous la racine du lanceur (FOUNDRY_TEST_ROOT), jamais dans le profil Foundry de la machine.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertInstanceName } from './content';
+import { fetchPackage } from './packages';
 
 const LAUNCHER = path.resolve('tests/e2e/lanceur/instance.ps1');
-const TAR = path.join(process.env.SystemRoot!, 'System32', 'tar.exe');
-
-const QUENCH = {
-  version: '0.10.0',
-  sha256: 'd0403332fe9d28e666b2b82c280ad070c71b41cb85744c0ab879857c28d32866',
-};
 
 /** Génération de Foundry des essais : 13 (défaut) ou 14 (`E2E_FOUNDRY`, `npm run test:e2e:v14`). */
 export const GENERATION = Number(process.env.E2E_FOUNDRY ?? '13');
-
-/**
- * Paquets publiés installés à la main en V14, faute de version qui la déclare : le système et Advanced
- * Encounters (leur `maximum` est retiré dans l'instance d'essai seulement), et Argon 6 (`E2E_ARGON=6`), que
- * le manifeste du lanceur n'installe pas (il installe Argon 5.1.0).
- */
-const PACKAGES = {
-  system: {
-    url: 'https://github.com/the-metalworks/cosmere-rpg/releases/download/release-3.1.2/cosmere-rpg-release-3.1.2.zip',
-    sha256: '38eefcdfee33c207168eb91bb99dad21dbd026972820059c672559de3faf9fe1',
-  },
-  encounters: {
-    url: 'https://github.com/posadist-revolution/cosmere-advanced-encounters/releases/download/release-1.3.1/cosmere-advanced-encounters-release-1.3.1.zip',
-    sha256: '685ebb6f31ac6b297de10670fb220279128541cb9c98704a4846a4afb7bdf698',
-  },
-  argon6: {
-    url: 'https://github.com/theripper93/enhancedcombathud/releases/download/6.0.5/module.zip',
-    sha256: 'f818002ee900f611c5a7765a59de8b5201f57b25fa7b1dabe93e434e37855085',
-  },
-} as const;
 
 /** Argon des essais en V14 : 5 (celui du manifeste, défaut) ou 6. */
 export const ARGON =
@@ -68,52 +35,6 @@ export interface Instance {
   url: string;
   /** Arrête le serveur par son pid ; l'instance reste sur le disque pour le débogage. */
   stop(): void;
-}
-
-/** Télécharge Quench (une fois, somme vérifiée) et rend le dossier du module. */
-export async function fetchQuench(): Promise<string> {
-  const folder = path.resolve('.cache', `quench-${QUENCH.version}`);
-  const moduleDir = path.join(folder, 'dist');
-  if (existsSync(path.join(moduleDir, 'module.json'))) return moduleDir;
-
-  const url = `https://github.com/Ethaks/FVTT-Quench/releases/download/v${QUENCH.version}/module.zip`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Quench : ${url} répond ${response.status}`);
-  const zip = Buffer.from(await response.arrayBuffer());
-  const sha256 = createHash('sha256').update(zip).digest('hex');
-  if (sha256 !== QUENCH.sha256) throw new Error(`Quench : somme SHA256 inattendue (${sha256})`);
-
-  const partial = `${folder}.part`;
-  rmSync(partial, { recursive: true, force: true });
-  mkdirSync(partial, { recursive: true });
-  writeFileSync(path.join(partial, 'module.zip'), zip);
-  execFileSync(TAR, ['-xf', path.join(partial, 'module.zip'), '-C', partial]);
-  rmSync(folder, { recursive: true, force: true });
-  renameSync(partial, folder);
-  return moduleDir;
-}
-
-/** Télécharge un paquet publié (une fois, somme vérifiée), l'extrait dans `.cache/<nom>` et rend ce dossier. */
-async function fetchPackage(name: keyof typeof PACKAGES): Promise<string> {
-  const { url, sha256 } = PACKAGES[name];
-  const folder = path.resolve('.cache', `${name}-${sha256.slice(0, 12)}`);
-  if (existsSync(folder)) return folder;
-
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${name} : ${url} répond ${response.status}`);
-  const zip = Buffer.from(await response.arrayBuffer());
-  const actual = createHash('sha256').update(zip).digest('hex');
-  if (actual !== sha256) throw new Error(`${name} : somme SHA256 inattendue (${actual})`);
-
-  const partial = `${folder}.part`;
-  rmSync(partial, { recursive: true, force: true });
-  mkdirSync(partial, { recursive: true });
-  const archive = path.join(tmpdir(), `${path.basename(folder)}.zip`);
-  writeFileSync(archive, zip);
-  execFileSync(TAR, ['-xf', archive, '-C', partial]);
-  rmSync(archive, { force: true });
-  renameSync(partial, folder);
-  return folder;
 }
 
 /** Retire `compatibility.maximum` d'un manifeste (copie de l'instance d'essai, jamais redistribuée). */

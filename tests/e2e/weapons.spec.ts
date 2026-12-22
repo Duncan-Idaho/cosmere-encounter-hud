@@ -1,17 +1,16 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO } from './demo';
-import type { Session } from './foundry';
 
 const ARGON = 'enhancedcombathud';
 
 /** `loaded` : frappe avec l'arme à munitions, sinon avec une arme sans. */
-async function strikes({ page, errors }: Session, loaded = false): Promise<void> {
+async function strikes(page: Page, loaded = false): Promise<void> {
   // Le combattant du personnage prend son tour : Advanced Encounters lui rend ses actions.
   const before = await page.evaluate(
     async ({ name, loaded }) => {
       const actor = game.actors.getName(name);
       const combatant = game.combat.combatants.find((c: any) => c.actor === actor);
-      const flags = foundry.utils.deepClone(combatant.flags);
       await combatant.markActivated();
       await game.combat.setCurrentTurnFromCombatant(combatant);
       await ui.ARGON.bind(actor);
@@ -21,7 +20,6 @@ async function strikes({ page, errors }: Session, loaded = false): Promise<void>
       );
       return {
         combatant: combatant.id as string,
-        flags,
         strike: weapon.strikeAction.uuid as string,
         messages: game.messages.map((m: any) => m.id as string),
         ammo: weapon.system.resources?.ammo?.value as number | undefined,
@@ -64,37 +62,30 @@ async function strikes({ page, errors }: Session, loaded = false): Promise<void>
       const button = page.locator(`.extended-combat-hud [data-uuid="${before.strike}"]`);
       await expect(button.locator('.quantity-1')).toHaveText(left);
     }
-    expect(errors.filter((error) => error.includes('cosmere-encounter-hud'))).toEqual([]);
   } finally {
-    await page.evaluate(
-      async ({ combatant: id, flags, messages, weapon, ammo, name }) => {
-        if (ammo !== undefined) {
-          await game.actors
+    if (loaded) {
+      await page.evaluate(
+        ({ name, weapon, ammo }) =>
+          game.actors
             .getName(name)
             .items.get(weapon)
-            .update({ 'system.resources.ammo.value': ammo });
-        }
-        const added = game.messages.filter((m: any) => !messages.includes(m.id));
-        for (const message of added) if (message.isOwner) await message.delete();
-        await game.combat.nextTurn();
-        const combatant = game.combat.combatants.get(id);
-        await combatant.update({ flags }, { diff: false, recursive: false });
-      },
-      { ...before, name: DEMO.character },
-    );
+            .update({ 'system.resources.ammo.value': ammo }),
+        { ...before, name: DEMO.character },
+      );
+    }
   }
 }
 
-test('une frappe lance le jet et débite une action (MJ)', async ({ gmSession }) => {
-  await strikes(gmSession);
+test('une frappe lance le jet et débite une action (MJ)', async ({ gm }) => {
+  await strikes(gm);
 });
 
-test('une frappe lance le jet et débite une action (joueur)', async ({ playerSession }) => {
-  await strikes(playerSession);
+test('une frappe lance le jet et débite une action (joueur)', async ({ player }) => {
+  await strikes(player);
 });
 
-test('une frappe à munitions en consomme une (joueur)', async ({ playerSession }) => {
-  await strikes(playerSession, true);
+test('une frappe à munitions en consomme une (joueur)', async ({ player }) => {
+  await strikes(player, true);
 });
 
 test('choisir un jeu d’armes change l’équipement de la fiche', async ({ player }) => {

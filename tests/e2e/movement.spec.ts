@@ -1,20 +1,9 @@
-// La colonne de gauche (actions restantes, grille de déplacement), avec canvas : Argon ne crée sa zone
-// de déplacement qu'avec un jeton.
+// La colonne de gauche (actions restantes, grille de déplacement).
 import type { Page } from '@playwright/test';
-import { expect, test as base } from './fixtures';
+import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
-import { join, leave, waitForReady, type Session } from './foundry';
+import { attendreRepos } from './kit/foundry.mjs';
 import { glyphs, openTokenHud } from './hud';
-
-/** MJ sans canvas (fixtures) ; le joueur, lui, voit la scène. */
-const test = base.extend<{ seated: Session }>({
-  seated: async ({ browser, baseURL, gmSession }, use) => {
-    void gmSession; // Advanced Encounters compte sur un MJ actif.
-    const session = await join(browser, baseURL!, DEMO.player, { canvas: true });
-    await use(session);
-    await leave(session);
-  },
-});
 
 const grid = (page: Page) => page.locator('.cosmere-movement');
 
@@ -60,43 +49,22 @@ const travel = (gm: Page) =>
     { name: DEMO.character, scope: MODULE_ID },
   );
 
-let origin: { x: number; y: number };
-
-test.beforeEach(async ({ gm }) => {
-  origin = await gm.evaluate((name) => {
-    const { x, y } = game.scenes.active.tokens.getName(name);
-    return { x, y };
-  }, DEMO.character);
-});
-
-/** Remet le jeton, la fiche et le combat de démonstration comme au départ. */
+/** La fiche de démonstration ne vole ni ne nage. */
 test.afterEach(async ({ gm }) => {
   await gm.evaluate(
-    async ({ name, position, scope }) => {
-      await game.combat.update({ round: 1, turn: null });
-      for (const combatant of game.combat.combatants) {
-        await combatant.resetActivation();
-        if (!combatant.isBoss && combatant.turnSpeed === 'fast') await combatant.toggleTurnSpeed();
-        await combatant.onTurnStart();
-        await combatant.unsetFlag(scope, 'travel');
-      }
-      const token = game.scenes.active.tokens.getName(name);
-      await token.update({ ...position, movementAction: null }, { animate: false });
-      await token.clearMovementHistory();
-      await token.actor.update({
+    (name) =>
+      game.actors.getName(name).update({
         'system.movement.fly.rate.override': 0,
         'system.movement.swim.rate.override': 0,
-      });
-    },
-    { name: DEMO.character, position: origin, scope: MODULE_ID },
+      }),
+    DEMO.character,
   );
 });
 
 test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nouveau round', async ({
   gm,
-  seated,
+  player,
 }) => {
-  const player = seated.page;
   await startTurn(player);
   await openTokenHud(player);
 
@@ -134,12 +102,9 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
   await gm.evaluate(() => game.combat.nextRound());
   await expect.poll(() => travel(gm)).toHaveLength(0);
   await expect.poll(async () => (await counts(player)).split('/')[0]).toBe('0');
-
-  expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
-test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', async ({ gm, seated }) => {
-  const player = seated.page;
+test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', async ({ gm, player }) => {
   await openTokenHud(player);
   await gm.evaluate(
     (name) =>
@@ -209,9 +174,8 @@ const setScale = (page: Page, scale: number | null) =>
 
 test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', async ({
   gm,
-  seated,
+  player,
 }, info) => {
-  const player = seated.page;
   await startTurn(player);
   // Un groupe supplémentaire au nom long : il ne doit pas élargir la colonne.
   await gm.evaluate(async (name) => {
@@ -317,8 +281,6 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
       }
     }
   }
-  await setScale(player, null);
-  expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
 /** Pose (ou retire, `null`) le trajet prévu du glissement, comme le fait Foundry avant de rafraîchir la règle. */
@@ -341,11 +303,21 @@ const plan = (page: Page, costs: number[] | null) =>
     { name: DEMO.character, costs },
   );
 
+/** Le canevas a traité les rafraîchissements demandés (un par image), et la page est au repos. */
+async function ticked(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => canvas.app.ticker.addOnce(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  });
+  expect(await attendreRepos(page)).toBe(true);
+}
+
 test('glisser le jeton : les cases du HUD se prévisualisent, sans rien écrire', async ({
   gm,
-  seated,
+  player,
 }) => {
-  const player = seated.page;
   await startTurn(player);
   await openTokenHud(player);
   await useMove(player);
@@ -366,26 +338,14 @@ test('glisser le jeton : les cases du HUD se prévisualisent, sans rien écrire'
   await expect(preview).toHaveCount(0);
   await expect.poll(() => counts(player)).toBe('0/5/10');
   expect(await travel(gm)).toHaveLength(0);
-
-  expect(seated.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });
 
 test('« Unconstrained Movement » (MJ) : aucun cube marqué au glissement ; réglage inactif, il en marque', async ({
   gm,
-  gmSession,
 }) => {
-  // Le MJ des fixtures est sans canvas : recharger avec la scène (réglage client).
-  await gm.evaluate(() => {
-    localStorage.setItem('ceh.keepCanvas', '1');
-    localStorage.setItem('core.noCanvas', 'false');
-  });
-  await gm.reload();
-  await waitForReady(gm);
-  await gm.waitForFunction(() => canvas.ready);
   const setting = (on: boolean) =>
     gm.evaluate((value) => game.settings.set('core', 'unconstrainedMovement', value), on);
   try {
-    await gm.evaluate(() => game.togglePause(false, true));
     await startTurn(gm);
     await openTokenHud(gm);
     await useMove(gm);
@@ -401,7 +361,7 @@ test('« Unconstrained Movement » (MJ) : aucun cube marqué au glissement ; ré
     // Réglage actif : le trajet prévu ne dépense rien.
     await setting(true);
     await plan(gm, [5, 5, 5]);
-    await gm.waitForTimeout(500);
+    await ticked(gm);
     await expect(preview).toHaveCount(0);
     await plan(gm, null);
 
@@ -410,9 +370,7 @@ test('« Unconstrained Movement » (MJ) : aucun cube marqué au glissement ; ré
     await expect(preview).toHaveCount(3);
     await plan(gm, null);
     expect(await travel(gm)).toHaveLength(0);
-    expect(gmSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
   } finally {
     await setting(false);
-    await gm.evaluate(() => localStorage.removeItem('ceh.keepCanvas'));
   }
 });

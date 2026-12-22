@@ -18,7 +18,7 @@ export async function seedStormlight(page: Page): Promise<void> {
       const surges = await documents(`${handbook}.surges`);
       const actions = await documents(`${handbook}.actions`);
 
-      const player = await User.create({ name: names.player, role: CONST.USER_ROLES.PLAYER });
+      const player = game.users.getName(names.player);
       const createCharacter = (spec: object) =>
         tools.createCharacter({ handbook, player, culture: 'alethi', ...spec });
 

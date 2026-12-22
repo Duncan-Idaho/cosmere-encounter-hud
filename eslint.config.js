@@ -10,6 +10,8 @@ export default tseslint.config(
       'playwright-report/',
       'tests/e2e/lanceur/',
       'tests/e2e/kit/',
+      // Copie du kit, telle quelle.
+      'tests/e2e/quench-module/repos.mjs',
     ],
   },
   js.configs.recommended,
@@ -27,6 +29,8 @@ export default tseslint.config(
         Hooks: 'readonly',
         CONFIG: 'readonly',
         ui: 'readonly',
+        canvas: 'readonly',
+        ChatMessage: 'readonly',
         foundry: 'readonly',
         document: 'readonly',
         MouseEvent: 'readonly',

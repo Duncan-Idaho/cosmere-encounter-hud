@@ -10,9 +10,8 @@ test.skip(UNIVERSE !== 'mistborn', 'essais du monde Mistborn');
 /** Une image ou un son absent n'est pas une erreur du HUD. */
 const real = (errors: string[]) => errors.filter((e) => !e.includes('Failed to load resource'));
 
-test('le HUD du MJ s’ouvre sur chaque acteur', async ({ gmSession }, info) => {
-  const { page, errors } = gmSession;
-  await page.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
+test('le HUD du MJ s’ouvre sur chaque acteur', async ({ mj }, info) => {
+  const { page, erreurs: errors } = mj;
   const adversaries = Object.values(await findAdversaries(page)).map((a) => a.name);
   const before = real(errors).length;
 
@@ -28,7 +27,6 @@ test('le joueur a les actions d’allomancie et les frappes de son personnage', 
   player,
   gm,
 }, info) => {
-  await player.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
   const { wanted, strikes } = await gm.evaluate((name) => {
     const actions = [...game.actors.getName(name).actions] as any[];
     return {

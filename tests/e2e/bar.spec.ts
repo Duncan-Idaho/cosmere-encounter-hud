@@ -2,18 +2,10 @@
 // conversation ou la barre latérale, aux tailles d'écran de l'étude (#26).
 // Avec canvas : la colonne de gauche, qui n'existe qu'avec un jeton, avance le début de la barre.
 import type { Page } from '@playwright/test';
-import { expect, test as base } from './fixtures';
+import { expect, test } from './fixtures';
 import { DEMO } from './demo';
-import { join, leave } from './foundry';
-import { actionNames, openHud, openTokenHud, packButton, panel } from './hud';
-
-const test = base.extend({
-  gmSession: async ({ browser, baseURL }, use) => {
-    const session = await join(browser, baseURL!, DEMO.gm, { canvas: true });
-    await use(session);
-    await leave(session);
-  },
-});
+import { marquer } from './kit/foundry.mjs';
+import { actionNames, openHud, openTokenHud, packButton, panel, settled } from './hud';
 
 const SCREENS = [
   { width: 1366, height: 768 },
@@ -31,21 +23,20 @@ const EXTRA = [
   { type: 'rea', value: null, count: 4 },
 ];
 
-async function addActions(gm: Page): Promise<string[]> {
-  return gm.evaluate(
-    async ({ name, extra }) => {
+async function addActions(gm: Page, marque: string): Promise<void> {
+  await gm.evaluate(
+    async ({ name, extra, mark }) => {
       const data = extra.flatMap(({ type, value, count }) =>
         Array.from({ length: count }, (_, i) => ({
           name: `Essai ${type}${value ?? ''} ${String(i).padStart(2, '0')}`,
           type: 'action',
           system: { activation: { type: 'utility', cost: { type, value } } },
+          ...mark,
         })),
       );
-      const actor = game.actors.getName(name);
-      const items = await actor.createEmbeddedDocuments('Item', data);
-      return items.map((item: any) => item.id as string);
+      await game.actors.getName(name).createEmbeddedDocuments('Item', data);
     },
-    { name: DEMO.character, extra: EXTRA },
+    { name: DEMO.character, extra: EXTRA, mark: marquer({}, marque) },
   );
 }
 
@@ -164,11 +155,9 @@ test('le petit bouton pack, à côté de la valise, sur un acteur sans pack', as
 
 test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’étude', async ({
   gm,
-  gmSession,
+  marque,
 }, testInfo) => {
-  test.setTimeout(180_000);
-  const added = await addActions(gm);
-  const initial = gm.viewportSize()!;
+  await addActions(gm, marque);
   const report: object[] = [];
   try {
     await openTokenHud(gm);
@@ -188,7 +177,7 @@ test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’ét
             { scale, expanded },
           );
           const label = `${screen.width}x${screen.height}-${scale}-${expanded ? 'depliee' : 'repliee'}`;
-          await gm.waitForTimeout(1500);
+          await settled(gm);
           const m = await measure(gm);
           report.push({ label, ...m });
           console.log(label, JSON.stringify(m));
@@ -231,29 +220,17 @@ test('rien ne passe sous la saisie ni la barre latérale, aux tailles de l’ét
     });
     const hud = gm.locator('.extended-combat-hud');
     await expect.poll(async () => (await measure(gm)).more).toBeGreaterThan(0);
-    await gm.waitForTimeout(1000);
     const names = await actionNames(hud, '1 action');
     expect(names.filter((name) => name.startsWith('Essai act1'))).toHaveLength(14);
     await panel(hud, '1 action').locator('.cosmere-more').click();
-    await gm.waitForTimeout(500);
+    await settled(gm);
     await gm.screenshot({ path: testInfo.outputPath('barre-plus-ouvert.png') });
   } finally {
     await testInfo.attach('mesures', {
       body: JSON.stringify(report, null, 2),
       contentType: 'application/json',
     });
-    await gm.setViewportSize(initial);
-    await gm.evaluate(
-      async ({ name, ids }) => {
-        await game.settings.set('enhancedcombathud', 'autoScale', true);
-        await game.settings.set('enhancedcombathud', 'scale', 0.5);
-        ui.sidebar.toggleExpanded(true);
-        await game.actors.getName(name).deleteEmbeddedDocuments('Item', ids);
-      },
-      { name: DEMO.character, ids: added },
-    );
   }
-  expect(gmSession.errors.filter((error) => error.includes('cosmere-encounter-hud'))).toEqual([]);
 });
 
 test('le bouton macro est petit et carré dès le rendu, sans animation entre deux personnages', async ({
@@ -261,28 +238,28 @@ test('le bouton macro est petit et carré dès le rendu, sans animation entre de
 }) => {
   await openHud(gm);
   const macro = gm.locator('.extended-combat-hud .cosmere-macro-panel > .action-element');
+  await settled(gm);
   const sample = () => macro.evaluate((el) => `${el.getBoundingClientRect().width}`);
   const before = await sample();
   // Un autre personnage, puis le premier : la largeur ne doit jamais changer, même à l'instant du rendu.
-  const widths = await gm.evaluate(
-    async ([a, b]) => {
-      const seen = new Set<number>();
-      const observer = new MutationObserver(() => {
-        const el = document.querySelector(
-          '.extended-combat-hud .cosmere-macro-panel > .action-element',
-        );
-        if (el) seen.add(Math.round(el.getBoundingClientRect().width * 100));
-      });
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-      for (const name of [a, b]) {
-        ui.ARGON.bind(game.actors.getName(name));
-        await new Promise((resolve) => setTimeout(resolve, 600));
-      }
-      observer.disconnect();
-      return [...seen];
-    },
-    [DEMO.adversary, DEMO.character],
-  );
+  await gm.evaluate(() => {
+    const seen = ((globalThis as any).macroWidths = new Set<number>());
+    const observer = ((globalThis as any).macroObserver = new MutationObserver(() => {
+      const el = document.querySelector(
+        '.extended-combat-hud .cosmere-macro-panel > .action-element',
+      );
+      if (el) seen.add(Math.round(el.getBoundingClientRect().width * 100));
+    }));
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+  for (const name of [DEMO.adversary, DEMO.character]) {
+    await openHud(gm, name);
+    await settled(gm);
+  }
+  const widths = await gm.evaluate(() => {
+    (globalThis as any).macroObserver.disconnect();
+    return [...((globalThis as any).macroWidths as Set<number>)];
+  });
   expect(widths.length).toBeLessThanOrEqual(1);
   expect(Number(await sample())).toBeCloseTo(Number(before), 0);
   const box = await macro.boundingBox();
