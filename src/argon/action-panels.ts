@@ -16,6 +16,7 @@ import { canStandUp, standUp, standUpAvailable } from '../conditions/stand-up';
 import { MODULE_ID } from '../constants';
 import { conditionsApply } from '../settings';
 import { actionGray } from './action-gray';
+import { icon } from './icon';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { hiddenActionIds, hideAction } from './hidden-actions';
 import { visibleActions } from '../actions/hidden';
@@ -96,7 +97,7 @@ function defineStandUpButton({ MAIN }: ArgonClasses) {
     }
 
     get icon() {
-      return 'icons/svg/up.svg';
+      return icon('stand-up');
     }
 
     get colorScheme() {
