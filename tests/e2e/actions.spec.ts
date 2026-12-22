@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
+import { marquer } from './kit/foundry.mjs';
 import { actionButton, actionIds, actionNames, openHud, packButton, panel } from './hud';
 
 const AE = 'cosmere-advanced-encounters';
@@ -27,16 +28,8 @@ test('les actions sont rangées par coût, les panneaux vides masqués', async (
 
 test('une action à 1 coût débite une action d’Advanced Encounters (joueur)', async ({
   gm,
-  playerSession,
+  player,
 }) => {
-  const { page: player, errors } = playerSession;
-  const before = await gm.evaluate(
-    ({ name, scope }) => {
-      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
-      return foundry.utils.deepClone(combatant.flags[scope] ?? {});
-    },
-    { name: DEMO.character, scope: AE },
-  );
   const remaining = () =>
     gm.evaluate(
       ({ name, scope }) => {
@@ -46,37 +39,24 @@ test('une action à 1 coût débite une action d’Advanced Encounters (joueur)'
       { name: DEMO.character, scope: AE },
     );
 
-  try {
-    await player.evaluate(async (name) => {
-      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
-      await combatant.markActivated();
-      await game.combat.setCurrentTurnFromCombatant(combatant);
-    }, DEMO.character);
-    // Le MJ remet les actions à neuf au début du tour.
-    await expect.poll(remaining).toBeGreaterThan(0);
-    const start = await remaining();
+  await player.evaluate(async (name) => {
+    const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+    await combatant.markActivated();
+    await game.combat.setCurrentTurnFromCombatant(combatant);
+  }, DEMO.character);
+  // Le MJ remet les actions à neuf au début du tour.
+  await expect.poll(remaining).toBeGreaterThan(0);
+  const start = await remaining();
 
-    const hud = await openHud(player);
-    const brace = actionButton(hud, 'Brace');
-    await brace.hover();
-    await expect(player.locator('.ech-tooltip')).toContainText('Brace');
-    await brace.click();
+  const hud = await openHud(player);
+  const brace = actionButton(hud, 'Brace');
+  await brace.hover();
+  await expect(player.locator('.ech-tooltip')).toContainText('Brace');
+  await brace.click();
 
-    await expect.poll(remaining).toBe(start - 1);
-    // L'infobulle ne reste pas après le clic.
-    await expect(player.locator('.ech-tooltip')).toHaveCount(0);
-    expect(errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
-  } finally {
-    await gm.evaluate(
-      async ({ name, scope, flags }) => {
-        const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
-        await game.combat.update({ turn: null });
-        await combatant.resetActivation();
-        await combatant.update({ [`flags.${scope}`]: flags });
-      },
-      { name: DEMO.character, scope: AE, flags: before },
-    );
-  }
+  await expect.poll(remaining).toBe(start - 1);
+  // L'infobulle ne reste pas après le clic.
+  await expect(player.locator('.ech-tooltip')).toHaveCount(0);
 });
 
 test('le pack d’actions s’ajoute en MJ sur un adversaire', async ({ gm }) => {
@@ -175,42 +155,44 @@ test('la barre suit une action contenue dans un objet', async ({ gm }) => {
 
 // La disposition que laisse la migration d'un monde 2.x : une action rangée dans chaque objet à
 // activation.
-test('les actions rangées dans les objets d’un adversaire sont dans la barre', async ({ gm }) => {
-  const ids = await gm.evaluate(async (name) => {
-    const actor = game.actors.getName(name);
-    const items = await actor.createEmbeddedDocuments(
-      'Item',
-      ['trait', 'talent', 'equipment', 'armor'].map((type) => ({ name: `Porteur ${type}`, type })),
-    );
-    for (const item of items) {
-      await Item.create(
-        {
-          name: `Rangée ${item.type}`,
-          type: 'action',
-          system: { activation: { type: 'utility', cost: { type: 'spe' } } },
-        },
-        { parent: item },
+test('les actions rangées dans les objets d’un adversaire sont dans la barre', async ({
+  gm,
+  marque,
+}) => {
+  await gm.evaluate(
+    async ({ name, mark }) => {
+      const actor = game.actors.getName(name);
+      const items = await actor.createEmbeddedDocuments(
+        'Item',
+        ['trait', 'talent', 'equipment', 'armor'].map((type) => ({
+          name: `Porteur ${type}`,
+          type,
+          ...mark,
+        })),
       );
-    }
-    return items.map((item: any) => item.id as string);
-  }, DEMO.adversary);
-  try {
-    const hud = await openHud(gm, DEMO.adversary);
-    const names = await actionNames(hud, 'Special');
-    for (const type of ['trait', 'talent', 'equipment']) {
-      expect(names).toContain(`Rangée ${type}`);
-    }
-    // Une armure se porte : non équipée, son action n'est pas utilisable.
-    expect(names).not.toContain('Rangée armor');
-    await gm.evaluate(async (name) => {
-      const armor = game.actors.getName(name).items.getName('Porteur armor');
-      await armor.update({ 'system.equipped': true });
-    }, DEMO.adversary);
-    await expect.poll(() => actionNames(hud, 'Special')).toContain('Rangée armor');
-  } finally {
-    await gm.evaluate(
-      async ({ name, ids }) => game.actors.getName(name).deleteEmbeddedDocuments('Item', ids),
-      { name: DEMO.adversary, ids },
-    );
+      for (const item of items) {
+        await Item.create(
+          {
+            name: `Rangée ${item.type}`,
+            type: 'action',
+            system: { activation: { type: 'utility', cost: { type: 'spe' } } },
+          },
+          { parent: item },
+        );
+      }
+    },
+    { name: DEMO.adversary, mark: marquer({}, marque) },
+  );
+  const hud = await openHud(gm, DEMO.adversary);
+  const names = await actionNames(hud, 'Special');
+  for (const type of ['trait', 'talent', 'equipment']) {
+    expect(names).toContain(`Rangée ${type}`);
   }
+  // Une armure se porte : non équipée, son action n'est pas utilisable.
+  expect(names).not.toContain('Rangée armor');
+  await gm.evaluate(async (name) => {
+    const armor = game.actors.getName(name).items.getName('Porteur armor');
+    await armor.update({ 'system.equipped': true });
+  }, DEMO.adversary);
+  await expect.poll(() => actionNames(hud, 'Special')).toContain('Rangée armor');
 });

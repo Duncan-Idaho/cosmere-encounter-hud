@@ -1,6 +1,7 @@
 dist
 tests/e2e/lanceur
 tests/e2e/kit
+tests/e2e/quench-module/repos.mjs
 .cache
 test-results
 playwright-report

@@ -17,7 +17,8 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 
 Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui le fork
 d'Advanced Encounters ; `E2E_ENCOUNTERS=upstream` garde l'amont). Quand l'un d'eux publie, une issue de ce dépôt aligne le
-banc, le rejoue et publie si le code a dû changer.
+banc (`FORK_VERSION` et la somme dans `tests/e2e/packages.ts`, et le manifeste du lanceur), le rejoue et publie si le
+code a dû changer.
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt.
@@ -29,7 +30,9 @@ pilote » de l’état de l’issue en cours, ou d'une issue sans label.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
-Les bancs et les essais à la main se font dans une instance Foundry jetable, lancée par le lanceur de ce dépôt. Il
+Les bancs passent par le service de bancs du poste (section « Bancs »). Le lanceur de ce dépôt ne sert plus qu'à ce que le
+service ne fait pas : essai à la main, `npm run demo` et `demo:vierge` (le monde reste ouvert à l'humain), banc V14 (le
+service n'a pas de système Cosmere pour la V14) et `npm run test:release` (installation depuis l'écran de configuration). Il
 installe les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et
 n'écrit jamais dans les données Foundry de la machine.
 
@@ -57,7 +60,7 @@ npm run build      # le module, dans dist/
 npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
-npm run test:e2e   # dans Foundry, voir plus bas
+npm run test:e2e   # dans Foundry, par le service de bancs, voir plus bas
 npm run test:e2e:v14   # le même banc en Foundry 14 (E2E_ARGON=6 pour Argon 6), voir plus bas
 npm run test:e2e:stormlight   # monde réaliste (:mistborn pour Mistborn), voir plus bas
 npm run demo       # monde réaliste laissé en marche, voir plus bas
@@ -93,55 +96,79 @@ affichée.
 - Aucun écouteur de redimensionnement de la fenêtre trouvé dans les scripts d'Argon : après un changement de taille,
   redessiner le HUD avant de mesurer (non vérifié en jeu).
 
-### Bancs dans Foundry (`npm run test:e2e`)
+### Bancs (`npm run test:e2e`, `test:e2e:stormlight`, `test:e2e:mistborn`)
 
-Construit le module, lance une instance de test neuve, crée le monde de démonstration, joue les essais en MJ et en
-joueur, arrête le serveur par son pid ; code de sortie non nul au moindre échec. Poste Windows seulement (pas en CI).
+Ils passent par le **service de bancs** du poste, avec le kit de `tests/e2e/kit/` (guide complet : `BANCS.md`, version :
+`VERSION`). Le kit est une copie : on ne le modifie pas ici, un défaut se signale dans « Pour le pilote ». Le service tient la
+file d'attente, lance une instance prête (système, Argon, modules de règles des deux univers) et l'efface à la fin ; le
+module ne lance pas Foundry. Sans `FOUNDRY_BANCS_JETON` ou sans service : « banc en jeu non disponible », sans repli. Pas
+en CI.
 
 - Une fois : `npm ci`, puis `npx playwright install chromium`.
-- Prérequis du poste : ceux de l'instance de test (ci-dessus).
-- Instance `hud-e2e-<empreinte du dossier>` (`E2E_INSTANCE` pour un autre nom), sous la racine du lanceur : effacée au
-  lancement suivant, laissée arrêtée à la fin (journal `serveur.log`). Jamais le profil Foundry de la machine ni
-  `link-foundry.ps1`.
-- Déboguer : `E2E_KEEP=1` laisse le serveur en marche et affiche l'adresse (l'arrêter ensuite par
-  `tests/e2e/lanceur/instance.ps1 arreter -Nom <nom>`) ; trace d'un échec : `npx playwright show-trace test-results\…	race.zip`.
-- Un seul fichier : `npm run build`, puis `npx playwright test module.spec`.
+- Pendant le travail, un sous-ensemble : `npm run build`, puis `npx playwright test undo.spec` ou `--grep "<motif>"`
+  (`--config playwright.stormlight.config.ts` pour les réalistes). Avant la PR, les trois bancs complets, **en arrière-plan** :
+  le service sert dans l'ordre d'arrivée, un banc peut attendre son tour.
+- Avancement : `GET /suivi/encours` et `GET /suivi/<nom>` du service. Échec : `npx playwright show-trace
+  test-results/<essai>/trace.zip`.
+- L'instance a l'amont d'Advanced Encounters et n'a pas Quench : `packages.ts` les télécharge **avant** la réservation (somme
+  vérifiée, dans `.cache/`), `bench.ts` les lie et contrôle que c'est bien le fork visé qui est actif.
+  `E2E_ENCOUNTERS=upstream` garde l'amont.
+
+Quand un essai e2e est justifié : seulement pour un **geste réel** (clic, glisser, menu) et ce que seul un client Foundry
+montre (rendu, sockets entre MJ et joueur). Calculs et règles : Vitest. Comportement dans Foundry sans geste : Quench.
 
 Dans `tests/e2e/` :
 
 | Fichier | Rôle |
 | --- | --- |
-| `global-setup.ts`, `instance.ts` | instance, Quench (téléchargé dans `.cache/`, somme vérifiée), arrêt |
+| `kit/` | kit de banc, copie |
+| `bench.ts`, `global-setup.ts`, `packages.ts` | réservation, paquets liés, contrôle des versions, monde peuplé |
 | `demo.ts`, `seed.ts` | monde de démonstration : personnage (deux armes, pack d'actions de base), adversaire, boss, joueur propriétaire du personnage, scène, combat Advanced Encounters démarré |
-| `fixtures.ts`, `foundry.ts` | pages `gm` et `player` (sessions séparées, sans canvas) ; `gmSession.errors` : erreurs de console |
+| `fixtures.ts` | sessions `mj` et `joueur` du kit (pages `gm` et `player`), une connexion par worker, avec le canevas ; après chaque essai, aucune erreur de console ne vient de notre module |
+| `hud.ts` | gestes sur le HUD ; `settled(page)` attend un HUD posé, `landed(page)` un jeton arrivé |
 | `*.spec.ts` | essais Playwright |
-| `quench-module/` | tests d'intégration Mocha / Chai, dans un module de test lié à l'instance seulement, jamais publié |
+| `quench-module/` | module d'essai, lié à l'instance seulement, jamais publié : `repos.mjs` (copie du kit, à rediffuser avec lui), `remise.js` (remise à zéro), `tests.js` (Quench, Mocha / Chai) |
+| `instance.ts`, `premium.ts`, `lanceur/`, `global-setup.v14.ts`, `realistic/global-setup.demo.ts` | instance propre : V14, `demo`, `test:release` seulement |
 
+Règles d'écriture :
+
+- **Remise à zéro.** Les essais partagent le monde et les pages, sans reconnexion. Après chacun, `remise.js` remet dans chaque
+  page le HUD fermé, les jetons lâchés, l'horloge, l'échelle d'Argon et la barre latérale, et chez le MJ le combat, la place
+  des jetons, la pause et les messages ; le kit ferme les fenêtres et supprime ce qui porte la marque. Un essai marque donc
+  ce qu'il crée (`marquer(données, marque)`) et ne remet lui-même que le reste : fiche d'un acteur de démonstration,
+  réglage, macros de la barre, style ajouté à la page.
+- **Jamais d'attente fixe** (`waitForTimeout`) : attendre un état, `settled(page)` pour le HUD, `attendreRepos(page)` pour « rien
+  d'autre ne se passe ». Un délai que le code mesure par `Date.now()` passe par l'`avancerHorloge` du module d'essai. Seule
+  exception, commentée : l'infobulle qui doit rester après la minuterie de Foundry (`tooltip.spec.ts`).
+- **Le canevas anime les jetons** : après un déplacement, `landed(page)` avant le geste suivant, sinon un Ctrl+Z ou un autre
+  déplacement part d'une position intermédiaire.
 - Ajouter un test Quench : un lot `cosmere-encounter-hud-tests.<nom>` dans `quench-module/tests.js` ; il tourne en MJ
-  **et** en joueur et remet le monde comme il l'a trouvé. Rapports : `test-results/…/quench-<qui>.json`.
-- Les essais partagent le monde et passent un par un : un essai qui le modifie le restaure.
-- Le monde de démonstration donne au rôle joueur le droit de parcourir les fichiers : Quench l'exige.
-- Sans canvas par défaut : `ui.ARGON.bind(acteur)` ouvre le HUD, sans zone de déplacement (Argon ne la crée qu'avec un
-  jeton). `join(…, { canvas: true })` charge la scène (`movement.spec.ts`) ; le ciblage n'est pas couvert.
+  **et** en joueur et remet le monde comme il l'a trouvé. Rapports : `test-results/…/quench-<qui>.json`. Quench exige que le
+  rôle joueur puisse parcourir les fichiers : le monde de démonstration lui en donne le droit.
+- `ui.ARGON.bind(acteur)` ouvre le HUD ; `openTokenHud` prend le jeton, qu'il faut à la colonne de gauche.
 
 ### Banc en Foundry 14 (`npm run test:e2e:v14`)
 
-Instance `<nom>-v14`, Argon 5.1.0 du manifeste, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 et
-Advanced Encounters 1.3.1 n'ont pas de version V14 : leur zip publié (somme vérifiée, `tests/e2e/instance.ts`) est
+Sa propre instance, lancée par le lanceur : `hud-e2e-<empreinte du dossier>-v14` (`E2E_INSTANCE` pour un autre nom), effacée au
+lancement suivant, laissée arrêtée à la fin ; `E2E_KEEP=1` la laisse en marche. Argon 5.1.0 du manifeste, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 et
+Advanced Encounters 1.3.1 n'ont pas de version V14 : leur zip publié (somme vérifiée, `tests/e2e/packages.ts`) est
 installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rapports dans `test-results/v14-argon<5|6>/`
 (un `npm run test:e2e` les efface).
 
 - Le système non porté perd en V14 ses champs de données maison : les événements des objets (un pack n'accorde
   rien ; `seed.ts` accorde ses actions lui-même) et l'action de frappe des armes (erreur « Invalid Item state »). Les
   essais qui en dépendent échouent en V14 : ce n'est pas un défaut du HUD.
-- Sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue : le combat de démonstration n'y a pas de scène.
+- Le combat de démonstration n'y a pas de scène : sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue.
+- Pas rejoué depuis que les fixtures viennent du kit, avec le canevas (#127).
 - Argon 6 ouvre au MJ un dialogue de choix du style, qui prend le clavier : `seed.ts` le marque comme vu.
 - Onglet des états d'Argon 5/6 : `conditions.spec.ts`. Style compact d'Argon 6 refusé (décision de l'humain, #101 :
   `src/argon/style.ts`) : `styles.spec.ts`.
 
 ### Modules de règles (Stormlight, Mistborn) : toujours depuis la source
 
-Décision de l'humain (#24) : toute instance de test ou de recette qui a besoin d'un module de règles le **télécharge
+L'instance du service de bancs a déjà ces modules : les bancs ne téléchargent rien, ils les activent. Pour `npm run demo` :
+
+Décision de l'humain (#24) : toute instance de test ou de recette **lancée ici** qui a besoin d'un module de règles le **télécharge
 depuis la source en ligne à sa mise en place**, à chaque fois, comme l'humain le fait. Une copie locale des modules de
 règles, hors du dépôt, ne sert qu'à l'analyse (elle peut être incomplète ou en retard) : ne pas la lier.
 
@@ -162,14 +189,14 @@ modules Stormlight. Le contenu reste dans les données de l'instance (sous la ra
 ### Monde réaliste (`npm run demo`, `npm run test:e2e:stormlight`)
 
 Ce dépôt est public : rien des modules de règles n'y entre, ni fichier, ni texte, ni image, ni capture (celles des essais
-vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne les télécharge pas.
+vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas.
 
 - Le monde : « Héros démo » (ascendance, culture, voie du guerrier et ses talents, armes, packs d'actions), « Radieux
   démo » (Marchevent : voie radieuse, surges, talents, actions de Fulgiflamme, marche et vol), un chanteur en forme de
   guerre, un en forme agile et un boss importés tels quels du bestiaire, combat Advanced Encounters démarré, « Joueur
   démo » propriétaire des deux personnages. Les objets des personnages viennent du Handbook ; chacun tient deux armes
   (un jeu tenable), les autres restent dans l'inventaire ; la vitesse de vol est fixée par le script.
-- `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, puis arrêt.
+- `npm run test:e2e:stormlight` : essais de `tests/e2e/realistic/`, par le service de bancs.
 - `npm run test:e2e:mistborn` : de même sur le monde Mistborn (essais `mistborn-*.spec.ts` et `unarmed.spec.ts` ;
   ceux propres à Stormlight sont ignorés). Gestes communs aux deux peuplements : `realistic/seed-tools.ts`.
 - Étude de mise en page (#26) : `realistic/layout.spec.ts` mesure, par écran, échelle et barre latérale, la place de la
@@ -184,8 +211,8 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas et ne l
   (Ctrl+Z) sont un réglage du navigateur de chaque personne : le monde ne peut pas les poser.
 - Arrêter `hud-demo` : `tests/e2e/lanceur/instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
 - Fork d'Advanced Encounters (#91) : `$env:DEMO_ENCOUNTERS_MANIFEST = '<manifeste>'` l'installe par son manifeste à la
-  place de l'amont, pour `npm run demo` comme pour `npm run test:e2e:stormlight` (l'essai propre au fork, dans
-  `realistic/hud.spec.ts`, est ignoré sans lui). Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
+  place de l'amont, pour `npm run demo`. Les bancs lient le fork d'office (`packages.ts`) ; l'essai propre au fork, dans
+  `realistic/hud.spec.ts`, est ignoré avec `E2E_ENCOUNTERS=upstream`. Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
 - Recette d'une release publiée du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
   lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
   de l'API du fork, `tests/e2e/test-module`).

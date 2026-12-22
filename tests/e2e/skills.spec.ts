@@ -1,7 +1,8 @@
 // Tiroir des compétences : contenu, jet, valeurs à jour, tout visible sur un écran bas.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { DEMO, MODULE_ID } from './demo';
+import { DEMO } from './demo';
+import { marquer } from './kit/foundry.mjs';
 
 const drawer = (page: Page) => page.locator('.extended-combat-hud .ceh-skills');
 const skill = (page: Page, id: string) => drawer(page).locator(`.ceh-skill[data-skill="${id}"]`);
@@ -181,7 +182,7 @@ const SCREENS = [
 
 test('tiroir des compétences : surges, tout visible et lisible à plusieurs tailles', async ({
   gm,
-  gmSession,
+  marque,
 }, testInfo) => {
   await openDrawer(gm);
   const core = (await actorSkills(gm)).length;
@@ -189,13 +190,13 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
 
   try {
     // Un pouvoir débloque la compétence de son identifiant : un quatrième groupe.
-    await gm.evaluate(async (name) => {
-      await game.actors
-        .getName(name)
-        .createEmbeddedDocuments('Item', [
-          { name: 'Pouvoir d’essai', type: 'power', system: { id: 'all' } },
-        ]);
-    }, DEMO.character);
+    await gm.evaluate(
+      ({ name, power }) => game.actors.getName(name).createEmbeddedDocuments('Item', [power]),
+      {
+        name: DEMO.character,
+        power: marquer({ name: 'Pouvoir d’essai', type: 'power', system: { id: 'all' } }, marque),
+      },
+    );
     await expect(skill(gm, 'all')).toBeVisible();
     await expect(drawer(gm).locator('.collapsible-panel .ability-title:has(span)')).toHaveCount(4);
     // Deux compétences formées, pour que les captures montrent les deux états.
@@ -218,14 +219,12 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
     }
   } finally {
     await gm.evaluate(async (name) => {
-      await game.settings.set('enhancedcombathud', 'autoScale', true);
       const actor = game.actors.getName(name);
       await actor.update({ 'system.skills.lwp.rank': 0, 'system.skills.prc.rank': 0 });
       const ids = actor.items.filter((i: any) => i.type === 'power').map((i: any) => i.id);
       await actor.deleteEmbeddedDocuments('Item', ids);
     }, DEMO.character);
   }
-
+  // Le pouvoir parti, son groupe s'en va.
   await expect(skill(gm, 'all')).toHaveCount(0);
-  expect(gmSession.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
 });

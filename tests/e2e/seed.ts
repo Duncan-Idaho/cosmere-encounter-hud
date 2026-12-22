@@ -1,20 +1,8 @@
 // Crée le monde de démonstration, par l'API de Foundry, depuis une session MJ.
 import type { Page } from '@playwright/test';
-import { DEMO, MODULES } from './demo';
-import { waitForReady } from './foundry';
+import { DEMO } from './demo';
 
-export async function enableModules(page: Page, ids: string[] = MODULES): Promise<void> {
-  await page.evaluate(async (modules) => {
-    const missing = modules.filter((id) => !game.modules.get(id));
-    if (missing.length) throw new Error(`modules absents de l'instance : ${missing.join(', ')}`);
-    const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
-    for (const id of modules) configuration[id] = true;
-    await game.settings.set('core', 'moduleConfiguration', configuration);
-  }, ids);
-  await page.reload();
-  await waitForReady(page);
-}
-
+/** L'utilisateur joueur existe déjà (mise en place du kit, ou `assurerUtilisateur`). */
 export async function seedWorld(page: Page): Promise<void> {
   await page.evaluate(async (names) => {
     const waitFor = async (what: string, test: () => boolean) => {
@@ -41,7 +29,7 @@ export async function seedWorld(page: Page): Promise<void> {
     permissions.FILES_BROWSE = [...new Set([...permissions.FILES_BROWSE, CONST.USER_ROLES.PLAYER])];
     await game.settings.set('core', 'permissions', permissions);
 
-    const player = await User.create({ name: names.player, role: CONST.USER_ROLES.PLAYER });
+    const player = game.users.getName(names.player);
 
     const character = await Actor.create({
       name: names.character,

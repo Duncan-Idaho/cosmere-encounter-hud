@@ -1,6 +1,7 @@
 // Le cas de la recette : un chanteur du World Guide posé en jeton non lié reçoit un pack du
 // Handbook. Rien de ces modules n'est écrit ici que des noms.
 import { expect, test } from '../fixtures';
+import { marquer } from '../kit/foundry.mjs';
 import { actionNames, panel } from '../hud';
 import { UNIVERSE } from './demo';
 
@@ -10,38 +11,21 @@ const SCENE = 'Jetons non liés';
 
 test.skip(UNIVERSE !== 'stormlight', 'essais du monde Stormlight');
 
-// Le monde est partagé. La scène entière : sans canvas, Foundry échoue à supprimer un jeton seul.
-test.afterEach(async ({ gm }) => {
-  await gm.evaluate(async (name) => {
-    const scene = game.scenes.getName(name);
-    const actors = scene?.tokens.map((t: any) => t.actorId as string) ?? [];
-    await scene?.delete();
-    await Actor.deleteDocuments(actors);
-  }, SCENE);
-});
-
 const CASES = [
   { singer: 'Warform Singer', pack: 'Basic Actions Pack' },
   { singer: 'Nimbleform Singer', pack: 'Common Actions Pack' },
 ];
 
 for (const { singer, pack } of CASES) {
-  test(`${pack} du Handbook sur le jeton d'un ${singer}`, async ({ gm }) => {
-    // Le Handbook n'est lié que si sa copie sur le poste est complète.
-    test.skip(
-      !(await gm.evaluate((id) => !!game.modules.get(id)?.active, HANDBOOK_ID)),
-      'Stormlight Handbook absent du poste',
-    );
-    // Les notes de version (système, Advanced Encounters) couvrent le HUD à la première connexion.
-    await gm.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
+  test(`${pack} du Handbook sur le jeton d'un ${singer}`, async ({ gm, marque }) => {
     const { uuid, before, granted } = await gm.evaluate(
-      async ({ singer, pack, handbook, worldguide, sceneName }) => {
+      async ({ singer, pack, handbook, worldguide, sceneName, mark }) => {
         const bestiary = game.packs.get(
           `${worldguide}.stormlight-world-guide-adversaries-and-bestiary`,
         );
         const entry = (await bestiary.getIndex()).find((e: any) => e.name === singer);
-        const actor = await game.actors.importFromCompendium(bestiary, entry._id);
-        const scene = await Scene.create({ name: sceneName, width: 1000, height: 1000 });
+        const actor = await game.actors.importFromCompendium(bestiary, entry._id, mark);
+        const scene = await Scene.create({ name: sceneName, width: 1000, height: 1000, ...mark });
         const [token] = await scene.createEmbeddedDocuments('Token', [
           { name: singer, actorId: actor.id, actorLink: actor.prototypeToken.actorLink },
         ]);
@@ -54,7 +38,14 @@ for (const { singer, pack } of CASES) {
         await token.actor.createEmbeddedDocuments('Item', [item]);
         return { uuid: token.actor.uuid as string, before, granted };
       },
-      { singer, pack, handbook: HANDBOOK_ID, worldguide: WORLDGUIDE_ID, sceneName: SCENE },
+      {
+        singer,
+        pack,
+        handbook: HANDBOOK_ID,
+        worldguide: WORLDGUIDE_ID,
+        sceneName: SCENE,
+        mark: marquer({}, marque),
+      },
     );
     const state = () =>
       gm.evaluate(async (id) => {

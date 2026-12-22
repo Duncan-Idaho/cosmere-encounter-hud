@@ -23,7 +23,7 @@ export async function seedMistborn(page: Page): Promise<void> {
       const arts = await documents(`${handbook}.metallic-arts`);
       const items = await documents(`${handbook}.items`);
 
-      const player = await User.create({ name: names.player, role: CONST.USER_ROLES.PLAYER });
+      const player = game.users.getName(names.player);
       const createCharacter = (spec: object) =>
         tools.createCharacter({ handbook, player, culture: 'skaa', ...spec });
 

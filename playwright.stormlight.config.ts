@@ -1,4 +1,4 @@
-// Bancs sur le monde réaliste : demandent les modules de règles du poste (voir CLAUDE.md).
+// Bancs sur le monde réaliste, avec les modules de règles de l'instance du service (voir CLAUDE.md).
 import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 

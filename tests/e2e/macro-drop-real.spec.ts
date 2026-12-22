@@ -1,30 +1,26 @@
 // Macros (#51, recette 3) : le vrai geste de la souris (mouvements et boutons, pas des événements
 // fabriqués), du répertoire et de la barre de Foundry vers le panneau des macros du HUD.
-import type { Page } from '@playwright/test';
+import type { ConsoleMessage, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { DEMO } from './demo';
-import { join, leave } from './foundry';
+import { attendreRepos, marquer } from './kit/foundry.mjs';
 import { openHud } from './hud';
 
-const makeMacro = (page: Page, name: string) =>
-  page.evaluate(async (name) => {
-    await game.user.update({ hotbar: {} });
-    return (await Macro.create({ name, type: 'script', command: '' })).uuid as string;
-  }, name);
+const makeMacro = (page: Page, name: string, marque: string) =>
+  page.evaluate(
+    async (data) => {
+      await game.user.update({ hotbar: {} });
+      return (await Macro.create(data)).uuid as string;
+    },
+    marquer({ name, type: 'script', command: '', ownership: { default: 2 } }, marque),
+  );
 
-const cleanUp = (page: Page, uuid: string) =>
-  page.evaluate(async (uuid) => {
-    await game.user.update({ hotbar: {} });
-    await game.settings.set('enhancedcombathud', 'hideMacroPlayers', true);
-    await (await fromUuid(uuid))?.delete();
-  }, uuid);
+const clearHotbar = (page: Page) => page.evaluate(() => game.user.update({ hotbar: {} }));
 
 const inHotbar = (page: Page, uuid: string) =>
   page.evaluate((u) => Object.values(game.user.hotbar).includes(fromUuidSync(u).id), uuid);
 
-test('glisser une macro du répertoire sur le panneau des macros', async ({ gmSession }) => {
-  const { page } = gmSession;
-  const uuid = await makeMacro(page, 'Essai geste');
+test('glisser une macro du répertoire sur le panneau des macros', async ({ gm: page, marque }) => {
+  const uuid = await makeMacro(page, 'Essai geste', marque);
   try {
     const hud = await openHud(page);
     await page.evaluate(() => {
@@ -43,29 +39,19 @@ test('glisser une macro du répertoire sur le panneau des macros', async ({ gmSe
         .filter({ hasText: 'Essai geste' }),
     ).toBeVisible();
   } finally {
-    await cleanUp(page, uuid);
+    await clearHotbar(page);
   }
 });
 
-// Avec la scène chargée (jeton, zone de déplacement, canvas), comme en jeu : le joueur.
+// Comme en jeu : le joueur.
 test('glisser une macro du répertoire sur le panneau, scène chargée', async ({
-  browser,
-  baseURL,
   gm,
+  player: page,
+  marque,
 }) => {
-  const uuid = await gm.evaluate(async () => {
-    const macro = await Macro.create({
-      name: 'Essai scène',
-      type: 'script',
-      command: '',
-      ownership: { default: 2 },
-    });
-    return macro.uuid as string;
-  });
-  const session = await join(browser, baseURL!, DEMO.player, { canvas: true });
-  const { page } = session;
+  const uuid = await makeMacro(gm, 'Essai scène', marque);
   try {
-    await page.evaluate(() => game.user.update({ hotbar: {} }));
+    await clearHotbar(page);
     const hud = await openHud(page);
     await page.evaluate(() => {
       ui.sidebar.expand();
@@ -76,27 +62,25 @@ test('glisser une macro du répertoire sur le panneau, scène chargée', async (
     await expect.poll(() => inHotbar(page, uuid)).toBe(true);
     await expect(hud.locator('.features-container.show')).toHaveCount(1);
   } finally {
-    await page.evaluate(() => game.user.update({ hotbar: {} })).catch(() => {});
-    await leave(session);
-    await gm.evaluate(async (u) => (await fromUuid(u))?.delete(), uuid);
+    await clearHotbar(page);
   }
 });
 
 // Recette 3 : une macro d'un compendium (id inconnu du monde) est d'abord importée dans le monde.
 test('glisser une macro de compendium sur le panneau l’importe et la range', async ({
-  gmSession,
+  gm: page,
 }) => {
-  const { page } = gmSession;
   // Les avertissements de compatibilité de Foundry passent par la console, pile comprise.
   const compatibility: string[] = [];
-  page.on('console', (message) => {
+  const listen = (message: ConsoleMessage) => {
     if (
       /sourceId|cosmere-encounter-hud[^]*deprecat|deprecat[^]*cosmere-encounter-hud/i.test(
         message.text(),
       )
     )
       compatibility.push(message.text());
-  });
+  };
+  page.on('console', listen);
   const packId = await page.evaluate(async () => {
     await game.user.update({ hotbar: {} });
     const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({
@@ -128,7 +112,7 @@ test('glisser une macro de compendium sur le panneau l’importe et la range', a
     // Deux dépôts : une seule macro importée.
     await entry.dragTo(hud.locator('.cosmere-macro-panel'), { timeout: 8000 });
     // Le dépôt est asynchrone : lui laisser le temps de créer un doublon.
-    await page.waitForTimeout(1000);
+    expect(await attendreRepos(page)).toBe(true);
     expect(
       await page.evaluate(
         () => game.macros.filter((m: any) => m.name === 'Essai compendium').length,
@@ -136,6 +120,7 @@ test('glisser une macro de compendium sur le panneau l’importe et la range', a
     ).toBe(1);
     expect(compatibility).toEqual([]);
   } finally {
+    page.off('console', listen);
     await page.evaluate(async (id) => {
       await game.user.update({ hotbar: {} });
       for (const m of game.macros.filter((m: any) => m.name === 'Essai compendium'))

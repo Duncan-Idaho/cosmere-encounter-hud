@@ -3,9 +3,9 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DEMO, MODULE_ID, MODULES, TEST_MODULE_ID } from '../demo';
-import { join, leave, VIEWPORT } from '../foundry';
 import { instanceFolder, startInstance } from '../instance';
-import { enableModules, seedWorld } from '../seed';
+import { activerModules, assurerUtilisateur, connecter, quitter, VUE } from '../kit/foundry.mjs';
+import { seedWorld } from '../seed';
 import { expect, test } from '@playwright/test';
 
 const manifestUrl = process.env.MANIFEST_URL;
@@ -20,12 +20,12 @@ test('le module s’installe par l’URL de son manifeste et ouvre le HUD', asyn
     expect(existsSync(folder), 'instance neuve, sans le module').toBe(false);
 
     // instance.ps1 ouvre un monde ; l'installation se fait dans l'écran de configuration.
-    const first = await join(browser, instance.url, DEMO.gm);
+    const first = await connecter(browser, instance.url, DEMO.gm);
     await first.page.evaluate(() => void game.shutDown());
     await first.page.waitForURL('**/setup');
-    await leave(first);
+    await quitter(first);
 
-    const context = await browser.newContext({ baseURL: instance.url, viewport: VIEWPORT });
+    const context = await browser.newContext({ baseURL: instance.url, viewport: VUE });
     const setup = await context.newPage();
     await setup.goto('/setup');
     // Visites guidées et demande de télémétrie recouvrent l'écran d'une instance neuve.
@@ -49,16 +49,17 @@ test('le module s’installe par l’URL de son manifeste et ouvre le HUD', asyn
       .toBe(true);
     await context.close();
 
-    const gm = await join(browser, instance.url, DEMO.gm);
-    await enableModules(
+    const gm = await connecter(browser, instance.url, DEMO.gm);
+    await activerModules(
       gm.page,
       MODULES.filter((id) => id !== 'quench' && id !== TEST_MODULE_ID),
     );
+    await assurerUtilisateur(gm.page, DEMO.player);
     await seedWorld(gm.page);
     await gm.page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), DEMO.character);
     await expect(gm.page.locator('.extended-combat-hud')).toContainText(DEMO.character);
-    expect(gm.errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
-    await leave(gm);
+    expect(gm.erreurs.filter((error) => error.includes(MODULE_ID))).toEqual([]);
+    await quitter(gm);
   } finally {
     instance.stop();
   }

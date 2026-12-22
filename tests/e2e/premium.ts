@@ -1,10 +1,11 @@
+// Pour `npm run demo` seulement : l'instance du service de bancs a déjà ces modules.
 // Installe des modules depuis la source en ligne de Foundry, comme le fait l'humain : écran de
 // configuration, liste des paquets, installation. La licence de l'instance (au compte
 // de l'humain) donne droit aux contenus premium achetés ; elle n'est jamais lue ici.
 import type { Browser, Page } from '@playwright/test';
 import { withoutUrls } from './content';
 import { DEMO } from './demo';
-import { join } from './foundry';
+import { connecter } from './kit/foundry.mjs';
 
 const TIMEOUT = 600_000;
 
@@ -32,7 +33,7 @@ export async function installModules(
   world: string,
   byManifest: ManifestModule[] = [],
 ): Promise<void> {
-  const { context, page } = await join(browser, baseURL, DEMO.gm);
+  const { context, page } = await connecter(browser, baseURL, DEMO.gm);
   try {
     // Fermer pendant la migration d'un monde neuf la casserait.
     await page.waitForFunction(

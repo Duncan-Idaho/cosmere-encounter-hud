@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO, MODULE_ID } from './demo';
-import type { Session } from './foundry';
+import { marquer } from './kit/foundry.mjs';
 
 const TEMPORARY = 'Personnage au repos';
 
@@ -33,17 +33,12 @@ async function expectResources(page: Page, name: string) {
   }
 }
 
-const noModuleError = ({ errors }: Session) =>
-  expect(errors.filter((error) => error.includes(MODULE_ID))).toEqual([]);
-
 for (const who of ['gm', 'player'] as const) {
   test(`portrait : valeurs de l'acteur, suivies après modification (${who})`, async ({
-    gmSession,
-    playerSession,
+    gm,
+    player,
   }, testInfo) => {
-    const session = who === 'gm' ? gmSession : playerSession;
-    const { page } = session;
-    const gm = gmSession.page;
+    const page = who === 'gm' ? gm : player;
     const portrait = await openHud(page, DEMO.character);
     await expectResources(page, DEMO.character);
     await expect(portrait.locator('.ceh-resource[data-resource="inv"]')).toHaveCount(0);
@@ -109,12 +104,10 @@ for (const who of ['gm', 'player'] as const) {
         { name: DEMO.character, state: before },
       );
     }
-    noModuleError(session);
   });
 }
 
-test('bouton fiche, sans bouton d’initiative', async ({ gmSession }) => {
-  const { page } = gmSession;
+test('bouton fiche, sans bouton d’initiative', async ({ gm: page }) => {
   const portrait = await openHud(page, DEMO.character);
   // Fiche et pack d'actions ; pas de bouton d'initiative, ni de réaffichage sans action masquée.
   await expect(portrait.locator('.player-button')).toHaveCount(2);
@@ -128,11 +121,9 @@ test('bouton fiche, sans bouton d’initiative', async ({ gmSession }) => {
     )
     .toBe(true);
   await page.evaluate((name) => game.actors.getName(name).sheet.close(), DEMO.character);
-  noModuleError(gmSession);
 });
 
-test('bouton de réaffichage : seulement avec une action masquée', async ({ gmSession }) => {
-  const { page } = gmSession;
+test('bouton de réaffichage : seulement avec une action masquée', async ({ gm: page }) => {
   const key = 'cosmere-encounter-hud.hiddenActions';
   const before = await page.evaluate(
     (k) => game.settings.get(...(k.split('.') as [string, string])),
@@ -158,11 +149,9 @@ test('bouton de réaffichage : seulement avec une action masquée', async ({ gmS
       { k: key, v: before },
     );
   }
-  noModuleError(gmSession);
 });
 
-test('repos : masqués en combat, lancés hors combat', async ({ gmSession }, testInfo) => {
-  const { page } = gmSession;
+test('repos : masqués en combat, lancés hors combat', async ({ gm: page, marque }, testInfo) => {
   const rests = page.locator('.extended-combat-hud .button-hud-button');
 
   // Le personnage de démonstration est dans le combat démarré.
@@ -170,99 +159,82 @@ test('repos : masqués en combat, lancés hors combat', async ({ gmSession }, te
   await expect(rests).toHaveCount(2);
   await expect(rests.first()).toBeHidden();
 
-  await page.evaluate(async (name) => {
-    await Actor.create({
-      name,
-      type: 'character',
-      system: { attributes: { str: { value: 2 }, wil: { value: 2 } } },
-    });
-    await game.actors.getName(name).update({
-      'system.resources.hea.value': 1,
-      'system.resources.foc.value': 0,
-    });
+  await page.evaluate(
+    async (data) => {
+      const actor = await Actor.create(data);
+      await actor.update({ 'system.resources.hea.value': 1, 'system.resources.foc.value': 0 });
+    },
+    marquer(
+      {
+        name: TEMPORARY,
+        type: 'character',
+        system: { attributes: { str: { value: 2 }, wil: { value: 2 } } },
+      },
+      marque,
+    ),
+  );
+
+  await openHud(page, TEMPORARY);
+  await expect(rests).toHaveCount(2);
+  await expect(rests.first()).toBeVisible();
+  await expectResources(page, TEMPORARY);
+  await page.screenshot({ path: testInfo.outputPath('repos.png') });
+
+  // Repos court : le dialogue du système, puis le jet de récupération dans le chat.
+  const messages = await page.evaluate(() => game.messages.size as number);
+  await rests.nth(0).click();
+  await page.locator('dialog button[data-action="continue"]').click();
+  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(messages + 1);
+  await expect(page.locator('dialog')).toHaveCount(0);
+
+  await rests.nth(1).click();
+  await page.locator('dialog button[data-action="continue"]').click();
+  await expect
+    .poll(() =>
+      page.evaluate((name) => {
+        const { hea, foc } = game.actors.getName(name).system.resources;
+        return hea.value === hea.max.value && foc.value === foc.max.value && hea.value > 1;
+      }, TEMPORARY),
+    )
+    .toBe(true);
+  await expectResources(page, TEMPORARY);
+
+  // Entre dans le combat démarré, puis en sort : les repos suivent sans rouvrir le HUD.
+  const combatant = await page.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    const [created] = await game.combat.createEmbeddedDocuments('Combatant', [
+      { actorId: actor.id },
+    ]);
+    return created.id as string;
   }, TEMPORARY);
-
-  try {
-    await openHud(page, TEMPORARY);
-    await expect(rests).toHaveCount(2);
-    await expect(rests.first()).toBeVisible();
-    await expectResources(page, TEMPORARY);
-    await page.screenshot({ path: testInfo.outputPath('repos.png') });
-
-    // Repos court : le dialogue du système, puis le jet de récupération dans le chat.
-    const messages = await page.evaluate(() => game.messages.size as number);
-    await rests.nth(0).click();
-    await page.locator('dialog button[data-action="continue"]').click();
-    await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(messages + 1);
-    await expect(page.locator('dialog')).toHaveCount(0);
-
-    await rests.nth(1).click();
-    await page.locator('dialog button[data-action="continue"]').click();
-    await expect
-      .poll(() =>
-        page.evaluate((name) => {
-          const { hea, foc } = game.actors.getName(name).system.resources;
-          return hea.value === hea.max.value && foc.value === foc.max.value && hea.value > 1;
-        }, TEMPORARY),
-      )
-      .toBe(true);
-    await expectResources(page, TEMPORARY);
-
-    // Entre dans le combat démarré, puis en sort : les repos suivent sans rouvrir le HUD.
-    const combatant = await page.evaluate(async (name) => {
-      const actor = game.actors.getName(name);
-      const [created] = await game.combat.createEmbeddedDocuments('Combatant', [
-        { actorId: actor.id },
-      ]);
-      return created.id as string;
-    }, TEMPORARY);
-    await expect(rests.first()).toBeHidden();
-    await page.evaluate((id) => game.combat.deleteEmbeddedDocuments('Combatant', [id]), combatant);
-    await expect(rests.first()).toBeVisible();
-  } finally {
-    await page.evaluate(async (name) => {
-      const actor = game.actors.getName(name);
-      const combatants = game.combat.combatants.filter((c: any) => c.actorId === actor.id);
-      await game.combat.deleteEmbeddedDocuments(
-        'Combatant',
-        combatants.map((c: any) => c.id),
-      );
-      await actor.delete();
-    }, TEMPORARY);
-  }
-  noModuleError(gmSession);
+  await expect(rests.first()).toBeHidden();
+  await page.evaluate((id) => game.combat.deleteEmbeddedDocuments('Combatant', [id]), combatant);
+  await expect(rests.first()).toBeVisible();
 });
 
 for (const height of [758, 1440]) {
   test(`portrait : investiture et focalisation sans dégradé, lisibles à ${height} px de haut`, async ({
-    gmSession,
+    gm: page,
   }) => {
-    const { page } = gmSession;
-    const original = page.viewportSize();
-    try {
-      await page.setViewportSize({ width: 1600, height });
-      // Argon n'écoute pas le redimensionnement : on redessine le HUD avant de mesurer.
-      const portrait = await openHud(page, DEMO.character);
-      const block = portrait.locator('.portrait-stat-block.player-details');
-      for (const bottom of [false, true]) {
-        await block.evaluate((el, on) => el.classList.toggle('player-details-bottom', on), bottom);
-        const mask = await block.evaluate((el) => {
-          const style = getComputedStyle(el);
-          return `${style.maskImage}|${style.webkitMaskImage}`;
-        });
-        expect(mask).toBe('none|none');
-        for (const id of ['hea', 'foc']) {
-          const row = portrait.locator(`.ceh-resource[data-resource="${id}"]`);
-          await expect(row).toBeVisible();
-          await expect(row.locator('dd')).toHaveCSS('opacity', '1');
-          const box = await row.boundingBox();
-          // Taille affichée (après l'échelle d'Argon) : une ligne lisible, pas écrasée.
-          expect(box!.height).toBeGreaterThan(8);
-        }
+    await page.setViewportSize({ width: 1600, height });
+    // Argon n'écoute pas le redimensionnement : on redessine le HUD avant de mesurer.
+    const portrait = await openHud(page, DEMO.character);
+    const block = portrait.locator('.portrait-stat-block.player-details');
+    for (const bottom of [false, true]) {
+      await block.evaluate((el, on) => el.classList.toggle('player-details-bottom', on), bottom);
+      const mask = await block.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return `${style.maskImage}|${style.webkitMaskImage}`;
+      });
+      expect(mask).toBe('none|none');
+      for (const id of ['hea', 'foc']) {
+        const row = portrait.locator(`.ceh-resource[data-resource="${id}"]`);
+        await expect(row).toBeVisible();
+        await expect(row.locator('dd')).toHaveCSS('opacity', '1');
+        const box = await row.boundingBox();
+        // Taille affichée (après l'échelle d'Argon) : une ligne lisible, pas écrasée.
+        expect(box!.height).toBeGreaterThan(8);
       }
-    } finally {
-      if (original) await page.setViewportSize(original);
     }
-    noModuleError(gmSession);
   });
 }

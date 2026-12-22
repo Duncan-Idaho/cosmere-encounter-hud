@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { openHud, packButton, panel } from '../hud';
 import { DEMO } from '../demo';
+import { marquer } from '../kit/foundry.mjs';
 import { UNIVERSE } from './demo';
 
 const ACTOR = 'Mains nues';
@@ -11,32 +12,21 @@ const HANDBOOK = `cosmere-rpg-${UNIVERSE}-handbook.actions`;
 const SYSTEM = 'cosmere-rpg.actions';
 const PACKS = ['Basic Actions Pack', 'Common Actions Pack'];
 
-// Le monde est partagé.
-test.afterEach(async ({ gm }) => {
-  await gm.evaluate(async (name) => game.actors.getName(name)?.delete(), ACTOR);
-});
-
 /** Ajoute les deux packs d'un compendium, et attend que le système les ait ouverts. */
-async function grant(page: Page, compendium: string): Promise<void> {
+async function grant(page: Page, compendium: string, marque: string): Promise<void> {
   await page.evaluate(
-    async ({ actorName, compendium, names }) => {
-      const actor =
-        game.actors.getName(actorName) ??
-        (await Actor.create({ name: actorName, type: 'character' }));
+    async ({ data, compendium, names }) => {
+      const actor = game.actors.getName(data.name) ?? (await Actor.create(data));
       const documents = await game.packs.get(compendium).getDocuments();
       for (const name of names) {
         await actor.createEmbeddedDocuments('Item', [documents.find((i: any) => i.name === name)]);
-        const limit = Date.now() + 30_000;
-        let count = -1;
-        // Pack retiré, puis un nombre d'objets qui ne bouge plus.
-        while (actor.items.some((i: any) => i.name === name) || count !== actor.items.size) {
-          if (Date.now() > limit) throw new Error(`${name} resté fermé`);
-          count = actor.items.size;
-          await new Promise((resolve) => setTimeout(resolve, 1_000));
+        const calm = await (globalThis as any)[Symbol.for('banc.repos')].attendre(30_000);
+        if (!calm || actor.items.some((i: any) => i.name === name)) {
+          throw new Error(`${name} resté fermé`);
         }
       }
     },
-    { actorName: ACTOR, compendium, names: PACKS },
+    { data: marquer({ name: ACTOR, type: 'character' }, marque), compendium, names: PACKS },
   );
 }
 
@@ -59,13 +49,13 @@ async function unarmedInStrikesOnly(page: Page): Promise<string[]> {
   return unarmed.map((a: { id: string }) => a.id).sort();
 }
 
-test('packs du système', async ({ gm }) => {
-  await grant(gm, SYSTEM);
+test('packs du système', async ({ gm, marque }) => {
+  await grant(gm, SYSTEM, marque);
   expect(await unarmedInStrikesOnly(gm)).toEqual(['unarmed-attack']);
 });
 
-test('packs du Handbook', async ({ gm }) => {
-  await grant(gm, HANDBOOK);
+test('packs du Handbook', async ({ gm, marque }) => {
+  await grant(gm, HANDBOOK, marque);
   // Le Stormlight Handbook lui donne son propre identifiant.
   expect(await unarmedInStrikesOnly(gm)).toEqual([
     UNIVERSE === 'stormlight' ? 'unarmed' : 'unarmed-attack',
@@ -77,9 +67,14 @@ test('packs du Handbook', async ({ gm }) => {
  * action (sans quoi il est caché) : ceux du Handbook sont proposés, et l'attaque à mains nues reste
  * seule.
  */
-async function useButton(gm: Page, page: Page, name: string, capture?: string): Promise<void> {
-  await page.addStyleTag({ content: '.application.release-notes { display: none !important; }' });
-  await grant(gm, HANDBOOK);
+async function useButton(
+  gm: Page,
+  page: Page,
+  name: string,
+  marque: string,
+  capture?: string,
+): Promise<void> {
+  await grant(gm, HANDBOOK, marque);
   const owned = () =>
     gm.evaluate(
       (actor) =>
@@ -120,19 +115,22 @@ async function useButton(gm: Page, page: Page, name: string, capture?: string): 
 }
 
 for (const name of PACKS) {
-  test(`bouton pack après ceux du Handbook : ${name}`, async ({ gm }, info) => {
-    await useButton(gm, gm, name, info.outputPath('choix.png'));
+  test(`bouton pack après ceux du Handbook : ${name}`, async ({ gm, marque }, info) => {
+    await useButton(gm, gm, name, marque, info.outputPath('choix.png'));
   });
 }
 
-test('bouton pack après ceux du Handbook, en joueur', async ({ gm, player }) => {
-  await useButton(gm, player, PACKS[0]!);
+test('bouton pack après ceux du Handbook, en joueur', async ({ gm, player, marque }) => {
+  await useButton(gm, player, PACKS[0]!, marque);
 });
 
 // Déposé à la main sur la fiche, un pack du système n'est pas couvert (#40).
-test('packs du système après ceux du Handbook, déposés sur la fiche', async ({ gm }, info) => {
-  await grant(gm, HANDBOOK);
-  await grant(gm, SYSTEM);
+test('packs du système après ceux du Handbook, déposés sur la fiche', async ({
+  gm,
+  marque,
+}, info) => {
+  await grant(gm, HANDBOOK, marque);
+  await grant(gm, SYSTEM, marque);
   const ids = await unarmedInStrikesOnly(gm);
   // Le système reconnaît les doublons par l'identifiant : deux identifiants, deux actions.
   expect(ids).toEqual(
