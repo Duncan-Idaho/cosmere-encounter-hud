@@ -10,7 +10,8 @@ const checked = new Map<SessionBanc, number>();
 const OURS = new RegExp(`${MODULE_ID}(?!${TEST_MODULE_ID.slice(MODULE_ID.length)})`);
 
 /** Défaut du module à corriger (#128), et lui seul : acteur nul une fois le HUD fermé. À retirer avec lui. */
-const KNOWN = /^TypeError: Cannot read properties of null [^]*\bat (canRest|skillGroups) \(/;
+const KNOWN =
+  /^TypeError: Cannot read properties of null [^]*\bat (canRest|skillGroups|CosmerePortraitPanel\.getData) \(/;
 
 async function open(session: SessionBanc): Promise<void> {
   checked.set(session, 0);

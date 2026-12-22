@@ -3,8 +3,17 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { DEMO } from './demo';
 import { attendreRepos } from './kit/foundry.mjs';
 
+/** Un témoin sur l'ancien HUD : `bind` rend sans attendre le nouveau, qu'il ne faut pas confondre avec lui. */
+const markOld = (page: Page) =>
+  page.evaluate(() => {
+    const old = ui.ARGON.element?.querySelector('.portrait-hud');
+    if (old) old.dataset.cehOld = '1';
+  });
+
 export async function openHud(page: Page, actorName = DEMO.character): Promise<Locator> {
+  await markOld(page);
   await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), actorName);
+  await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
   const hud = page.locator('.extended-combat-hud');
   await expect(hud.locator('.player-name')).toHaveText(actorName);
   // Le panneau de tour, en tête, est masqué hors combat.
@@ -117,11 +126,13 @@ export async function actionNames(hud: Locator, title: string): Promise<string[]
 /** Ouvre le HUD sur le jeton (session avec canvas) : Argon ne crée la colonne de gauche qu'avec lui. */
 export async function openTokenHud(page: Page, actorName = DEMO.character): Promise<Locator> {
   await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
+  await markOld(page);
   await page.evaluate(async (name) => {
     const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
     token.control({ releaseOthers: true });
     await ui.ARGON.bind(token);
   }, actorName);
+  await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
   const column = page.locator('.cosmere-movement');
   await column.waitFor();
   return column;

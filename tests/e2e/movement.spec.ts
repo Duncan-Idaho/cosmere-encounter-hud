@@ -90,10 +90,25 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
   await expect(grid(player).locator('.cosmere-cell-traveled')).toHaveCount(3);
   await expect(grid(player).locator('.cosmere-cell-open')).toHaveCount(2);
 
-  // Le MJ annule le dernier déplacement : le module rend le budget qu'Advanced Encounters a consommé.
+  // Chez le MJ aussi, le jeton est arrivé.
+  await landed(gm);
+  // Le MJ annule le dernier déplacement : le module rend le budget qu'Advanced Encounters a consommé. Comme le Ctrl+Z
+  // de Foundry, le jeton est reposé par un trajet « displace », sans coût (`revertRecordedMovement`, lui, en a un : #129).
   await gm.evaluate(async (name) => {
     const token = game.scenes.active.tokens.getName(name);
-    await token.revertRecordedMovement(token.movementHistory.at(-1).movementId);
+    const history = token.toObject()._movementHistory;
+    const kept = history.filter((point: any) => point.movementId !== history.at(-1).movementId);
+    const { x, y, elevation, width, height, shape } = kept.at(-1);
+    const origin = { x, y, elevation, width, height, shape, action: 'displace' };
+    await token.update(
+      { _movementHistory: kept },
+      {
+        isUndo: true,
+        diff: false,
+        animate: false,
+        movement: { [token.id]: { waypoints: [origin], method: 'undo' } },
+      },
+    );
   }, DEMO.character);
   await expect.poll(() => counts(player)).toBe('2/3/10');
 
@@ -125,9 +140,8 @@ test('d’autres modes : montrés côte à côte, lisibles à 768 px de haut', a
   );
   await expect(grid(player).locator('.cosmere-mode-active')).toHaveAttribute('data-mode', 'fly');
 
-  // Argon ne suit pas la taille de la fenêtre : redessiner avant de mesurer.
+  // Argon ne suit pas la taille de la fenêtre : rouvrir le HUD avant de mesurer.
   await player.setViewportSize({ width: 1366, height: 768 });
-  await player.evaluate(() => ui.ARGON.refresh());
   await openTokenHud(player);
   await settled(player);
   const layout = await grid(player).evaluate((zone) => {
@@ -202,8 +216,8 @@ test('la colonne tient et se lit aux écrans de l’étude, un ou deux modes', a
       for (const scale of [null, 0.5]) {
         await player.setViewportSize(screen);
         await setScale(player, scale);
-        await player.evaluate(() => ui.ARGON.refresh());
         const column = await openTokenHud(player);
+        await settled(player);
         await expect(column.locator('.cosmere-mode')).toHaveCount(fly ? 2 : 1);
         await expect(column.locator('.cosmere-action-row')).toHaveCount(2);
         const e = scale ?? screen.height / 2000;
