@@ -41,18 +41,27 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
       return CosmereEffect;
     }
 
+    // Argon rafraîchit le portrait 100 ms plus tard : le HUD peut s'être fermé entre-temps, ou se
+    // fermer pendant le rendu. Ses lectures de l'acteur sont alors à éviter.
     async getData() {
+      if (!this.actor) return {};
       const { COSMERE } = CONFIG as unknown as {
         COSMERE: { injury: { types: CosmereInjuryTypes } };
       };
+      const actor = cosmere(this.actor);
       return {
         ...(await super.getData()),
-        ...formatPortrait(cosmere(this.actor), COSMERE.injury.types, translator),
+        ...formatPortrait(actor, COSMERE.injury.types, translator),
       };
+    }
+
+    async getEffects() {
+      return this.actor ? super.getEffects() : [];
     }
 
     // Remplace les boutons d'Argon : l'initiative ne se tire pas dans ce système.
     async _getButtons() {
+      if (!this.actor) return [];
       const displayed = this.actor as unknown as CosmereActionActor;
       const pack = packButton(displayed);
       const restore = restoreButton(displayed);

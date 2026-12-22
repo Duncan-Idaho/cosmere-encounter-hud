@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerArgon } from '../src/argon/register';
+import { fakeActor } from './fake-actor';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 
 /** La classe déclarée, qui doit hériter directement de celle d'Argon (gabarit déduit du parent). */
@@ -101,6 +102,81 @@ describe('registerArgon', () => {
       'restore-actions',
       'toggle-minimize',
     ]);
+  });
+
+  it('vide le tiroir sans acteur (HUD fermé)', () => {
+    const coreHud = fakeCoreHud();
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const drawer = new (declared(coreHud.defineDrawerPanel))();
+    Object.defineProperty(drawer, 'actor', { value: null });
+
+    expect(drawer.categories).toEqual([]);
+  });
+
+  it('ne déplie pas le tiroir une fois le HUD fermé', () => {
+    const coreHud = fakeCoreHud();
+    // Argon y lit `ui.ARGON.element`, nul une fois le HUD fermé.
+    const parent = vi.spyOn(coreHud.ARGON.DRAWER.DrawerPanel.prototype, '_expandPanel');
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const drawer = new (declared(coreHud.defineDrawerPanel))() as unknown as {
+      _expandPanel(index: number): void;
+    };
+    Object.defineProperty(drawer, 'actor', { value: null });
+
+    drawer._expandPanel(0);
+
+    expect(parent).not.toHaveBeenCalled();
+  });
+
+  it('laisse le portrait vide sans acteur, sans lire celui d’Argon', async () => {
+    const coreHud = fakeCoreHud();
+    // Comme Argon : `get name` lit l'acteur.
+    const parent = vi
+      .spyOn(coreHud.ARGON.PORTRAIT.PortraitPanel.prototype, 'getData')
+      .mockRejectedValue(new TypeError("Cannot read properties of null (reading 'name')"));
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const portrait = new (declared(coreHud.definePortraitPanel))() as unknown as {
+      getData(): Promise<object>;
+      getEffects(): Promise<unknown[]>;
+      _getButtons(): Promise<unknown[]>;
+    };
+    Object.defineProperty(portrait, 'actor', { value: null });
+
+    expect(await portrait.getData()).toEqual({});
+    expect(await portrait.getEffects()).toEqual([]);
+    expect(await portrait._getButtons()).toEqual([]);
+    expect(parent).not.toHaveBeenCalled();
+  });
+
+  it('supporte la fermeture du HUD pendant que le portrait se prépare', async () => {
+    const coreHud = fakeCoreHud();
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    vi.stubGlobal('CONFIG', { COSMERE: { injury: { types: {} } } });
+    vi.stubGlobal('game', { i18n: { localize: String, format: String } });
+    const portrait = new (declared(coreHud.definePortraitPanel))() as unknown as {
+      getData(): Promise<object>;
+    };
+    let actor: object | null = fakeActor();
+    Object.defineProperty(portrait, 'actor', { get: () => actor });
+
+    const data = portrait.getData();
+    actor = null;
+
+    expect(await data).toMatchObject({ name: 'nom', image: 'image.webp' });
+  });
+
+  it('n’offre pas de repos sans acteur', async () => {
+    const coreHud = fakeCoreHud();
+    vi.stubGlobal('game', { combats: [] });
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const rest = new (declared(coreHud.defineButtonHud))() as unknown as {
+      visible: boolean;
+      _getButtons(): Promise<unknown[]>;
+    };
+    Object.defineProperty(rest, 'actor', { value: null });
+
+    expect(rest.visible).toBe(false);
+    expect(await rest._getButtons()).toEqual([]);
   });
 
   it('titre le tiroir', () => {
