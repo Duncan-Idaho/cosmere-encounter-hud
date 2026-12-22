@@ -125,7 +125,7 @@ Dans `tests/e2e/` :
 | `bench.ts`, `global-setup.ts`, `packages.ts` | réservation, paquets liés, contrôle des versions, monde peuplé |
 | `demo.ts`, `seed.ts` | monde de démonstration : personnage (deux armes, pack d'actions de base), adversaire, boss, joueur propriétaire du personnage, scène, combat Advanced Encounters démarré |
 | `fixtures.ts` | sessions `mj` et `joueur` du kit (pages `gm` et `player`), une connexion par worker, avec le canevas ; après chaque essai, aucune erreur de console ne vient de notre module |
-| `hud.ts` | gestes sur le HUD ; `settled(page)` attend un HUD posé |
+| `hud.ts` | gestes sur le HUD ; `settled(page)` attend un HUD posé, `landed(page)` un jeton arrivé |
 | `*.spec.ts` | essais Playwright |
 | `quench-module/` | module d'essai, lié à l'instance seulement, jamais publié : `repos.mjs` (copie du kit, à rediffuser avec lui), `remise.js` (remise à zéro), `tests.js` (Quench, Mocha / Chai) |
 | `instance.ts`, `premium.ts`, `lanceur/`, `global-setup.v14.ts`, `realistic/global-setup.demo.ts` | instance propre : V14, `demo`, `test:release` seulement |
@@ -140,6 +140,8 @@ Règles d'écriture :
 - **Jamais d'attente fixe** (`waitForTimeout`) : attendre un état, `settled(page)` pour le HUD, `attendreRepos(page)` pour « rien
   d'autre ne se passe ». Un délai que le code mesure par `Date.now()` passe par l'`avancerHorloge` du module d'essai. Seule
   exception, commentée : l'infobulle qui doit rester après la minuterie de Foundry (`tooltip.spec.ts`).
+- **Le canevas anime les jetons** : après un déplacement, `landed(page)` avant le geste suivant, sinon un Ctrl+Z ou un autre
+  déplacement part d'une position intermédiaire.
 - Ajouter un test Quench : un lot `cosmere-encounter-hud-tests.<nom>` dans `quench-module/tests.js` ; il tourne en MJ
   **et** en joueur et remet le monde comme il l'a trouvé. Rapports : `test-results/…/quench-<qui>.json`. Quench exige que le
   rôle joueur puisse parcourir les fichiers : le monde de démonstration lui en donne le droit.
