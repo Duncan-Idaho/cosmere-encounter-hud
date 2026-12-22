@@ -82,6 +82,8 @@ export interface ArgonPortraitPanel extends ArgonComponent {
   get template(): string;
   get effectClass(): ArgonComponentClass<ArgonEffect>;
   getData(): Promise<object>;
+  /** Les effets temporaires de l'acteur, montrés sur le portrait. */
+  getEffects(): Promise<unknown[]>;
   /** Boutons sous le portrait ; `label` est affiché tel quel. */
   _getButtons(): Promise<ArgonButton[]>;
 }

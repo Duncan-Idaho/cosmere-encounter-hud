@@ -225,13 +225,18 @@ export function watchMovement(panelClass: MovementPanelClass): void {
     pending = false;
     const argon = (
       ui as unknown as {
-        ARGON?: { components?: { movement?: unknown }; updateSidePortraitHuds(): void };
+        ARGON?: {
+          _actor?: unknown;
+          components?: { movement?: unknown };
+          updateSidePortraitHuds(): void;
+        };
       }
     ).ARGON;
     const panel = argon?.components?.movement;
-    if (!(panel instanceof panelClass)) return;
+    // HUD fermé : Argon garde ses composants, sans acteur.
+    if (!argon?._actor || !(panel instanceof panelClass)) return;
     (panel as InstanceType<MovementPanelClass>).updateMovement();
-    argon!.updateSidePortraitHuds();
+    argon.updateSidePortraitHuds();
   };
   const schedule = () => {
     if (pending) return;

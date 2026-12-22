@@ -16,12 +16,14 @@ export function isInCombat(actor: { uuid: string }, combats: Iterable<CombatLike
 }
 
 /** Comme la fiche du système, seuls les personnages se reposent ; ici, hors combat. */
-export function canRest(actor: CosmereActor, combats: Iterable<CombatLike>): boolean {
-  return actor.type === 'character' && !isInCombat(actor, combats);
+export function canRest(actor: CosmereActor | null, combats: Iterable<CombatLike>): boolean {
+  // Argon garde ses composants après la fermeture du HUD, sans acteur.
+  return !!actor && actor.type === 'character' && !isInCombat(actor, combats);
 }
 
 /** Boutons au format de `ButtonHud` d'Argon, qui traduit les libellés. */
-export function restButtons(actor: CosmereActor) {
+export function restButtons(actor: CosmereActor | null) {
+  if (!actor) return [];
   return [
     {
       label: `${MODULE_ID}.rest.short`,

@@ -93,7 +93,9 @@ export function createDrawerPanel({
 
     // Relu à chaque rendu : les valeurs suivent l'acteur.
     get categories() {
-      const actor = this.actor as unknown as CosmereSkillActor;
+      const actor = this.actor as unknown as CosmereSkillActor | null;
+      // HUD fermé pendant le rendu : pas même le dé d'intrigue.
+      if (!actor) return [];
       const groups = skillGroups(actor, CONFIG.COSMERE, localize).map((group) => ({
         gridCols: `repeat(${COLUMNS}, 1fr)`,
         captions: [{ label: group.label, align: 'left' }],

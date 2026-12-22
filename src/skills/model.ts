@@ -60,10 +60,12 @@ const NO_IMAGE = 'icons/svg/item-bag.svg';
  * les compétences hors tronc, seulement débloquées. Un groupe vide est omis.
  */
 export function skillGroups(
-  actor: CosmereSkillActor,
+  actor: CosmereSkillActor | null,
   config: CosmereConfig,
   localize: Localize,
 ): SkillGroup[] {
+  // Le HUD peut se fermer pendant un rendu du tiroir.
+  if (!actor) return [];
   const entries = Object.entries(config.skills).flatMap(([id, skillConfig]) => {
     const skill = actor.system.skills[id];
     if (!skill) return [];

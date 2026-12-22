@@ -10,6 +10,9 @@ export function fakeCoreHud() {
     async getData() {
       return { name: 'nom', image: 'image.webp' };
     }
+    async getEffects(): Promise<unknown[]> {
+      return ['effet d’Argon'];
+    }
   }
   class Effect {}
   class ButtonHud {}
