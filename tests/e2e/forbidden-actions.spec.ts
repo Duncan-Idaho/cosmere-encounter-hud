@@ -190,7 +190,6 @@ for (const role of ['gm', 'player'] as const) {
       await setStatus(gm, 'prone', true);
       await expect(button).toBeVisible();
       await settled(page);
-      await page.screenshot({ path: `test-results/se-relever-${role}.png` });
       await button.click();
       await expect.poll(() => record(gm)).toEqual(reference);
       await expect(button).toBeHidden();

@@ -98,7 +98,7 @@ async function fit(): Promise<void> {
   watch(root, others);
 
   const available = room(root, bar, others);
-  if (available === null || !costs.length) return;
+  if (available === null) return;
   const columns = allocateColumns(
     costs.map((panel) => ({ cost: panel.cosmereCost, count: panel.actionCount })),
     available,

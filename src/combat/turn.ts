@@ -72,8 +72,8 @@ export const mayForce = ({ isGM, force }: TurnRights): boolean =>
   force === 'all' || (force === 'gm' && isGM);
 
 /**
- * Un tour rapide ou une action interdits par un état sont des boutons grisés : le clic suit « qui peut utiliser un bouton grisé ». Le blocage
- * d'Advanced Encounters le refuse en plus à tous.
+ * Un tour rapide ou une action interdits par un état sont des boutons grisés : le clic suit « qui peut utiliser un
+ * bouton grisé ». Le blocage d'Advanced Encounters le refuse en plus à tous.
  */
 const mayForceBarred = (rights: TurnRights): boolean =>
   rights.usability !== 'block' && mayForce(rights);
@@ -257,7 +257,7 @@ const ACTIONS_NEEDED: Record<string, number> = { act1: 1, act2: 2, act3: 3 };
 
 /**
  * Bouton d'action : grisé hors du tour (sauf réaction et spéciale), quand il reste trop peu d'actions,
- * plus de réaction, ou qu'un état l'interdit (`forbidden`). Indication seulement : le clic reste permis selon le réglage « forcer ».
+ * plus de réaction, ou qu'un état l'interdit (`forbidden`). Le clic reste permis selon le réglage « forcer ».
  * Sans combat démarré ni entrée, rien n'est grisé.
  */
 export function actionButtonState(
