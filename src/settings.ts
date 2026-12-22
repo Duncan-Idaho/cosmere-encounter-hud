@@ -2,7 +2,6 @@ import { PACK_SETTING } from './actions/pack';
 import { argonHud } from './argon/hud';
 import { ENCOUNTERS_ID, MODULE_ID } from './constants';
 import { HIDDEN_ACTIONS_SETTING } from './argon/hidden-actions';
-import { encountersRegistersMovement } from './movement/surge-guard';
 import type { TurnRights, UsabilityMode } from './combat/turn';
 
 export const FORCE_SETTING = 'forceGrayed';
@@ -35,14 +34,6 @@ function encountersUsability(): UsabilityMode {
   if (value === undefined) return 'none';
   return value === 'block' || value === 'none' ? value : 'warn';
 }
-
-/**
- * Les états pèsent sur les actions et le déplacement. Le réglage existe aussi dans l'amont, qui n'en tient compte ni pour
- * les actions interdites ni pour la vitesse : seul le fork, reconnu à son API, compte.
- */
-export const conditionsApply = (): boolean =>
-  encountersRegistersMovement(game.modules as never) &&
-  !!encountersSetting('conditionsApplyToActions');
 
 export function registerSettings(): void {
   game.settings!.register(MODULE_ID, PACK_SETTING, {

@@ -14,11 +14,11 @@ The turn panel, first in the bar, picks fast or slow, starts the turn when the
 earlier phases have acted and ends it (a boss plays its fast turn, then its slow one). With a token, the actions and
 reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by
 Surprised or Unconscious, only answers to whom the “Who can use a greyed-out button” setting allows (Advanced
-Encounters set to block refuses what a condition forbids to everyone). With the Advanced Encounters fork, the actions an
-Unconscious character cannot use are greyed out too (the sheet stays free unless Advanced Encounters blocks), a Prone
-one gets a “Stand up” button among the free actions, with the effect of the combat tracker's icon, the movement grid
-counts Slowed, Prone and standing up before any Move action, and reserved actions (Flamestance, Windstance) add no
-movement.
+Encounters set to block refuses what a condition forbids to everyone). With the Advanced Encounters fork (1.3.1.19 or
+later), the actions an Unconscious character cannot use are greyed out too (the sheet stays free unless Advanced
+Encounters blocks), a Prone one gets a “Stand up” button among the free actions, with the effect of the combat
+tracker's icon, the movement grid counts Slowed, Prone and standing up before any Move action, and reserved actions
+(Flamestance, Windstance) add no movement.
 
 The actor's own actions are direct buttons, one panel per cost (1, 2, 3 actions, free, reaction, special), titled with
 the cost's glyph; empty panels are hidden, and a click uses the action through the system, so Advanced Encounters counts
@@ -63,6 +63,12 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
 - Foundry VTT 13 (verified on 13.351)
 - `cosmere-rpg` system 3.1.2 or later
 - Modules: Argon (`enhancedcombathud`) and Cosmere Advanced Encounters (`cosmere-advanced-encounters`)
+- Conditions (forbidden actions greyed out, “Stand up”, speed after Slowed, Prone or standing up) need the
+  [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 1.3.1.19 or later.
+  With the original module or an older fork, these are simply absent: nothing is greyed out by a condition, there is no
+  “Stand up” button, and the grid shows the speed on the sheet
+- With Advanced Cards 0.5.6 or later, a Prone character has its own “Stand Up” action: the HUD shows it instead of its
+  “Stand up” button
 - Not compatible with `enhancedcombathud-cosmere-rpg`: disable it first
 
 ## Installation

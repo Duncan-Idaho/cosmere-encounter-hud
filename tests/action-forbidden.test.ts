@@ -1,13 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { refreshActionGray } from '../src/argon/action-gray';
 import { defineActionPanels } from '../src/argon/action-panels';
 import { defineStrikePanel } from '../src/argon/weapons';
-import { sha256Hex } from '../src/actions/sha256';
-import { forbiddenByStatus } from '../src/conditions/forbidden';
 import { fakeAction } from './fake-action';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
 import { fakeWeapon } from './fake-items';
+import { fakeStates } from './fake-states';
 
 const AE = 'cosmere-advanced-encounters';
 const ALLOWED = 'breathe-stormlight';
@@ -24,7 +23,6 @@ interface Panel {
   _getButtons(): Promise<Button[]>;
 }
 
-const handler = vi.fn();
 const flags = { actionsAvailableGroups: [{ name: 'base', max: 3, remaining: 3 }] };
 
 interface World {
@@ -32,8 +30,8 @@ interface World {
   usability?: 'none' | 'warn' | 'block';
   force?: 'none' | 'gm' | 'all';
   isGM?: boolean;
-  /** `false` : sans Advanced Encounters ; `upstream` : sans l'API ni la commande propres au fork. */
-  module?: 'fork' | 'upstream' | false;
+  /** `false` : sans Advanced Encounters ; `upstream` : sans API ; `old` : fork sans les fonctions des états. */
+  module?: 'fork' | 'old' | 'upstream' | false;
   conditions?: boolean;
   started?: boolean;
 }
@@ -49,18 +47,17 @@ function world({
 }: World) {
   const me = combatant({ actorId: 'a', statuses, flags });
   const encounter = combat([me], { turn: 0, started });
+  const states = fakeStates({ enabled: conditions, started, allowed: ALLOWED });
+  const old = { registerMovement() {} };
+  const api = { fork: { ...old, ...states }, old, upstream: undefined };
   const settings: Record<string, unknown> = {
     [`${AE}.checkActionUsability`]: usability,
-    [`${AE}.conditionsApplyToActions`]: conditions,
   };
   vi.stubGlobal('game', {
     combat: encounter,
     user: { isGM },
     modules: {
-      get: (id: string) =>
-        id === AE && module
-          ? { active: true, api: module === 'fork' ? { registerMovement() {} } : undefined }
-          : undefined,
+      get: (id: string) => (id === AE && module ? { active: true, api: api[module] } : undefined),
     },
     settings: {
       settings: new Map(Object.entries(settings)),
@@ -70,10 +67,8 @@ function world({
     i18n: { localize: (key: string) => key },
     tooltip: { deactivate: vi.fn() },
   });
-  vi.stubGlobal('ui', {
-    combat: { options: { actions: module === 'fork' ? { standUp: handler } : {} } },
-  });
-  return { me, encounter };
+  vi.stubGlobal('ui', {});
+  return { me, states };
 }
 
 async function buttonsOf(cost: string, actions = [fakeAction()]) {
@@ -90,29 +85,7 @@ async function buttonsOf(cost: string, actions = [fakeAction()]) {
 
 const allowed = () => fakeAction({ name: 'Permise', system: { id: ALLOWED } });
 
-beforeEach(() => handler.mockClear());
 afterEach(() => vi.unstubAllGlobals());
-
-describe('règle des états', () => {
-  it('calcule l’empreinte SHA-256', () => {
-    expect(sha256Hex('abc')).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-    // Deux blocs.
-    expect(sha256Hex('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq')).toBe(
-      '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1',
-    );
-  });
-
-  it('Unconscious interdit tout, sauf l’action permise', () => {
-    const out = new Set(['unconscious']);
-    expect(forbiddenByStatus(out, 'strike')).toBe(true);
-    expect(forbiddenByStatus(out, undefined)).toBe(true);
-    expect(forbiddenByStatus(out, ALLOWED)).toBe(false);
-    expect(forbiddenByStatus(new Set(['surprised', 'prone']), 'strike')).toBe(false);
-    expect(forbiddenByStatus(undefined, 'strike')).toBe(false);
-  });
-});
 
 describe('boutons d’action sous Unconscious', () => {
   it.each(['none', 'warn', 'block'] as const)('grisés, réglage %s', async (usability) => {
@@ -175,6 +148,7 @@ describe('boutons d’action sous Unconscious', () => {
     ['hors d’un combat démarré', { statuses: ['unconscious'], started: false }],
     ['réglage des états coupé', { statuses: ['unconscious'], conditions: false }],
     ['Advanced Encounters d’amont', { statuses: ['unconscious'], module: 'upstream' }],
+    ['fork trop ancien', { statuses: ['unconscious'], module: 'old' }],
     ['sans Advanced Encounters', { statuses: ['unconscious'], module: false }],
   ] as [string, World][])('inchangés %s', async (_, options) => {
     world(options);
@@ -190,8 +164,8 @@ describe('boutons d’action sous Unconscious', () => {
 });
 
 describe('« Se relever »', () => {
-  const standUp = async () =>
-    (await buttonsOf('free', [])).find((button) => button.label.endsWith('.standUp'));
+  const standUp = async (actions: ReturnType<typeof fakeAction>[] = []) =>
+    (await buttonsOf('free', actions)).find((button) => button.label.endsWith('.standUp'));
 
   it('visible seulement sous Prone', async () => {
     world({ statuses: ['prone'] });
@@ -213,26 +187,36 @@ describe('« Se relever »', () => {
     expect((await standUp())!.visible).toBe(false);
   });
 
-  it.each(['upstream', false] as const)('absent, Advanced Encounters : %s', async (module) => {
-    world({ statuses: ['prone'], module });
-    expect(await standUp()).toBeUndefined();
-  });
+  it.each(['upstream', 'old', false] as const)(
+    'absent, Advanced Encounters : %s',
+    async (module) => {
+      world({ statuses: ['prone'], module });
+      expect(await standUp()).toBeUndefined();
+    },
+  );
 
-  it('appelle la commande du suivi, sur le combattant de l’acteur', async () => {
-    const { me, encounter } = world({ statuses: ['prone'] });
+  it('relève le combattant de l’acteur', async () => {
+    const { me, states } = world({ statuses: ['prone'] });
     await (await standUp())!._onLeftClick();
-
-    expect(handler).toHaveBeenCalledOnce();
-    expect(handler.mock.contexts[0]).toEqual({ viewed: encounter });
-    const [event] = handler.mock.calls[0] as [{ target: Element }];
-    expect(event.target.closest<HTMLElement>('.combatant')!.dataset.combatantId).toBe(me.id);
+    expect(states.standUp).toHaveBeenCalledExactlyOnceWith(me);
   });
 
   it('ne fait rien si l’état est parti entre-temps', async () => {
-    const { me } = world({ statuses: ['prone'] });
+    const { me, states } = world({ statuses: ['prone'] });
     const button = (await standUp())!;
     me.actor!.statuses.clear();
     await button._onLeftClick();
-    expect(handler).not.toHaveBeenCalled();
+    expect(states.standUp).not.toHaveBeenCalled();
+  });
+
+  it('laisse la place à l’action d’Advanced Cards, et revient quand elle part', async () => {
+    world({ statuses: ['prone'] });
+    const actions = [
+      fakeAction({ cost: { type: 'fre', value: null }, system: { id: 'cac-stand-up' } }),
+    ];
+    const button = (await standUp(actions))!;
+    expect(button.visible).toBe(false);
+    actions.pop();
+    expect(button.visible).toBe(true);
   });
 });

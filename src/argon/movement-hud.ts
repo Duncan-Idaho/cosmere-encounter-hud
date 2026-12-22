@@ -9,12 +9,11 @@ import {
   type ModeGrid,
 } from '../movement/grid';
 import { previewDistances, type PlannedMovement } from '../movement/preview';
-import { effectiveSpeed } from '../movement/speed';
+import { effectiveSpeed } from '../conditions/encounters';
 import { TRAVEL_FLAG } from '../movement/track';
 import { readTravel, travelByMode } from '../movement/travel';
 import type { ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombatant } from '../types/cosmere';
-import { conditionsApply } from '../settings';
 import { currentTurn } from './turn-panel';
 
 export interface ModeView {
@@ -53,18 +52,10 @@ function modeLabel(mode: string): string {
   return label ? game.i18n!.localize(label) : mode;
 }
 
-/**
- * Les vitesses après les états, comme le fork d'Advanced Encounters les comptera. Amont, module
- * absent ou réglage coupé : celles de la fiche.
- */
+/** Les vitesses après les états, comme Advanced Encounters les comptera. */
 function effectiveRates(rates: Distances, combatant: CosmereCombatant): Distances {
-  if (!conditionsApply()) return rates;
-  const penalty = Number(combatant.getFlag(ENCOUNTERS_ID, 'standUpSpeedPenalty')) || 0;
   return Object.fromEntries(
-    Object.entries(rates).map(([mode, rate]) => [
-      mode,
-      effectiveSpeed(rate ?? 0, combatant.actor?.statuses, penalty),
-    ]),
+    Object.entries(rates).map(([mode, rate]) => [mode, effectiveSpeed(combatant, mode, rate ?? 0)]),
   );
 }
 

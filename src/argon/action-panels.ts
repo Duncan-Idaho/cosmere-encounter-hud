@@ -12,9 +12,8 @@ import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
 import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
 import { scheduleBarFit } from './bar';
-import { canStandUp, standUp, standUpAvailable } from '../conditions/stand-up';
+import { canStandUp, hasStandUpAction, standUp, standUpAvailable } from '../conditions/encounters';
 import { MODULE_ID } from '../constants';
-import { conditionsApply } from '../settings';
 import { actionGray } from './action-gray';
 import { strikeFromAction } from './strike-flow';
 import { icon } from './icon';
@@ -60,7 +59,7 @@ function defineActionButton({ MAIN }: ArgonClasses) {
 
     get gray() {
       const cost = actionCost(this.item as unknown as CosmereAction) ?? 'special';
-      return actionGray(this, cost, this.item.system.id);
+      return actionGray(this, cost, this.item);
     }
 
     applyGrayed() {
@@ -91,8 +90,8 @@ function defineActionButton({ MAIN }: ArgonClasses) {
 }
 
 /**
- * « Se relever », en tête des actions gratuites : la commande du suivi d'Advanced Encounters, permise comme elle à tout
- * moment du combat. Visible seulement quand elle sert.
+ * « Se relever », en tête des actions gratuites : comme l'icône du suivi d'Advanced Encounters, permis à tout moment du
+ * combat. Visible seulement quand il sert, et que l'acteur n'a pas l'action équivalente d'Advanced Cards.
  */
 function defineStandUpButton({ MAIN }: ArgonClasses) {
   class CosmereStandUpButton extends MAIN.BUTTONS.ActionButton {
@@ -110,12 +109,13 @@ function defineStandUpButton({ MAIN }: ArgonClasses) {
 
     get visible() {
       const turn = currentTurn(this);
-      return !!turn && conditionsApply() && canStandUp(turn.combat, turn.combatant);
+      if (!turn || hasStandUpAction(this.actor as unknown as CosmereActionActor)) return false;
+      return canStandUp(turn.combatant);
     }
 
     async _onLeftClick() {
       const turn = currentTurn(this);
-      if (turn && this.visible) await standUp(turn.combat, turn.combatant);
+      if (turn && this.visible) await standUp(turn.combatant);
     }
   }
 

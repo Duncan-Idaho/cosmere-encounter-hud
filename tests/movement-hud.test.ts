@@ -8,6 +8,7 @@ import {
 } from '../src/argon/movement-hud';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
+import { fakeStates } from './fake-states';
 
 const AE = {
   actionsAvailableGroups: [{ max: 3, remaining: 2, name: 'base' }],
@@ -124,68 +125,44 @@ describe('actions réservées', () => {
 });
 
 describe('états qui pèsent sur la vitesse (fork d’Advanced Encounters)', () => {
-  const fork = (applies: boolean | undefined, api: object = { registerMovement() {} }) => {
-    const current = (globalThis as unknown as { game: Record<string, unknown> }).game;
+  const encounters = (api: object | undefined) =>
     vi.stubGlobal('game', {
-      get combat() {
-        return game.combat;
-      },
-      i18n: current.i18n,
+      combat: game.combat,
+      i18n: { localize: (key: string) => key },
       modules: { get: () => ({ active: true, api }) },
-      settings: {
-        settings: new Map(
-          applies === undefined
-            ? []
-            : [['cosmere-advanced-encounters.conditionsApplyToActions', {}]],
-        ),
-        get: () => applies,
-      },
     });
-  };
-  const state = (statuses: string[], penalty?: number) => {
-    game.combat = combat([
-      combatant({
-        actorId: 'a',
-        statuses,
-        flags: {
-          actionsAvailableGroups: [{ max: 2, remaining: 2, name: 'base' }],
-          ...(penalty === undefined ? {} : { standUpSpeedPenalty: penalty }),
-        },
-      }),
-    ]);
-  };
   /** Cases de potentiel et hauteur d'une colonne. */
   const shown = () => [walkOf().potential, walkOf().columns.at(-1)?.length ?? 0];
 
-  // Vitesse 25 : 5 cases ; divisée, 13 pieds (arrondi au-dessus), 2 cases ; relevé, 20 pieds, 4 cases.
+  beforeEach(() => {
+    game.combat = combat([
+      combatant({
+        actorId: 'a',
+        statuses: ['slowed'],
+        flags: { actionsAvailableGroups: [{ max: 2, remaining: 2, name: 'base' }] },
+      }),
+    ]);
+  });
+
+  // Une case partielle ne compte pas : 13 pieds en font 2.
   it.each([
-    ['rien', [], undefined, [10, 5]],
-    ['Slowed', ['slowed'], undefined, [4, 2]],
-    ['Prone', ['prone'], undefined, [4, 2]],
-    ['les deux', ['prone', 'slowed'], undefined, [4, 2]],
-    ['relevé de Prone', [], 5, [8, 4]],
-    ['relevé et Slowed', ['slowed'], 5, [4, 2]],
-    ['Restrained', ['restrained'], undefined, [0, 0]],
-    ['Immobilized', ['immobilized'], undefined, [0, 0]],
-    ['Unconscious', ['unconscious'], undefined, [0, 0]],
-  ] as const)('%s', (_, statuses, penalty, expected) => {
-    fork(true);
-    state([...statuses], penalty);
+    [25, [10, 5]],
+    [20, [8, 4]],
+    [13, [4, 2]],
+    [0, [0, 0]],
+    [null, [0, 0]],
+  ])('la vitesse de l’API : %s', (walk, expected) => {
+    const api = fakeStates({ speeds: { walk } });
+    encounters(api);
     expect(shown()).toEqual(expected);
+    expect(api.getSpeed).toHaveBeenCalledWith([...game.combat!.combatants][0], 'walk');
   });
 
   it.each([
-    ['réglage coupé', false],
-    ['sans ce réglage', undefined],
-  ])('%s : la vitesse de la fiche', (_, applies) => {
-    fork(applies);
-    state(['slowed'], 5);
-    expect(shown()).toEqual([10, 5]);
-  });
-
-  it('amont, qui a le réglage mais pas la règle : la vitesse de la fiche', () => {
-    fork(true, {});
-    state(['slowed'], 5);
+    ['amont, sans API', undefined],
+    ['fork trop ancien', { registerMovement() {} }],
+  ])('%s : la vitesse de la fiche', (_, api) => {
+    encounters(api);
     expect(shown()).toEqual([10, 5]);
   });
 });
