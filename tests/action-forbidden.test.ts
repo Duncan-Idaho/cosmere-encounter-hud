@@ -32,7 +32,7 @@ interface World {
   usability?: 'none' | 'warn' | 'block';
   force?: 'none' | 'gm' | 'all';
   isGM?: boolean;
-  /** `false` : sans Advanced Encounters ; `upstream` : sans ses réglages ni sa commande propres au fork. */
+  /** `false` : sans Advanced Encounters ; `upstream` : sans l'API ni la commande propres au fork. */
   module?: 'fork' | 'upstream' | false;
   conditions?: boolean;
   started?: boolean;
@@ -51,12 +51,17 @@ function world({
   const encounter = combat([me], { turn: 0, started });
   const settings: Record<string, unknown> = {
     [`${AE}.checkActionUsability`]: usability,
-    ...(module === 'fork' ? { [`${AE}.conditionsApplyToActions`]: conditions } : {}),
+    [`${AE}.conditionsApplyToActions`]: conditions,
   };
   vi.stubGlobal('game', {
     combat: encounter,
     user: { isGM },
-    modules: { get: (id: string) => (id === AE && module ? { active: true } : undefined) },
+    modules: {
+      get: (id: string) =>
+        id === AE && module
+          ? { active: true, api: module === 'fork' ? { registerMovement() {} } : undefined }
+          : undefined,
+    },
     settings: {
       settings: new Map(Object.entries(settings)),
       get: (scope: string, key: string) =>

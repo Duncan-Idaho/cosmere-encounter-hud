@@ -54,8 +54,8 @@ function modeLabel(mode: string): string {
 }
 
 /**
- * Les vitesses après les états, comme le fork d'Advanced Encounters les comptera. Sans son réglage (amont, ou module
- * absent) ou réglage coupé : celles de la fiche.
+ * Les vitesses après les états, comme le fork d'Advanced Encounters les comptera. Amont, module
+ * absent ou réglage coupé : celles de la fiche.
  */
 function effectiveRates(rates: Distances, combatant: CosmereCombatant): Distances {
   if (!conditionsApply()) return rates;
