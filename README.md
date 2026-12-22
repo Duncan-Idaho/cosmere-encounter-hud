@@ -50,8 +50,8 @@ strike; if the focus is missing or the system's window is closed, no strike foll
 (the sheet, another module's button) or whose strike was abandoned leaves that strike due: the button shows a check mark
 and costs nothing more. Whether an enemy has left your reach is your call, as on the sheet. The *Reactive Strike* and
 *Strike* buttons ask which weapon or unarmed attack to use (no question when there is only one), then roll its strike.
-Cosmere Advanced Encounters still charges an action for the strike that follows a *Reactive Strike*
-([its issue #91](https://github.com/Duncan-Idaho/cosmere-advanced-encounters/issues/91)).
+With the Cosmere Advanced Encounters fork 1.3.1.18 or later, the melee or unarmed strike that follows costs no action;
+a ranged weapon strike still does.
 
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
 modifiers: hover for the calculation, click to roll. Below the skills, a **Plot die** button rolls `1dp` on its own, without a modifier or an action cost, in the current roll mode.

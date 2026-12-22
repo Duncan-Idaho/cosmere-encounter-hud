@@ -6,6 +6,7 @@ import {
   owedStrikes,
   reactiveStrikeOf,
   strikeMode,
+  strikeReserved,
   useConfirmed,
   watchOwedStrikes,
 } from '../src/weapons/reaction';
@@ -70,6 +71,7 @@ describe('strikeMode', () => {
       reaction = reactive as HeldItem | null,
       conditions = false,
       started = true,
+      ranged = false,
     } = {},
   ) =>
     strikeMode({
@@ -80,6 +82,7 @@ describe('strikeMode', () => {
       owed,
       conditions,
       strikeId: 'strike-sword',
+      ranged,
     });
 
   it('vaut une réaction hors de son tour, avec une réaction et Reactive Strike', () => {
@@ -101,6 +104,19 @@ describe('strikeMode', () => {
     expect(strikeMode({ combat: null, combatant: null, rights, reaction: reactive })).toBe(
       'normal',
     );
+  });
+
+  it('lit la frappe réservée par le fork d’Advanced Encounters, hors armes à distance', () => {
+    const flags = reactions(0);
+    flags.actionsAvailableGroups.push({
+      name: 'Reactive Strike',
+      max: 1,
+      remaining: 1,
+      filter: 'cosmere-advanced-encounters.freeStrike',
+    } as never);
+    const me = combatant({ flags });
+    expect(mode(me)).toBe('owed');
+    expect(mode(me, { ranged: true })).toBe('normal');
   });
 
   it('une Reactive Strike déjà payée laisse la frappe due, même sans réaction', () => {
@@ -147,6 +163,47 @@ describe('hooks du système', () => {
     await expect(useConfirmed(used, me as unknown as Actor)).resolves.toBe(true);
     await expect(useConfirmed(cancelled, me as unknown as Actor)).resolves.toBe(false);
     expect(hooks.get('cosmere-rpg.useItem')!.size).toBe(0);
+  });
+
+  it('attend que le fork ait réservé la frappe avant de la lancer', async () => {
+    const flags = reactions(0);
+    const me = combatant({ flags, actorId: 'a' });
+    (game as { modules?: unknown }).modules = {
+      get: () => ({ api: { registerActionFilter: () => {} } }),
+    };
+    game.combat = combat([me]);
+    let done = false;
+    const waiting = strikeReserved({ id: 'a' }).then(() => (done = true));
+
+    call('updateCombatant');
+    await Promise.resolve();
+    expect(done).toBe(false);
+    flags.actionsAvailableGroups.push({
+      name: 'Reactive Strike',
+      max: 1,
+      remaining: 1,
+      filter: 'cosmere-advanced-encounters.freeStrike',
+    } as never);
+    call('updateCombatant');
+    await waiting;
+    expect(done).toBe(true);
+    expect(hooks.get('updateCombatant')!.size).toBe(0);
+  });
+
+  it('n’attend pas l’amont, et pas plus que le délai une version qui ne réserve rien', async () => {
+    const me = combatant({ flags: reactions(0), actorId: 'a' });
+    game.combat = combat([me]);
+    (game as { modules?: unknown }).modules = { get: () => ({}) };
+    await strikeReserved({ id: 'a' });
+
+    (game as { modules?: unknown }).modules = {
+      get: () => ({ api: { registerActionFilter: () => {} } }),
+    };
+    vi.useFakeTimers();
+    const waiting = strikeReserved({ id: 'a' });
+    await vi.advanceTimersByTimeAsync(3000);
+    await waiting;
+    vi.useRealTimers();
   });
 
   it('retient la frappe due après Reactive Strike, jusqu’à la frappe', () => {

@@ -2,9 +2,15 @@
  * *Reactive Strike* ne lance aucune attaque : on l'utilise, puis on utilise l'arme. Le HUD enchaîne les deux, et
  * retient la frappe « due » quand la seconde n'est pas partie (abandon, ou Reactive Strike lancée hors du HUD).
  */
-import { actionButtonState, isCurrent, type TurnRights } from '../combat/turn';
+import {
+  actionButtonState,
+  actorCombatants,
+  isCurrent,
+  type TurnActor,
+  type TurnRights,
+} from '../combat/turn';
 import { forbiddenByStatus } from '../conditions/forbidden';
-import { SYSTEM_ID } from '../constants';
+import { ENCOUNTERS_ID, SYSTEM_ID } from '../constants';
 import type { ArmedActor, CosmereCombat, CosmereCombatant, HeldItem } from '../types/cosmere';
 import { isUnarmedAttack } from './strikes';
 
@@ -13,6 +19,19 @@ const REACTIVE_IDS = ['reactive_strike', 'reactive-strike'];
 
 /** Posé par le système quand une utilisation a abouti : coût accepté et message envoyé. */
 const USE_ITEM = `${SYSTEM_ID}.useItem`;
+
+/** Le groupe d'actions où le fork d'Advanced Encounters (1.3.1.18) réserve la frappe payée par la réaction. */
+const FORK_STRIKE_FILTER = `${ENCOUNTERS_ID}.freeStrike`;
+
+function reservedByFork(combatant: CosmereCombatant): boolean {
+  const groups = combatant.getFlag(ENCOUNTERS_ID, 'actionsAvailableGroups');
+  return (
+    Array.isArray(groups) &&
+    (groups as { filter?: string; remaining: number }[]).some(
+      (group) => group.filter === FORK_STRIKE_FILTER && group.remaining > 0,
+    )
+  );
+}
 
 type Identified = { system: { id?: string } };
 
@@ -50,6 +69,7 @@ export function strikeMode({
   owed = false,
   conditions = false,
   strikeId,
+  ranged = false,
 }: {
   combat: CosmereCombat | null | undefined;
   combatant: CosmereCombatant | null | undefined;
@@ -61,11 +81,14 @@ export function strikeMode({
   conditions?: boolean;
   /** `system.id` de la frappe de l'arme. */
   strikeId?: string;
+  /** Arme à distance : le fork ne lui réserve pas de frappe. */
+  ranged?: boolean;
 }): StrikeMode {
   if (!combat?.started || !combatant) return 'normal';
   const statuses = conditions ? combatant.actor?.statuses : undefined;
   if (forbiddenByStatus(statuses, strikeId)) return 'normal';
-  if (owed) return 'owed';
+  // Le fork la retient pour tous les clients et après un rechargement ; `owed` sert aussi sans lui.
+  if (owed || (!ranged && reservedByFork(combatant))) return 'owed';
   if (!reaction || isCurrent(combat, combatant)) return 'normal';
   // Une réaction disponible et permise par les états : comme le grisé du bouton Reactive Strike.
   const barred = forbiddenByStatus(statuses, reaction.system.id);
@@ -101,6 +124,34 @@ export async function useConfirmed(action: HeldItem, actor: Actor): Promise<bool
     hooks().off(USE_ITEM, id ?? (hook as unknown as number));
   }
   return used;
+}
+
+/** Au plus ce temps à attendre la réservation : un fork d'avant 1.3.1.18, ou son suivi coupé, n'en fait pas. */
+const RESERVATION_TIMEOUT = 3000;
+
+/**
+ * Le fork écrit la réaction dépensée, puis la frappe réservée : frapper entre les deux coûterait une action (ou serait
+ * refusé en « block »). L'amont, sans API, ne réserve rien.
+ */
+export async function strikeReserved(actor: TurnActor): Promise<void> {
+  const { api } = (game.modules?.get(ENCOUNTERS_ID) ?? {}) as unknown as {
+    api?: { registerActionFilter?: unknown };
+  };
+  const combat = game.combat as unknown as CosmereCombat | null | undefined;
+  if (!api?.registerActionFilter || !combat?.started) return;
+  const combatants = actorCombatants(combat, actor);
+  if (!combatants.length || combatants.some(reservedByFork)) return;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      hooks().off('updateCombatant', id);
+      resolve();
+    };
+    const timer = setTimeout(done, RESERVATION_TIMEOUT);
+    const id = hooks().on('updateCombatant', () => {
+      if (combatants.some(reservedByFork)) done();
+    });
+  });
 }
 
 /** Suit les Reactive Strike et les frappes de ce client ; la frappe due se perd au début du tour suivant. */
