@@ -44,6 +44,13 @@ const moveUp = async (page: Page, cells: number) => {
   await landed(page);
 };
 
+/** `revertRecordedMovement` du dernier déplacement. */
+const revertLast = (page: Page) =>
+  page.evaluate(async (name) => {
+    const token = game.scenes.active.tokens.getName(name);
+    await token.revertRecordedMovement(token.toObject()._movementHistory.at(-1).movementId);
+  }, DEMO.character);
+
 const travel = (gm: Page) =>
   gm.evaluate(
     ({ name, scope }) =>
@@ -92,24 +99,9 @@ test('déplacer le jeton : cases parcourues, budget ouvert, retour arrière, nou
 
   // Chez le MJ aussi, le jeton est arrivé.
   await landed(gm);
-  // Le MJ annule le dernier déplacement : le module rend le budget qu'Advanced Encounters a consommé. Comme le Ctrl+Z
-  // de Foundry, le jeton est reposé par un trajet « displace », sans coût (`revertRecordedMovement`, lui, en a un : #129).
-  await gm.evaluate(async (name) => {
-    const token = game.scenes.active.tokens.getName(name);
-    const history = token.toObject()._movementHistory;
-    const kept = history.filter((point: any) => point.movementId !== history.at(-1).movementId);
-    const { x, y, elevation, width, height, shape } = kept.at(-1);
-    const origin = { x, y, elevation, width, height, shape, action: 'displace' };
-    await token.update(
-      { _movementHistory: kept },
-      {
-        isUndo: true,
-        diff: false,
-        animate: false,
-        movement: { [token.id]: { waypoints: [origin], method: 'undo' } },
-      },
-    );
-  }, DEMO.character);
+  // Le MJ, scène affichée, annule le dernier déplacement : contrairement au Ctrl+Z, ce retour a un coût, qu'Advanced
+  // Encounters ne doit pas débiter (#129).
+  await revertLast(gm);
   await expect.poll(() => counts(player)).toBe('2/3/10');
 
   // La fin du tour garde le parcours ; un nouveau round le remet à zéro.
