@@ -408,7 +408,6 @@ test('les cases suivent Slowed, Prone et le relevé sans attendre Move, comme le
   gm,
   player,
 }) => {
-  test.skip(process.env.E2E_ENCOUNTERS === 'upstream', 'propre au fork');
   await startTurn(player);
   await openTokenHud(player);
   // Vitesse 25 (5 cases), tour lent : trois actions.
@@ -443,7 +442,6 @@ test('les cases suivent Slowed, Prone et le relevé sans attendre Move, comme le
 });
 
 test('une action réservée n’ajoute aucune case de déplacement', async ({ gm, player }) => {
-  test.skip(process.env.E2E_ENCOUNTERS === 'upstream', 'propre au fork');
   await startTurn(player);
   await openTokenHud(player);
   await expect.poll(() => counts(player)).toBe('0/0/15');

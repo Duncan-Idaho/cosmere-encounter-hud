@@ -18,6 +18,18 @@ Hooks.on('quenchReady', (quench) => {
           assert.isTrue(game.modules.get('cosmere-advanced-encounters')?.active);
         });
 
+        it('compare les versions à quatre nombres, et a le fork exigé', () => {
+          const { isNewerVersion } = foundry.utils;
+          assert.isTrue(isNewerVersion('1.3.1.19', '1.3.1.9'));
+          assert.isFalse(isNewerVersion('1.3.1.9', '1.3.1.19'));
+          assert.isTrue(isNewerVersion('1.3.1.19', '1.3.1'));
+          const required = [
+            ...game.modules.get('cosmere-encounter-hud').relationships.requires,
+          ].find(({ id }) => id === 'cosmere-advanced-encounters');
+          const { version } = game.modules.get(required.id);
+          assert.isFalse(isNewerVersion(required.compatibility.minimum, version));
+        });
+
         it('expose les classes d’Argon', () => {
           assert.isFunction(CONFIG.ARGON?.CORE?.CoreHud);
         });

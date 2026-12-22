@@ -13,10 +13,10 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Système `cosmere-rpg` | 3.1.2 | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
-| Advanced Encounters | 1.3.1 (amont) ; fork 1.3.1.19 (release, base du banc en V13) | `posadist-revolution/cosmere-advanced-encounters` tag `release-1.3.1` ; `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.19` |
+| Advanced Encounters | fork 1.3.1.19, exigé (#150) ; original 1.3.1 au seul banc V14 | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.19` ; `posadist-revolution/cosmere-advanced-encounters` tag `release-1.3.1` |
 
 Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui le fork
-d'Advanced Encounters ; `E2E_ENCOUNTERS=upstream` garde l'amont). Quand l'un d'eux publie, une issue de ce dépôt aligne le
+d'Advanced Encounters, seul pris en charge : `module.json` l'exige avec sa version minimale et son manifeste). Quand l'un d'eux publie, une issue de ce dépôt aligne le
 banc (`FORK_VERSION` et la somme dans `tests/e2e/packages.ts`, et le manifeste du lanceur), le rejoue et publie si le
 code a dû changer.
 
@@ -110,9 +110,8 @@ en CI.
   le service sert dans l'ordre d'arrivée, un banc peut attendre son tour.
 - Avancement : `GET /suivi/encours` et `GET /suivi/<nom>` du service. Échec : `npx playwright show-trace
   test-results/<essai>/trace.zip`.
-- L'instance a l'amont d'Advanced Encounters et n'a pas Quench : `packages.ts` les télécharge **avant** la réservation (somme
+- L'instance a l'Advanced Encounters d'origine et n'a pas Quench : `packages.ts` télécharge le fork et Quench **avant** la réservation (somme
   vérifiée, dans `.cache/`), `bench.ts` les lie et contrôle que c'est bien le fork visé qui est actif.
-  `E2E_ENCOUNTERS=upstream` garde l'amont.
 
 Quand un essai e2e est justifié : seulement pour un **geste réel** (clic, glisser, menu) et ce que seul un client Foundry
 montre (rendu, sockets entre MJ et joueur). Calculs et règles : Vitest. Comportement dans Foundry sans geste : Quench.
@@ -160,6 +159,8 @@ installé avec `compatibility.maximum` retiré, dans l'instance seulement. Rappo
   essais qui en dépendent échouent en V14 : ce n'est pas un défaut du HUD.
 - Le combat de démonstration n'y a pas de scène : sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue.
 - Pas rejoué depuis que les fixtures viennent du kit, avec le canevas (#127).
+- Advanced Encounters y reste l'original (`prepareV14`) : le fork, exigé par le module, n'a pas été essayé en V14. Le HUD
+  avertit le MJ ; les fonctions des états sont absentes, et les appels à l'API restent gardés pour cette raison.
 - Argon 6 ouvre au MJ un dialogue de choix du style, qui prend le clavier : `seed.ts` le marque comme vu.
 - Onglet des états d'Argon 5/6 : `conditions.spec.ts`. Style compact d'Argon 6 refusé (décision de l'humain, #101 :
   `src/argon/style.ts`) : `styles.spec.ts`.
@@ -211,8 +212,7 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas.
   (Ctrl+Z) sont un réglage du navigateur de chaque personne : le monde ne peut pas les poser.
 - Arrêter `hud-demo` : `tests/e2e/lanceur/instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
 - Fork d'Advanced Encounters (#91) : `$env:DEMO_ENCOUNTERS_MANIFEST = '<manifeste>'` l'installe par son manifeste à la
-  place de l'amont, pour `npm run demo`. Les bancs lient le fork d'office (`packages.ts`) ; l'essai propre au fork, dans
-  `realistic/hud.spec.ts`, est ignoré avec `E2E_ENCOUNTERS=upstream`. Le HUD reconnaît le fork à son API (`api.registerMovement`), jamais à sa version.
+  place du fork du manifeste du lanceur, pour `npm run demo`. Les bancs lient le fork d'office (`packages.ts`).
 - Recette d'une release publiée du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
   lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
   de l'API du fork, `tests/e2e/test-module`).

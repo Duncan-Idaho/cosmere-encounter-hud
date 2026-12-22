@@ -15,6 +15,14 @@ describe('module.json', () => {
       'enhancedcombathud',
       'cosmere-advanced-encounters',
     ]);
+    // Le fork a l'identifiant de l'original : seuls la version et le manifeste les distinguent.
+    expect(manifest.relationships.requires[1]).toEqual({
+      id: 'cosmere-advanced-encounters',
+      type: 'module',
+      manifest:
+        'https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json',
+      compatibility: { minimum: '1.3.1.19' },
+    });
     expect(manifest.relationships.conflicts.map(({ id }) => id)).toEqual([
       'enhancedcombathud-cosmere-rpg',
     ]);

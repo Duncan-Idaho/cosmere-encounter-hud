@@ -2,13 +2,12 @@ import { registerTokenPackHook } from './actions/token-pack';
 import { watchBar } from './argon/bar';
 import { watchDrawer } from './argon/drawer';
 import { watchMacroDrop } from './argon/macro-drop';
-import { argonTooOld, replaceModuleCheck } from './argon/module-check';
+import { argonTooOld, encountersUnsupported, replaceModuleCheck } from './argon/module-check';
 import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
 import { refuseCompactStyle } from './argon/style';
 import { watchTooltipHover } from './argon/tooltip-hover';
-import { MODULE_ID, SYSTEM_ID } from './constants';
-import { registerSurgeGuard } from './movement/surge-guard';
+import { ENCOUNTERS_ID, ENCOUNTERS_MANIFEST, MODULE_ID, SYSTEM_ID } from './constants';
 import { watchTravel } from './movement/track';
 import { registerSettings } from './settings';
 
@@ -19,7 +18,6 @@ Hooks.once('init', () => {
   // Sans attendre Argon : un pack peut être ajouté avant que le HUD soit prêt.
   if (game.system!.id === SYSTEM_ID) {
     registerTokenPackHook();
-    registerSurgeGuard();
   }
 });
 
@@ -36,11 +34,21 @@ Hooks.on('argonInit', (coreHud) => {
 });
 
 Hooks.once('ready', () => {
+  if (!game.user!.isGM) return;
+  const { notifications } = ui as unknown as {
+    notifications: { warn(message: string, options: object): void };
+  };
   const argon = game.modules!.get('enhancedcombathud');
-  if (game.user!.isGM && argonTooOld(game.release!.generation, argon?.version)) {
-    const { notifications } = ui as unknown as {
-      notifications: { warn(message: string, options: object): void };
-    };
+  if (argonTooOld(game.release!.generation, argon?.version)) {
     notifications.warn(`${MODULE_ID}.warning.argonTooOld`, { localize: true, permanent: true });
+  }
+  const encounters = game.modules!.get(ENCOUNTERS_ID) as
+    { version?: string; api?: object } | undefined;
+  if (game.system!.id === SYSTEM_ID && encountersUnsupported(encounters)) {
+    notifications.warn(`${MODULE_ID}.warning.encountersUnsupported`, {
+      localize: true,
+      format: { version: encounters?.version ?? '?', manifest: ENCOUNTERS_MANIFEST },
+      permanent: true,
+    });
   }
 });

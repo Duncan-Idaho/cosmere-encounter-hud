@@ -20,7 +20,7 @@ const PACKAGES = {
     url: `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-${FORK_VERSION}/cosmere-advanced-encounters-release-${FORK_VERSION}.zip`,
     sha256: 'b542e176558a6f650deb5f5040c6147832229b644c9be098aaf6a70c43855cea',
   },
-  // V14 seulement, faute de version qui la déclare : le système et Advanced Encounters (leur `maximum` est retiré
+  // V14 seulement, faute de version qui la déclare : le système et l'Advanced Encounters d'origine (leur `maximum` est retiré
   // dans l'instance d'essai), et Argon 6 (`E2E_ARGON=6`), que le manifeste du lanceur n'installe pas.
   system: {
     url: 'https://github.com/the-metalworks/cosmere-rpg/releases/download/release-3.1.2/cosmere-rpg-release-3.1.2.zip',

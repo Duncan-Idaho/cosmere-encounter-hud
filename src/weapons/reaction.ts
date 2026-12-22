@@ -84,7 +84,7 @@ export function strikeMode({
 }): StrikeMode {
   if (!allowed || !combat?.started || !combatant) return 'normal';
   if (forbiddenByStatus(combatant, strike)) return 'normal';
-  // Le fork la retient pour tous les clients et après un rechargement ; `owed` sert aussi sans lui.
+  // Le fork la retient pour tous les clients et après un rechargement ; `owed`, avant sa réservation ou sans suivi.
   if (owed || reservedByFork(combatant)) return 'owed';
   if (!reaction || isCurrent(combat, combatant)) return 'normal';
   // Une réaction disponible et permise par les états : comme le grisé du bouton Reactive Strike.
@@ -132,7 +132,8 @@ const RESERVATION_TIMEOUT = 3000;
 
 /**
  * Le fork écrit la réaction dépensée, puis la frappe réservée : frapper entre les deux coûterait une action (ou serait
- * refusé en « block »). L'amont, sans API, ne réserve rien.
+ * refusé en « block »). L'original (non pris en charge, mais encore au banc V14) ne réserve rien : sans l'API, pas
+ * d'attente.
  */
 export async function strikeReserved(actor: TurnActor): Promise<void> {
   const { api } = (game.modules?.get(ENCOUNTERS_ID) ?? {}) as unknown as {
