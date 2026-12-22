@@ -9,7 +9,7 @@ import path from 'node:path';
 const TAR = path.join(process.env.SystemRoot ?? '', 'System32', 'tar.exe');
 
 /** Advanced Encounters visé par les bancs : la dernière release du fork. */
-export const FORK_VERSION = '1.3.1.15';
+export const FORK_VERSION = '1.3.1.16';
 
 const PACKAGES = {
   quench: {
@@ -18,7 +18,7 @@ const PACKAGES = {
   },
   fork: {
     url: `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-${FORK_VERSION}/cosmere-advanced-encounters-release-${FORK_VERSION}.zip`,
-    sha256: '68234dcd649c215d33520064a3806adb96adfd77d6ef5b6bc20f5bf6d91c4f96',
+    sha256: '01652799f58960b412dd24f87ae92bb9542095a2460df28a3c92d126165af291',
   },
   // V14 seulement, faute de version qui la déclare : le système et Advanced Encounters (leur `maximum` est retiré
   // dans l'instance d'essai), et Argon 6 (`E2E_ARGON=6`), que le manifeste du lanceur n'installe pas.
