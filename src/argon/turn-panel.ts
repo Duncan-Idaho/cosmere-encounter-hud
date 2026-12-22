@@ -9,7 +9,8 @@ import {
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 import { turnRights } from '../settings';
-import { refreshActionGray } from './action-panels';
+import { refreshActionGray } from './action-gray';
+import type { CostPanel } from './action-panels';
 import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
@@ -247,11 +248,20 @@ export function watchTurn(panelClass: TurnPanelClass): void {
   let pending = false;
   const redraw = () => {
     pending = false;
-    const argon = (ui as unknown as { ARGON?: { components?: { main?: ArgonActionPanel[] } } })
-      .ARGON;
-    refreshActionGray(argon?.components?.main ?? []);
+    const argon = (
+      ui as unknown as {
+        ARGON?: {
+          _actor?: object | null;
+          itemButtons?: unknown[];
+          components?: { main?: ArgonActionPanel[] };
+        };
+      }
+    ).ARGON;
+    refreshActionGray(argon?.itemButtons ?? []);
     for (const panel of argon?.components?.main ?? []) {
       if (panel instanceof panelClass) void (panel as InstanceType<TurnPanelClass>).refresh();
+      // HUD fermé : Argon garde ses composants, sans acteur.
+      else if (argon?._actor) void (panel as Partial<CostPanel>).refreshStandUp?.();
     }
   };
   const schedule = () => {
@@ -265,7 +275,8 @@ export function watchTurn(panelClass: TurnPanelClass): void {
   Hooks.on('createCombatant', schedule);
   Hooks.on('updateCombatant', schedule);
   Hooks.on('deleteCombatant', schedule);
-  // Surprised et Unconscious sont des effets de l'acteur : le tour rapide interdit suit leur pose et leur retrait.
+  // Les états sont des effets de l'acteur : le tour rapide et les actions interdits, et « Se relever », les suivent.
   Hooks.on('createActiveEffect', schedule);
+  Hooks.on('updateActiveEffect', schedule);
   Hooks.on('deleteActiveEffect', schedule);
 }

@@ -124,14 +124,14 @@ describe('actions réservées', () => {
 });
 
 describe('états qui pèsent sur la vitesse (fork d’Advanced Encounters)', () => {
-  const fork = (applies: boolean | undefined) => {
+  const fork = (applies: boolean | undefined, api: object = { registerMovement() {} }) => {
     const current = (globalThis as unknown as { game: Record<string, unknown> }).game;
     vi.stubGlobal('game', {
       get combat() {
         return game.combat;
       },
       i18n: current.i18n,
-      modules: { get: () => ({ active: true }) },
+      modules: { get: () => ({ active: true, api }) },
       settings: {
         settings: new Map(
           applies === undefined
@@ -176,9 +176,15 @@ describe('états qui pèsent sur la vitesse (fork d’Advanced Encounters)', () 
 
   it.each([
     ['réglage coupé', false],
-    ['sans ce réglage (amont)', undefined],
+    ['sans ce réglage', undefined],
   ])('%s : la vitesse de la fiche', (_, applies) => {
     fork(applies);
+    state(['slowed'], 5);
+    expect(shown()).toEqual([10, 5]);
+  });
+
+  it('amont, qui a le réglage mais pas la règle : la vitesse de la fiche', () => {
+    fork(true, {});
     state(['slowed'], 5);
     expect(shown()).toEqual([10, 5]);
   });
