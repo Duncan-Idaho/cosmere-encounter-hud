@@ -84,6 +84,7 @@ const pay = (page: Page) => consume(page).locator('button[data-action="continue"
 
 test.afterEach(async ({ gm }) => {
   await usability(gm, 'warn');
+  await noFocus(gm);
 });
 
 test('hors de son tour, le clic sur l’arme paie Reactive Strike puis frappe', async ({
@@ -325,6 +326,15 @@ test('rien de permis : Reactive Strike le dit et ne dépense rien', async ({ gm,
   expect(await spent()).toEqual(before);
 });
 
+const noFocus = (gm: Page) =>
+  gm.evaluate(
+    (name) =>
+      game.actors.getName(name).update({
+        'system.resources.foc': { value: 0, max: { useOverride: false, override: null } },
+      }),
+    DEMO.adversary,
+  );
+
 test('adversaire : l’attaque à 1 action avec une allonge, ni la portée seule ni 2 actions', async ({
   gm,
   marque,
@@ -345,7 +355,10 @@ test('adversaire : l’attaque à 1 action avec une allonge, ni la portée seule
         },
       });
       const actor = game.actors.getName(name);
+      // Ce que l'adversaire de démonstration n'a pas : de la focalisation (retirée à la fin).
+      await actor.update({ 'system.resources.foc.max': { useOverride: true, override: 2 } });
       await actor.update({ 'system.resources.foc.value': 2 });
+      await game.settings.set('enhancedcombathud', 'targetPickerGuideShown', true);
       await actor.createEmbeddedDocuments('Item', [
         attack('Strike: Claw', 'strike-claw', 1, 'Reach 10 ft.'),
         attack('Strike: Dart', 'strike-dart', 1, 'Range 80/320 ft'),

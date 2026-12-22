@@ -55,7 +55,8 @@ and costs nothing more. Whether an enemy has left your reach is your call, as on
 knife) is offered to strike with: its tooltip and the target picker's rings then give its reach, not its thrown range. An adversary can also use
 its attacks that cost 1 action and have a reach, from their own buttons or the choice; since the system only gives reach
 and range in the description, an attack that states neither is offered. With nothing to strike with, the button says so
-and spends nothing. With the Cosmere Advanced Encounters fork 1.3.1.18 or later, the strike that follows costs no action.
+and spends nothing. With the Cosmere Advanced Encounters fork 1.3.1.18 or later, the strike that follows costs no
+action, except an adversary's attack that is not one of its *Strike* actions (the fork does not recognize it).
 
 The skills drawer shows a grid of icons by group (physical, cognitive, spiritual, then unlocked surges) with their
 modifiers: hover for the calculation, click to roll. Below the skills, a **Plot die** button rolls `1dp` on its own, without a modifier or an action cost, in the current roll mode.
