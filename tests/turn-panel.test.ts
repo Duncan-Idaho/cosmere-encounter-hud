@@ -316,7 +316,7 @@ describe('tour rapide interdit (Surprised, Unconscious)', () => {
 
   it('réglage permissif : clic possible, avec avertissement', async () => {
     const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['unconscious'] });
-    setup(combat([me]));
+    setup(combat([me]), { isGM: true });
     settings('warn');
     const { speed } = await buttons();
     await speed._onLeftClick();
@@ -324,9 +324,19 @@ describe('tour rapide interdit (Surprised, Unconscious)', () => {
     expect(notify).toHaveBeenCalledOnce();
   });
 
-  it('sans Advanced Encounters : grisé, jamais bloqué ni averti', async () => {
+  it('réglage permissif : un joueur sans droit de forcer n’agit pas', async () => {
     const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['surprised'] });
     setup(combat([me]));
+    settings('warn');
+    const { speed } = await buttons();
+    await speed._onLeftClick();
+    expect(me.toggleTurnSpeed).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('sans Advanced Encounters : grisé, jamais bloqué ni averti', async () => {
+    const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['surprised'] });
+    setup(combat([me]), { isGM: true });
     game.modules = { get: () => undefined };
     const { speed } = await buttons();
     await speed._onLeftClick();

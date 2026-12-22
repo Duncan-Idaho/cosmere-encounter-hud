@@ -76,7 +76,7 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
     return i18n.format(key('barred'), { state: i18n.localize(key(`state.${status}`)) });
   }
 
-  /** Clic permis malgré l'interdit (réglage permissif) : l'avertissement d'Advanced Encounters. */
+  /** Clic forcé malgré l'interdit (réglage permissif) : l'avertissement d'Advanced Encounters. */
   function warnBarred(status: NoFastTurnStatus | undefined) {
     if (!status || turnRights().usability !== 'warn') return;
     (ui as unknown as { notifications: { warn(message: string): void } }).notifications.warn(

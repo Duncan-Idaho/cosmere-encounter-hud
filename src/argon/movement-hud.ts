@@ -9,9 +9,11 @@ import {
   type ModeGrid,
 } from '../movement/grid';
 import { previewDistances, type PlannedMovement } from '../movement/preview';
+import { effectiveSpeed } from '../movement/speed';
 import { TRAVEL_FLAG } from '../movement/track';
 import { readTravel, travelByMode } from '../movement/travel';
 import type { ArgonComponent, ArgonCoreHud } from '../types/argon';
+import type { CosmereCombatant } from '../types/cosmere';
 import { currentTurn } from './turn-panel';
 
 export interface ModeView {
@@ -50,6 +52,30 @@ function modeLabel(mode: string): string {
   return label ? game.i18n!.localize(label) : mode;
 }
 
+/**
+ * Les vitesses après les états, comme le fork d'Advanced Encounters les comptera. Sans son réglage (amont, ou module
+ * absent) ou réglage coupé : celles de la fiche.
+ */
+function effectiveRates(rates: Distances, combatant: CosmereCombatant): Distances {
+  const settings = game.settings as unknown as
+    { settings?: Map<string, unknown>; get(scope: string, key: string): unknown } | undefined;
+  const id = `${ENCOUNTERS_ID}.conditionsApplyToActions`;
+  if (
+    !game.modules?.get(ENCOUNTERS_ID)?.active ||
+    !settings?.settings?.has(id) ||
+    !settings.get(ENCOUNTERS_ID, 'conditionsApplyToActions')
+  ) {
+    return rates;
+  }
+  const penalty = Number(combatant.getFlag(ENCOUNTERS_ID, 'standUpSpeedPenalty')) || 0;
+  return Object.fromEntries(
+    Object.entries(rates).map(([mode, rate]) => [
+      mode,
+      effectiveSpeed(rate ?? 0, combatant.actor?.statuses, penalty),
+    ]),
+  );
+}
+
 /** Ce que montre la grille ; `null` hors d'un combat démarré où se trouve l'acteur. */
 export function movementView(
   component: ArgonComponent,
@@ -71,18 +97,21 @@ export function movementView(
   const unit = token?.document.parent?.grid?.distance ?? 5;
   const active = token?.document.movementAction ?? 'walk';
 
+  const speeds = effectiveRates(rates, combatant);
+
+  // Les modes montrés sont ceux de la fiche : un état qui annule la vitesse vide la grille sans la retirer.
   return movementModes({ rates, traveled, budget }).map((mode) => ({
     mode,
     label: modeLabel(mode),
     active: mode === active,
     grid: buildModeGrid({
-      rate: rates[mode] ?? 0,
+      rate: speeds[mode] ?? 0,
       traveled: traveled[mode] ?? 0,
       open: budget[mode] ?? 0,
       preview: preview[mode] ?? 0,
       actions,
       unit,
-      fallbackRate: rates.walk,
+      fallbackRate: speeds.walk || rates.walk,
     }),
   }));
 }

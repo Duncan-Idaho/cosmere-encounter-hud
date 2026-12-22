@@ -383,3 +383,88 @@ test('« Unconstrained Movement » (MJ) : aucun cube marqué au glissement ; ré
     await setting(false);
   }
 });
+
+const AE = 'cosmere-advanced-encounters';
+
+const setStatus = (gm: Page, id: string, active: boolean) =>
+  gm.evaluate(
+    async ({ name, id, active }) => {
+      await game.actors.getName(name).toggleStatusEffect(id, { active });
+    },
+    { name: DEMO.character, id, active },
+  );
+
+/** Le drapeau que le « Se relever » du fork pose sur le combattant. */
+const setStandUpPenalty = (gm: Page, feet: number) =>
+  gm.evaluate(
+    async ({ name, scope, feet }) => {
+      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+      await combatant.setFlag(scope, 'standUpSpeedPenalty', feet);
+    },
+    { name: DEMO.character, scope: AE, feet },
+  );
+
+test('les cases suivent Slowed, Prone et le relevé sans attendre Move, comme le décompte', async ({
+  gm,
+  player,
+}) => {
+  test.skip(process.env.E2E_ENCOUNTERS === 'upstream', 'propre au fork');
+  await startTurn(player);
+  await openTokenHud(player);
+  // Vitesse 25 (5 cases), tour lent : trois actions.
+  await expect.poll(() => counts(player)).toBe('0/0/15');
+
+  try {
+    // Divisée par deux, une seule fois : 13 pieds, 2 cases par action.
+    for (const status of ['slowed', 'prone']) {
+      await setStatus(gm, status, true);
+      await expect.poll(() => counts(player)).toBe('0/0/6');
+      await setStatus(gm, status, false);
+      await expect.poll(() => counts(player)).toBe('0/0/15');
+    }
+    await setStatus(gm, 'slowed', true);
+    await setStatus(gm, 'prone', true);
+    await expect.poll(() => counts(player)).toBe('0/0/6');
+    await setStatus(gm, 'prone', false);
+    await setStatus(gm, 'slowed', false);
+    await expect.poll(() => counts(player)).toBe('0/0/15');
+
+    // Relevé de Prone : 5 pieds de moins, 4 cases par action.
+    await setStandUpPenalty(gm, 5);
+    await expect.poll(() => counts(player)).toBe('0/0/12');
+
+    // Le décompte qui suit donne le même nombre de cases.
+    await useMove(player);
+    await expect.poll(() => counts(player)).toBe('0/4/8');
+  } finally {
+    for (const status of ['slowed', 'prone']) await setStatus(gm, status, false);
+    await setStandUpPenalty(gm, 0);
+  }
+});
+
+test('une action réservée n’ajoute aucune case de déplacement', async ({ gm, player }) => {
+  test.skip(process.env.E2E_ENCOUNTERS === 'upstream', 'propre au fork');
+  await startTurn(player);
+  await openTokenHud(player);
+  await expect.poll(() => counts(player)).toBe('0/0/15');
+
+  // Comme le rappel de Flamestance ou de Windstance d'Advanced Cards : un groupe à filtre.
+  await gm.evaluate(
+    async ({ name, scope }) => {
+      const api = game.modules.get(scope).api;
+      api.registerActionFilter('cosmere-encounter-hud-tests.flurry', () => false);
+      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+      await api.addActionGroup(combatant, {
+        name: 'Flurry',
+        count: 1,
+        filter: 'cosmere-encounter-hud-tests.flurry',
+      });
+    },
+    { name: DEMO.character, scope: AE },
+  );
+
+  // L'action réservée paraît sur sa ligne, sans colonne de déplacement.
+  await expect.poll(() => glyphs(player, 'action', 'Flurry')).toBe('1/1');
+  await settled(player);
+  expect(await counts(player)).toBe('0/0/15');
+});

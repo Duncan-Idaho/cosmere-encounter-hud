@@ -101,6 +101,89 @@ describe('zone de déplacement', () => {
   });
 });
 
+const walkOf = () => movementView(panel())!.find(({ mode }) => mode === 'walk')!.grid;
+
+describe('actions réservées', () => {
+  it('n’ajoutent aucune case de potentiel', () => {
+    game.combat = combat([
+      combatant({
+        actorId: 'a',
+        flags: {
+          actionsAvailableGroups: [
+            { max: 3, remaining: 2, name: 'base' },
+            { max: 1, remaining: 1, name: 'Flamestance', filter: 'cac.flamestance' },
+            { max: 1, remaining: 1, name: 'Élan' },
+          ],
+        },
+      }),
+    ]);
+
+    // Deux de base et une d'un groupe libre, à 5 cases ; la réservée ne sert pas à se déplacer.
+    expect(walkOf().potential).toBe(15);
+  });
+});
+
+describe('états qui pèsent sur la vitesse (fork d’Advanced Encounters)', () => {
+  const fork = (applies: boolean | undefined) => {
+    const current = (globalThis as unknown as { game: Record<string, unknown> }).game;
+    vi.stubGlobal('game', {
+      get combat() {
+        return game.combat;
+      },
+      i18n: current.i18n,
+      modules: { get: () => ({ active: true }) },
+      settings: {
+        settings: new Map(
+          applies === undefined
+            ? []
+            : [['cosmere-advanced-encounters.conditionsApplyToActions', {}]],
+        ),
+        get: () => applies,
+      },
+    });
+  };
+  const state = (statuses: string[], penalty?: number) => {
+    game.combat = combat([
+      combatant({
+        actorId: 'a',
+        statuses,
+        flags: {
+          actionsAvailableGroups: [{ max: 2, remaining: 2, name: 'base' }],
+          ...(penalty === undefined ? {} : { standUpSpeedPenalty: penalty }),
+        },
+      }),
+    ]);
+  };
+  /** Cases de potentiel et hauteur d'une colonne. */
+  const shown = () => [walkOf().potential, walkOf().columns.at(-1)?.length ?? 0];
+
+  // Vitesse 25 : 5 cases ; divisée, 13 pieds (arrondi au-dessus), 2 cases ; relevé, 20 pieds, 4 cases.
+  it.each([
+    ['rien', [], undefined, [10, 5]],
+    ['Slowed', ['slowed'], undefined, [4, 2]],
+    ['Prone', ['prone'], undefined, [4, 2]],
+    ['les deux', ['prone', 'slowed'], undefined, [4, 2]],
+    ['relevé de Prone', [], 5, [8, 4]],
+    ['relevé et Slowed', ['slowed'], 5, [4, 2]],
+    ['Restrained', ['restrained'], undefined, [0, 0]],
+    ['Immobilized', ['immobilized'], undefined, [0, 0]],
+    ['Unconscious', ['unconscious'], undefined, [0, 0]],
+  ] as const)('%s', (_, statuses, penalty, expected) => {
+    fork(true);
+    state([...statuses], penalty);
+    expect(shown()).toEqual(expected);
+  });
+
+  it.each([
+    ['réglage coupé', false],
+    ['sans ce réglage (amont)', undefined],
+  ])('%s : la vitesse de la fiche', (_, applies) => {
+    fork(applies);
+    state(['slowed'], 5);
+    expect(shown()).toEqual([10, 5]);
+  });
+});
+
 describe('prévisualisation du glissement', () => {
   it('ajoute les cases consommées par le trajet, sans toucher à l’état réel', () => {
     game.combat = combat([combatant({ actorId: 'a', flags: AE })]);
