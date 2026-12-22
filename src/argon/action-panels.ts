@@ -16,6 +16,7 @@ import { canStandUp, standUp, standUpAvailable } from '../conditions/stand-up';
 import { MODULE_ID } from '../constants';
 import { conditionsApply } from '../settings';
 import { actionGray } from './action-gray';
+import { strikeFromAction } from './strike-flow';
 import { icon } from './icon';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { hiddenActionIds, hideAction } from './hidden-actions';
@@ -74,9 +75,12 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     async _onLeftClick() {
       if (!this.gray.usable) return;
       dismissTooltip(this);
+      const actor = this.actor as unknown as CosmereActionActor;
+      // *Strike* et *Reactive Strike* n'attaquent pas : le HUD demande l'arme et lance sa frappe.
+      if (await strikeFromAction(this.item, actor)) return;
       // `null` en retour n'est pas une erreur : action sans jet, abandonnée ou bloquée par Advanced
       // Encounters, qui avertit lui-même.
-      await this.item.use({ actor: this.actor as unknown as CosmereActionActor });
+      await this.item.use({ actor });
     }
   }
 

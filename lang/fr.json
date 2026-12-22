@@ -74,5 +74,12 @@
   "cosmere-encounter-hud.settings.forceGrayed.gm": "MJ seulement",
   "cosmere-encounter-hud.settings.forceGrayed.all": "Tout le monde",
   "cosmere-encounter-hud.warning.argonTooOld": "Encounter HUD : Foundry 14 demande Argon (Combat HUD) 5 ou plus. Mettez-le à jour dans les modules.",
-  "cosmere-encounter-hud.warning.compactStyle": "Encounter HUD ne prend pas en charge le style compact d'Argon : le style classique a été remis."
+  "cosmere-encounter-hud.warning.compactStyle": "Encounter HUD ne prend pas en charge le style compact d'Argon : le style classique a été remis.",
+  "cosmere-encounter-hud.strike.title": "Choisir une arme",
+  "cosmere-encounter-hud.strike.content": "Avec quelle arme ou attaque frapper ?",
+  "cosmere-encounter-hud.strike.cancel": "Annuler",
+  "cosmere-encounter-hud.strike.offHand": "{name} (main secondaire)",
+  "cosmere-encounter-hud.tooltip.reaction": "Réaction",
+  "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike : 1 réaction, {focus} focalisation",
+  "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike déjà payée"
 }

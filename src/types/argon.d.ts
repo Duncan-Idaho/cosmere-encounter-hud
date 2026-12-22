@@ -43,6 +43,8 @@ export interface ArgonItemButton extends ArgonComponent {
   getTooltipData(): Promise<ArgonTooltipData | null>;
   _onTooltipMouseEnter(event?: MouseEvent): Promise<void>;
   _onMouseLeave(event?: MouseEvent): Promise<void>;
+  /** Ouvre le sélecteur de cibles quand `targets` en demande, puis passe l'évènement au clic. */
+  _onPreLeftClick(event?: MouseEvent): Promise<void>;
   _onLeftClick(event?: MouseEvent): Promise<void>;
   _renderInner(): Promise<void>;
 }
