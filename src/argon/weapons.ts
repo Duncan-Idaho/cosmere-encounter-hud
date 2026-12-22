@@ -8,10 +8,8 @@ import type { ArgonCoreHud, ArgonWeaponSet } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
 import { matchesLoadout, planLoadout, slotUuid, type SetSlots } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
-import { actionButtonState } from '../combat/turn';
-import { turnRights } from '../settings';
+import { actionGray } from './action-gray';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
-import { currentTurn } from './turn-panel';
 
 const ARGON_ID = 'enhancedcombathud';
 
@@ -71,8 +69,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
 
     /** Une frappe coûte une action : même grisé et même clic que les boutons d'action. */
     get gray() {
-      const turn = currentTurn(this);
-      return actionButtonState('act1', turn?.combat, turn?.combatant, turnRights());
+      return actionGray(this, 'act1', strikeOf(this.strikeItem)?.system.id);
     }
 
     applyGrayed() {
@@ -104,10 +101,6 @@ export function defineStrikePanel(coreHud: ArgonCoreHud) {
   const CosmereStrikeButton = defineStrikeButton(coreHud);
 
   class CosmereStrikePanel extends ActionPanel {
-    get cosmereStrikes() {
-      return true;
-    }
-
     get label() {
       return `${MODULE_ID}.panel.strikes`;
     }

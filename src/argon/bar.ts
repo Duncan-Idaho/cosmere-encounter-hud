@@ -89,7 +89,8 @@ async function fit(): Promise<void> {
   for (const panel of main) {
     if (!panel.element.isConnected) continue;
     if (isCostPanel(panel)) {
-      costs.push(panel);
+      // Sans bouton visible, Argon masque le panneau : il ne prend pas de place.
+      if (panel.actionCount) costs.push(panel);
       continue;
     }
     others.push(panel.element);

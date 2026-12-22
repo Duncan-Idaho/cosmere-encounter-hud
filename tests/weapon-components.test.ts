@@ -127,7 +127,7 @@ describe('panneau de frappe', () => {
     const use = vi.fn(async () => null);
     const sword = fakeWeapon('sword', {
       equipped: true,
-      strikeAction: { uuid: 'Actor.a.Item.sword.Item.eph', use },
+      strikeAction: { uuid: 'Actor.a.Item.sword.Item.eph', system: {}, use },
     });
     const actor = fakeActor([sword, fakeWeapon('axe')]);
     const Panel = defineStrikePanel(asCoreHud(fakeCoreHud())) as unknown as new () => {

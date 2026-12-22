@@ -12,8 +12,10 @@ import { panelPlan } from '../layout/bar';
 import type { ArgonClasses, ArgonComponent, ArgonComponentClass } from '../types/argon';
 import type { CosmereAction, CosmereActionActor } from '../types/cosmere';
 import { scheduleBarFit } from './bar';
-import { actionButtonState } from '../combat/turn';
-import { turnRights } from '../settings';
+import { canStandUp, standUp, standUpAvailable } from '../conditions/stand-up';
+import { MODULE_ID } from '../constants';
+import { conditionsApply } from '../settings';
+import { actionGray } from './action-gray';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { hiddenActionIds, hideAction } from './hidden-actions';
 import { visibleActions } from '../actions/hidden';
@@ -54,15 +56,9 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       });
     }
 
-    /** Grisé selon le tour et les actions restantes ; le clic suit le réglage « forcer ». */
     get gray() {
-      const turn = currentTurn(this);
-      return actionButtonState(
-        actionCost(this.item as unknown as CosmereAction) ?? 'special',
-        turn?.combat,
-        turn?.combatant,
-        turnRights(),
-      );
+      const cost = actionCost(this.item as unknown as CosmereAction) ?? 'special';
+      return actionGray(this, cost, this.item.system.id);
     }
 
     applyGrayed() {
@@ -87,6 +83,38 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     hideAction((button as unknown as { actor: CosmereActionActor }).actor, button.item),
   );
   return CosmereActionButton;
+}
+
+/**
+ * « Se relever », en tête des actions gratuites : la commande du suivi d'Advanced Encounters, permise comme elle à tout
+ * moment du combat. Visible seulement quand elle sert.
+ */
+function defineStandUpButton({ MAIN }: ArgonClasses) {
+  class CosmereStandUpButton extends MAIN.BUTTONS.ActionButton {
+    get label() {
+      return `${MODULE_ID}.actions.standUp`;
+    }
+
+    get icon() {
+      return 'icons/svg/up.svg';
+    }
+
+    get colorScheme() {
+      return COLOR_SCHEMES.free!;
+    }
+
+    get visible() {
+      const turn = currentTurn(this);
+      return !!turn && conditionsApply() && canStandUp(turn.combat, turn.combatant);
+    }
+
+    async _onLeftClick() {
+      const turn = currentTurn(this);
+      if (turn && this.visible) await standUp(turn.combat, turn.combatant);
+    }
+  }
+
+  return CosmereStandUpButton;
 }
 
 /** Le bouton +N : il ouvre, dans le tiroir d'Argon, les actions qui ne tiennent pas dans la barre. */
@@ -126,10 +154,12 @@ export function defineMoreButton(argon: ArgonClasses, ActionButton = defineActio
 
 export interface CostPanel extends ArgonComponent {
   readonly cosmereCost: ActionCost;
-  /** Nombre d'actions du panneau au dernier rendu. */
+  /** Nombre de boutons visibles du panneau. */
   readonly actionCount: number;
   /** Range les boutons dans `columns` colonnes, le surplus derrière +N. */
   arrange(columns: number): Promise<void>;
+  /** Montre ou retire « Se relever » quand l'état a changé. */
+  refreshStandUp(): Promise<void>;
 }
 
 /**
@@ -139,6 +169,7 @@ export interface CostPanel extends ArgonComponent {
 export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   const { ActionPanel } = argon.MAIN;
   const { MoreButton, ActionButton } = defineMoreButton(argon);
+  const StandUpButton = defineStandUpButton(argon);
 
   function costPanel(cost: ActionCost) {
     // La dernière largeur calculée : un redessin ne passe pas par la barre entière.
@@ -148,12 +179,22 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
       private arranged: number | null = null;
       private more: (InstanceType<typeof MoreButton> & { panel?: ArgonComponent }) | null = null;
 
+      private standUpShown = false;
+
+      private get standUp() {
+        return this.buttons.find((button) => button instanceof StandUpButton);
+      }
+
+      private get visibleButtons() {
+        return this.buttons.filter((button) => button !== this.standUp || this.standUpShown);
+      }
+
       get cosmereCost() {
         return cost;
       }
 
       get actionCount() {
-        return this.buttons.length;
+        return this.visibleButtons.length;
       }
 
       get label() {
@@ -169,7 +210,9 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         const actor = this.actor as unknown as CosmereActionActor;
         const visible = visibleActions(actor.actions, hiddenActionIds(actor));
         const actions = groupActionsByCost(visible)[cost];
-        return actions.map((item) => new ActionButton({ item, inActionPanel: true }));
+        const buttons = actions.map((item) => new ActionButton({ item, inActionPanel: true }));
+        // Toujours là, même caché : Argon n'affiche pas un panneau sans bouton, et l'état arrive plus tard.
+        return cost === 'free' && standUpAvailable() ? [new StandUpButton(), ...buttons] : buttons;
       }
 
       async _renderInner() {
@@ -178,6 +221,7 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         this.element.dataset.glyph = COST_GLYPHS[cost];
         this.arranged = null;
         this.more = null;
+        this.standUpShown = !!this.standUp?.visible;
         // Comme au dernier calcul ; la barre ajuste ensuite.
         await this.arrange(last);
         scheduleBarFit();
@@ -185,7 +229,7 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
       async arrange(columns: number) {
         last = columns;
-        const buttons = this.buttons as InstanceType<typeof ActionButton>[];
+        const buttons = this.visibleButtons;
         if (!buttons.length) return;
         const plan = panelPlan(cost, buttons.length, columns);
         if (plan.columns === this.arranged) return;
@@ -196,13 +240,16 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         for (const column of this.element.querySelectorAll(':scope > .cosmere-column')) {
           column.remove();
         }
-        for (const button of buttons) button.element.remove();
+        for (const button of this.buttons) button.element.remove();
 
         const slots = buttons.slice(0, plan.shown).map((button) => button.element);
         if (plan.hidden) {
           const more = new MoreButton();
           more.cost = cost;
-          more.actions = buttons.slice(plan.shown).map((button) => button.item);
+          // « Se relever » est en tête, donc toujours en bouton direct.
+          more.actions = buttons
+            .slice(plan.shown)
+            .map((button) => (button as InstanceType<typeof ActionButton>).item);
           Object.assign(more, { _parent: this });
           this.more = more;
           slots.push(more.element);
@@ -219,6 +266,17 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         // Un autre rangement a pu passer pendant le rendu : son tiroir ne doit pas rester.
         if (more !== this.more) more?.panel?.element.remove();
       }
+
+      async refreshStandUp() {
+        const button = this.standUp;
+        if (!button || button.visible === this.standUpShown) return;
+        this.standUpShown = button.visible;
+        button.element.classList.toggle('hidden', !button.visible);
+        this.updateVisibility();
+        this.arranged = null;
+        await this.arrange(last);
+        scheduleBarFit();
+      }
     }
     // Un nom par panneau, pour les hooks de rendu d'Argon ; le gabarit vient de la parente.
     const suffix = cost.charAt(0).toUpperCase() + cost.slice(1);
@@ -227,17 +285,4 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   }
 
   return ACTION_COSTS.map(costPanel);
-}
-
-/** Redonne leur aspect aux boutons d'action (tour ou actions restantes changés), sans redessin. */
-export function refreshActionGray(panels: Iterable<unknown>): void {
-  for (const panel of panels) {
-    const p = panel as {
-      cosmereCost?: string;
-      cosmereStrikes?: boolean;
-      buttons?: { applyGrayed?(): void }[];
-    };
-    const buttons = p.cosmereCost || p.cosmereStrikes ? (p.buttons ?? []) : [];
-    for (const button of buttons) button.applyGrayed?.();
-  }
 }

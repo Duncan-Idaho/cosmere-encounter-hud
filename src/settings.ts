@@ -12,20 +12,31 @@ export function turnRights(): TurnRights {
   return { isGM: !!game.user?.isGM, force, usability: encountersUsability() };
 }
 
+/** Un réglage d'Advanced Encounters ; `undefined` sans le module, ou s'il n'a pas ce réglage (amont). */
+function encountersSetting(key: string): unknown {
+  const settings = game.settings as unknown as
+    { settings?: Map<string, unknown>; get(scope: string, key: string): unknown } | undefined;
+  if (
+    !game.modules?.get(ENCOUNTERS_ID)?.active ||
+    !settings?.settings?.has(`${ENCOUNTERS_ID}.${key}`)
+  ) {
+    return undefined;
+  }
+  return settings.get(ENCOUNTERS_ID, key);
+}
+
 /**
  * Le réglage « check action usability » d'Advanced Encounters (none, warn, block) : le HUD le suit
- * pour le tour rapide interdit. Sans le module, ou sans ce réglage, jamais de blocage ni d'avertissement.
+ * pour ce qu'un état interdit. Sans le module, ou sans ce réglage, jamais de blocage ni d'avertissement.
  */
 function encountersUsability(): UsabilityMode {
-  const id = `${ENCOUNTERS_ID}.checkActionUsability`;
-  const settings = game.settings as unknown as {
-    settings?: Map<string, unknown>;
-    get(scope: string, key: string): unknown;
-  };
-  if (!game.modules?.get(ENCOUNTERS_ID)?.active || !settings.settings?.has(id)) return 'none';
-  const value = settings.get(ENCOUNTERS_ID, 'checkActionUsability');
+  const value = encountersSetting('checkActionUsability');
+  if (value === undefined) return 'none';
   return value === 'block' || value === 'none' ? value : 'warn';
 }
+
+/** Les états pèsent sur les actions et le déplacement (réglage du fork d'Advanced Encounters). */
+export const conditionsApply = (): boolean => !!encountersSetting('conditionsApplyToActions');
 
 export function registerSettings(): void {
   game.settings!.register(MODULE_ID, PACK_SETTING, {

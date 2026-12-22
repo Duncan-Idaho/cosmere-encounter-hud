@@ -14,6 +14,7 @@ import { TRAVEL_FLAG } from '../movement/track';
 import { readTravel, travelByMode } from '../movement/travel';
 import type { ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombatant } from '../types/cosmere';
+import { conditionsApply } from '../settings';
 import { currentTurn } from './turn-panel';
 
 export interface ModeView {
@@ -57,16 +58,7 @@ function modeLabel(mode: string): string {
  * absent) ou réglage coupé : celles de la fiche.
  */
 function effectiveRates(rates: Distances, combatant: CosmereCombatant): Distances {
-  const settings = game.settings as unknown as
-    { settings?: Map<string, unknown>; get(scope: string, key: string): unknown } | undefined;
-  const id = `${ENCOUNTERS_ID}.conditionsApplyToActions`;
-  if (
-    !game.modules?.get(ENCOUNTERS_ID)?.active ||
-    !settings?.settings?.has(id) ||
-    !settings.get(ENCOUNTERS_ID, 'conditionsApplyToActions')
-  ) {
-    return rates;
-  }
+  if (!conditionsApply()) return rates;
   const penalty = Number(combatant.getFlag(ENCOUNTERS_ID, 'standUpSpeedPenalty')) || 0;
   return Object.fromEntries(
     Object.entries(rates).map(([mode, rate]) => [
