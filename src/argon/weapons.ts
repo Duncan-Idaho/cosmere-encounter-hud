@@ -9,6 +9,7 @@ import {
   owedStrikes,
   reactiveStrikeOf,
   strikeMode,
+  strikeReserved,
   useConfirmed,
   type StrikeMode,
 } from '../weapons/reaction';
@@ -96,6 +97,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
         owed: owedStrikes.has(this.actor.uuid),
         conditions: conditionsApply(),
         strikeId: strikeOf(this.strikeItem)?.system.id,
+        ranged: this.strikeItem.system.attack?.type === 'ranged',
       });
     }
 
@@ -161,7 +163,10 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       this.busy = true;
       try {
         // Focus insuffisant, fenêtre fermée ou blocage : pas de frappe.
-        if (reaction && !(await useConfirmed(reaction, actor))) return;
+        if (reaction) {
+          if (!(await useConfirmed(reaction, actor))) return;
+          if (this.strikeItem.system.attack?.type !== 'ranged') await strikeReserved(actor);
+        }
         // Coût, test, dégâts et munitions : le système et Advanced Encounters s'en chargent.
         // `null` en retour (abandon, blocage) n'est pas une erreur.
         await strikeOf(this.strikeItem)?.use({ actor });

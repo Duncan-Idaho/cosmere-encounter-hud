@@ -70,6 +70,9 @@ const state = (gm: Page): Promise<State> =>
     { name: DEMO.character, scope: AE },
   );
 
+const usability = (gm: Page, value: string) =>
+  gm.evaluate(([id, v]) => game.settings.set(id!, 'checkActionUsability', v!), [AE, value]);
+
 const weapons = (page: Page) => page.locator('.extended-combat-hud [data-uuid]');
 const consume = (page: Page) => page.locator('dialog.item-consume');
 const rollDialog = (page: Page) => page.locator('dialog.roll-configuration');
@@ -79,11 +82,17 @@ const choice = (page: Page) =>
 const submitRoll = (page: Page) => rollDialog(page).locator('button[data-action="submit"]').click();
 const pay = (page: Page) => consume(page).locator('button[data-action="continue"]').click();
 
+test.afterEach(async ({ gm }) => {
+  await usability(gm, 'warn');
+});
+
 test('hors de son tour, le clic sur l’arme paie Reactive Strike puis frappe', async ({
   gm,
   player,
 }) => {
+  // « block » et 0 action : seule la réaction peut payer la frappe.
   await prepare(gm, false, 0);
+  await usability(gm, 'block');
   await open(player);
   const weapon = weapons(player).first();
   await expect(weapon).toHaveClass(/ceh-reaction/);
@@ -111,28 +120,36 @@ test('hors de son tour, le clic sur l’arme paie Reactive Strike puis frappe', 
   await expect(weapon).not.toHaveClass(/ceh-reaction/);
 });
 
-test('Reactive Strike lancée depuis la fiche : la frappe reste due', async ({ gm, player }) => {
-  await prepare(gm, false, 0);
-  await open(player);
-  const before = await state(gm);
+// Depuis la fiche du joueur, ou par le MJ : ce client-là n'a alors que la frappe réservée par le fork.
+for (const by of ['player', 'gm'] as const) {
+  test(`Reactive Strike lancée depuis la fiche (${by}) : la frappe reste due`, async ({
+    gm,
+    player,
+  }) => {
+    await prepare(gm, false, 0);
+    await open(player);
+    const before = await state(gm);
+    const user = by === 'gm' ? gm : player;
 
-  await player.evaluate((name) => {
-    const actor = game.actors.getName(name);
-    void actor.useItem(actor.actions.find((a: any) => a.system.id === 'reactive_strike'));
-  }, DEMO.character);
-  await pay(player);
-  await expect.poll(async () => (await state(gm)).reaction).toBe(0);
+    await user.evaluate((name) => {
+      const actor = game.actors.getName(name);
+      void actor.useItem(actor.actions.find((a: any) => a.system.id === 'reactive_strike'));
+    }, DEMO.character);
+    await pay(user);
+    await expect.poll(async () => (await state(gm)).reaction).toBe(0);
 
-  const weapon = weapons(player).first();
-  await expect(weapon).toHaveClass(/ceh-reaction/);
-  await expect(weapon.locator('.ceh-reaction-paid')).toBeVisible();
-  await weapon.click();
-  await submitRoll(player);
-  await expect.poll(async () => (await state(gm)).rolls).toBe(before.rolls + 1);
-  // Aucune seconde dépense.
-  expect((await state(gm)).focus).toBe(before.focus - 1);
-  await expect(weapon).not.toHaveClass(/ceh-reaction/);
-});
+    const weapon = weapons(player).first();
+    await expect(weapon).toHaveClass(/ceh-reaction/);
+    await expect(weapon.locator('.ceh-reaction-paid')).toBeVisible();
+    await weapon.click();
+    await submitRoll(player);
+    // Aucune seconde dépense, ni action ni focus.
+    await expect
+      .poll(() => state(gm))
+      .toEqual({ actions: 0, reaction: 0, focus: before.focus - 1, rolls: before.rolls + 1 });
+    await expect(weapon).not.toHaveClass(/ceh-reaction/);
+  });
+}
 
 test('le bouton Reactive Strike demande l’arme, puis frappe', async ({ gm, player }) => {
   await prepare(gm, false, 0);
