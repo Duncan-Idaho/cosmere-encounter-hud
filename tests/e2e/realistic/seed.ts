@@ -42,12 +42,15 @@ export async function seedStormlight(page: Page): Promise<void> {
         find(surges, (i: any) => i.type === 'power' && i.system.id === id, `surge ${id}`);
       // L'arbre de la Gravitation : celui dont un talent exige des rangs dans cette surge.
       const nodes = (tree: any) => Object.values<any>(tree.system.toObject().nodes);
+      // La surge est dans `skill` jusqu'à Cosmere 3.1, dans `skills[].key` à partir de la 3.2.
+      const requiresGravitation = (p: any) =>
+        p.skill === 'grv' || Object.values<any>(p.skills ?? {}).some((s) => s.key === 'grv');
       const tree = find(
         surges,
         (i: any) =>
           i.type === 'talent_tree' &&
           nodes(i).some((node) =>
-            Object.values<any>(node.prerequisites ?? {}).some((p) => p.skill === 'grv'),
+            Object.values<any>(node.prerequisites ?? {}).some(requiresGravitation),
           ),
         'arbre de la Gravitation',
       );
