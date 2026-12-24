@@ -8,8 +8,8 @@ Hooks.on('quenchReady', (quench) => {
     `${ID}.environnement`,
     ({ describe, it, assert }) => {
       describe('Environnement', () => {
-        it('tourne sur Foundry V13 et le système Cosmere', () => {
-          assert.equal(game.release.generation, 13);
+        it('tourne sur Foundry V13 ou V14 et le système Cosmere', () => {
+          assert.include([13, 14], game.release.generation);
           assert.equal(game.system.id, 'cosmere-rpg');
         });
 

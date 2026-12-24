@@ -22,6 +22,7 @@ export async function keepStart(page: Page): Promise<void> {
 export async function reserveBench(
   seed: (page: Page) => Promise<void>,
   extraModules: string[] = [],
+  { generation = '13', extraLinks = [] }: { generation?: string; extraLinks?: string[] } = {},
 ): Promise<() => Promise<void>> {
   // Avant la réservation : une place ne s'occupe pas à télécharger.
   const links = [
@@ -29,9 +30,11 @@ export async function reserveBench(
     'tests/e2e/quench-module',
     await fetchQuench(),
     await fetchPackage('fork'),
+    ...extraLinks,
   ];
   return miseEnPlace({
     module: MODULE_ID,
+    generation,
     liens: links,
     modules: [...MODULES, ...extraModules],
     joueurs: [DEMO.player],

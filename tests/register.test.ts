@@ -148,6 +148,47 @@ describe('registerArgon', () => {
     expect(parent).not.toHaveBeenCalled();
   });
 
+  it('montre les états sans durée, que Foundry 14 ne dit plus temporaires', async () => {
+    const coreHud = fakeCoreHud();
+    registerArgon(asCoreHud(coreHud), 'cosmere-rpg');
+    const enrichHTML = (text: string) => Promise.resolve(`<p>${text}</p>`);
+    vi.stubGlobal('foundry', {
+      applications: { ux: { TextEditor: { implementation: { enrichHTML } } } },
+    });
+    const effect = (name: string, options: object) => ({
+      name,
+      img: `${name}.svg`,
+      uuid: `uuid-${name}`,
+      description: name,
+      active: true,
+      isTemporary: false,
+      statuses: new Set<string>(),
+      ...options,
+    });
+    const portrait = new (declared(coreHud.definePortraitPanel))() as unknown as {
+      getEffects(): Promise<{ name: string }[]>;
+    };
+    Object.defineProperty(portrait, 'actor', {
+      value: {
+        *allApplicableEffects() {
+          yield effect('prone', { statuses: new Set(['prone']) });
+          yield effect('temporaire', { isTemporary: true });
+          yield effect('permanent', {});
+          yield effect('inactif', { active: false, statuses: new Set(['stunned']) });
+        },
+      },
+    });
+
+    const effects = await portrait.getEffects();
+    expect(effects.map(({ name }) => name)).toEqual(['prone', 'temporaire']);
+    expect(effects[0]).toEqual({
+      name: 'prone',
+      img: 'prone.svg',
+      uuid: 'uuid-prone',
+      tooltip: '<p>prone</p>',
+    });
+  });
+
   it('supporte la fermeture du HUD pendant que le portrait se prépare', async () => {
     const coreHud = fakeCoreHud();
     registerArgon(asCoreHud(coreHud), 'cosmere-rpg');

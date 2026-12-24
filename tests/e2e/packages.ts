@@ -20,15 +20,10 @@ const PACKAGES = {
     url: `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-${FORK_VERSION}/cosmere-advanced-encounters-release-${FORK_VERSION}.zip`,
     sha256: 'b542e176558a6f650deb5f5040c6147832229b644c9be098aaf6a70c43855cea',
   },
-  // V14 seulement, faute de version qui la déclare : le système (son `maximum` est retiré dans
-  // l'instance d'essai), et Argon 6 (`E2E_ARGON=6`), que le manifeste du lanceur n'installe pas.
-  system: {
-    url: 'https://github.com/the-metalworks/cosmere-rpg/releases/download/release-3.1.2/cosmere-rpg-release-3.1.2.zip',
-    sha256: '38eefcdfee33c207168eb91bb99dad21dbd026972820059c672559de3faf9fe1',
-  },
+  // V14 seulement, avec `E2E_ARGON=6` : l'instance du service a Argon 5.
   argon6: {
-    url: 'https://github.com/theripper93/enhancedcombathud/releases/download/6.0.5/module.zip',
-    sha256: 'f818002ee900f611c5a7765a59de8b5201f57b25fa7b1dabe93e434e37855085',
+    url: 'https://github.com/theripper93/enhancedcombathud/releases/download/6.0.9/module.zip',
+    sha256: '5f64565d2e765cb82f21b607b53ccafabc4856c7e983c4acaa019a1bcf0a11a5',
   },
 } as const;
 

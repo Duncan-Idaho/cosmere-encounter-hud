@@ -278,4 +278,20 @@ describe('onglet des états (Argon 5 et 6)', () => {
     await panel.changeCondition({ id: 'exhausted' }, -1);
     expect(update).toHaveBeenCalledWith({ system: { stacks: 1 } });
   });
+
+  it('ne fait rien sans acteur : rendu fini après la fermeture du HUD', async () => {
+    const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
+    const panel = new Panel() as unknown as {
+      getConditionLevel(status: { id: string }): { value: number } | null;
+      changeCondition(status: { id: string }, delta: number): Promise<void>;
+    };
+    Object.defineProperty(panel, 'actor', { value: null });
+
+    vi.stubGlobal('CONFIG', {
+      COSMERE: { ...fakeConfig(), statuses: { exhausted: { stackable: true } } },
+    });
+
+    expect(panel.getConditionLevel({ id: 'exhausted' })).toBeNull();
+    await expect(panel.changeCondition({ id: 'exhausted' }, 1)).resolves.toBeUndefined();
+  });
 });

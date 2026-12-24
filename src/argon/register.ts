@@ -1,4 +1,5 @@
 import { ACTOR_TYPES, MODULE_ID, SYSTEM_ID } from '../constants';
+import { shownEffects, type EffectsActor } from '../portrait/effects';
 import { formatPortrait, type Translator } from '../portrait/format';
 import { canRest, restButtons, type CombatLike } from '../portrait/rest';
 import type { ArgonCoreHud } from '../types/argon';
@@ -58,7 +59,19 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
     }
 
     async getEffects() {
-      return this.actor ? super.getEffects() : [];
+      if (!this.actor) return [];
+      const { TextEditor } = foundry.applications.ux;
+      // La forme qu'Argon donne à son composant d'effet.
+      return Promise.all(
+        shownEffects(this.actor as unknown as EffectsActor).map(
+          async ({ img, name, uuid, description }) => ({
+            img,
+            name,
+            uuid,
+            tooltip: await TextEditor.implementation.enrichHTML(description),
+          }),
+        ),
+      );
     }
 
     // Remplace les boutons d'Argon : l'initiative ne se tire pas dans ce système.
