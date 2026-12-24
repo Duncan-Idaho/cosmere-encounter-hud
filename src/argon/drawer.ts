@@ -79,10 +79,13 @@ export function createDrawerPanel({
 
     // Onglet « états » d'Argon 5 et 6 (Argon 4 ne les appelle pas) : Épuisé se cumule.
     getConditionLevel(status: { id: string }) {
+      // Fin d'un rendu après la fermeture du HUD : plus d'acteur.
+      if (!this.actor) return null;
       return conditionLevel(this.actor as unknown as ConditionActor, status.id);
     }
 
     async changeCondition(status: { id: string }, delta: number) {
+      if (!this.actor) return;
       await changeCondition(this.actor as unknown as ConditionActor, status.id, delta);
     }
 

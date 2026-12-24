@@ -10,9 +10,29 @@ const markOld = (page: Page) =>
     if (old) old.dataset.cehOld = '1';
   });
 
+/**
+ * Montre l'acteur ou le jeton, ou redessine le HUD s'il y est déjà : `bind` d'Argon 5 et 6 ne fait alors rien, celui
+ * d'Argon 4 redessine.
+ */
+const show = (page: Page, name: string, byToken: boolean) =>
+  page.evaluate(
+    async ({ name, byToken }) => {
+      let target = game.actors.getName(name);
+      if (byToken) {
+        target = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
+        target.control({ releaseOthers: true });
+      }
+      const { _actor: actor, _token: token, rendered } = ui.ARGON;
+      await ui.ARGON.bind(target);
+      if (game.release.generation < 14 || !rendered) return;
+      if (ui.ARGON._actor === actor && ui.ARGON._token === token) await ui.ARGON.refresh();
+    },
+    { name, byToken },
+  );
+
 export async function openHud(page: Page, actorName = DEMO.character): Promise<Locator> {
   await markOld(page);
-  await page.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), actorName);
+  await show(page, actorName, false);
   await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
   const hud = page.locator('.extended-combat-hud');
   await expect(hud.locator('.player-name')).toHaveText(actorName);
@@ -127,11 +147,7 @@ export async function actionNames(hud: Locator, title: string): Promise<string[]
 export async function openTokenHud(page: Page, actorName = DEMO.character): Promise<Locator> {
   await page.waitForFunction(() => !!(globalThis as any).canvas?.ready);
   await markOld(page);
-  await page.evaluate(async (name) => {
-    const token = (globalThis as any).canvas.tokens.placeables.find((t: any) => t.name === name);
-    token.control({ releaseOthers: true });
-    await ui.ARGON.bind(token);
-  }, actorName);
+  await show(page, actorName, true);
   await expect(page.locator('[data-ceh-old]')).toHaveCount(0);
   const column = page.locator('.cosmere-movement');
   await column.waitFor();

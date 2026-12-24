@@ -7,7 +7,7 @@ describe('module.json', () => {
   it('déclare identité, système, dépendances et compatibilité', () => {
     expect(manifest.id).toBe('cosmere-encounter-hud');
     expect(manifest.title).toBe('Encounter HUD – Cosmere RPG');
-    expect(manifest.compatibility).toEqual({ minimum: '13', verified: '13.351' });
+    expect(manifest.compatibility).toEqual({ minimum: '13', verified: '14.371' });
     expect(manifest.relationships.systems).toEqual([
       { id: 'cosmere-rpg', type: 'system', compatibility: { minimum: '3.1.2' } },
     ]);

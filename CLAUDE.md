@@ -9,9 +9,9 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 
 | Dépendance | Version | Source |
 | --- | --- | --- |
-| Foundry VTT | 13.351 (travail) ; 14.371 surveillée | code non public : pas de lien |
-| Système `cosmere-rpg` | 3.1.2 | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
-| Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0` |
+| Foundry VTT | 13.351 et 14.371 | code non public : pas de lien |
+| Système `cosmere-rpg` | 3.1.2 en V13 ; 3.2.0 portée (`3.2.0.1`) en V14 | `the-metalworks/cosmere-rpg`, tags `release-3.1.2`, `release-3.2.0` ; la version portée est fournie par le service de bancs |
+| Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 et 6.0.9 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0`, `6.0.9` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
 | Advanced Encounters | fork 1.3.1.19, exigé (#150) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.19` |
 
@@ -31,9 +31,8 @@ pilote » de l’état de l’issue en cours, ou d'une issue sans label.
 ## Instance de test (`tests/e2e/lanceur/`)
 
 Les bancs passent par le service de bancs du poste (section « Bancs »). Le lanceur de ce dépôt ne sert plus qu'à ce que le
-service ne fait pas : essai à la main, `npm run demo` et `demo:vierge` (le monde reste ouvert à l'humain), banc V14 (le
-service n'a pas de système Cosmere pour la V14) et `npm run test:release` (installation depuis l'écran de configuration). Il
-installe les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et
+service ne fait pas : essai à la main, `npm run demo` et `demo:vierge` (le monde reste ouvert à l'humain) et
+`npm run test:release` (installation depuis l'écran de configuration). Il installe les versions de `tests/e2e/lanceur/manifeste.json`, démarre Foundry sur un port libre de `127.0.0.1` et
 n'écrit jamais dans les données Foundry de la machine.
 
 ```
@@ -121,13 +120,13 @@ Dans `tests/e2e/` :
 | Fichier | Rôle |
 | --- | --- |
 | `kit/` | kit de banc, copie |
-| `bench.ts`, `global-setup.ts`, `packages.ts` | réservation, paquets liés, contrôle des versions, monde peuplé |
+| `bench.ts`, `global-setup.ts`, `global-setup.v14.ts`, `packages.ts` | réservation, paquets liés, contrôle des versions, monde peuplé |
 | `demo.ts`, `seed.ts` | monde de démonstration : personnage (deux armes, pack d'actions de base), adversaire, boss, joueur propriétaire du personnage, scène, combat Advanced Encounters démarré |
 | `fixtures.ts` | sessions `mj` et `joueur` du kit (pages `gm` et `player`), une connexion par worker, avec le canevas ; après chaque essai, aucune erreur de console ne vient de notre module |
 | `hud.ts` | gestes sur le HUD ; `settled(page)` attend un HUD posé, `landed(page)` un jeton arrivé |
 | `*.spec.ts` | essais Playwright |
 | `quench-module/` | module d'essai, lié à l'instance seulement, jamais publié : `repos.mjs` (copie du kit, à rediffuser avec lui), `remise.js` (remise à zéro), `tests.js` (Quench, Mocha / Chai) |
-| `instance.ts`, `premium.ts`, `lanceur/`, `global-setup.v14.ts`, `realistic/global-setup.demo.ts` | instance propre : V14, `demo`, `test:release` seulement |
+| `instance.ts`, `premium.ts`, `lanceur/`, `realistic/global-setup.demo.ts` | instance propre : `demo`, `test:release` seulement |
 
 Règles d'écriture :
 
@@ -148,18 +147,16 @@ Règles d'écriture :
 
 ### Banc en Foundry 14 (`npm run test:e2e:v14`)
 
-Sa propre instance, lancée par le lanceur : `hud-e2e-<empreinte du dossier>-v14` (`E2E_INSTANCE` pour un autre nom), effacée au
-lancement suivant, laissée arrêtée à la fin ; `E2E_KEEP=1` la laisse en marche. Argon 5.1.0 du manifeste, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Le système 3.1.2 n'a pas
-de version V14 : son zip publié (somme vérifiée, `tests/e2e/packages.ts`) est installé avec `compatibility.maximum`
-retiré, dans l'instance seulement. Rapports dans `test-results/v14-argon<5|6>/`
-(un `npm run test:e2e` les efface).
+Le banc principal, par le service de bancs (`generation: '14'`) : Foundry 14.371, système Cosmere porté (`3.2.0.1`, base
+3.2.0) et Argon 5 de l'instance, ou Argon 6 (`E2E_ARGON=6`, lié depuis `.cache/`). Rapports dans
+`test-results/v14-argon<5|6>/` (un `npm run test:e2e` les efface).
 
-- Le système non porté perd en V14 ses champs de données maison : les événements des objets (un pack n'accorde
-  rien ; `seed.ts` accorde ses actions lui-même) et l'action de frappe des armes (erreur « Invalid Item state »). Les
-  essais qui en dépendent échouent en V14 : ce n'est pas un défaut du HUD.
-- Le combat de démonstration n'y a pas de scène : sans canvas, la V14 ne tient pour actif qu'un combat de la scène vue.
-- Pas rejoué depuis que les fixtures viennent du kit, avec le canevas (#127).
-- Advanced Encounters y est le fork, lié depuis `.cache/` : sans version maximale de Foundry, il s'y installe tel quel.
+- Pas de contenu premium en V14 : les bancs réalistes n'y sont pas joués.
+- Sans canevas (mise en place), la V14 n'a pas de scène vue : `game.combat` y est nul.
+- `ui.ARGON.bind` d'Argon 5 et 6 ne fait rien si l'acteur et le jeton sont déjà affichés : `openHud` et `openTokenHud`
+  redessinent alors le HUD.
+- `effect.isTemporary` ne compte plus les états sans durée, et le mode de jet est le réglage `core.messageMode`
+  (`public`, `gm`…), plus `core.rollMode`.
 - Argon 6 ouvre au MJ un dialogue de choix du style, qui prend le clavier : `seed.ts` le marque comme vu.
 - Onglet des états d'Argon 5/6 : `conditions.spec.ts`. Style compact d'Argon 6 refusé (décision de l'humain, #101 :
   `src/argon/style.ts`) : `styles.spec.ts`.

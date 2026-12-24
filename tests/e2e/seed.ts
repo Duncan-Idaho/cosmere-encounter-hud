@@ -55,26 +55,7 @@ export async function seedWorld(page: Page): Promise<void> {
       (i) => i.system.id === 'basic-actions-pack',
       'pack d’actions de base',
     );
-    if (pack.system.events.size) {
-      await character.createEmbeddedDocuments('Item', [pack.toObject()]);
-    } else {
-      // Foundry 14 avec le système 3.1.2 non porté : les événements des objets sont perdus au chargement, le
-      // pack n'accorde rien. Accorder à sa place ce qu'il accorderait, lu dans l'index brut du compendium.
-      const index = await game.packs
-        .get('cosmere-rpg.actions')
-        .getIndex({ fields: ['system.id', 'system.events'] });
-      const events = Object.values<any>(
-        index.find((entry: any) => entry.system?.id === 'basic-actions-pack')?.system?.events ?? {},
-      );
-      const uuids = events
-        .filter((event) => event.event === 'add-to-actor' && event.handler?.type === 'grant-items')
-        .flatMap((event) => event.handler.items.map((item: any) => item.uuid as string));
-      const granted = await Promise.all(uuids.map((uuid) => fromUuid(uuid)));
-      await character.createEmbeddedDocuments(
-        'Item',
-        granted.map((item: any) => item.toObject()),
-      );
-    }
+    await character.createEmbeddedDocuments('Item', [pack.toObject()]);
     await waitFor('octroi du pack d’actions', () => {
       const ids = character.actions.map((a: any) => a.system.id);
       return ids.length >= 18 && !ids.includes('basic-actions-pack');
@@ -111,12 +92,7 @@ export async function seedWorld(page: Page): Promise<void> {
       })),
     );
 
-    // En V14, sans canvas (pages des essais), le combat actif est celui de la scène « courante », la scène vue,
-    // qu'il n'y a pas : un combat lié à la scène n'y serait jamais actif. Il n'est donc lié à aucune scène.
-    const combat = await Combat.create({
-      scene: game.release.generation >= 14 ? null : scene.id,
-      active: true,
-    });
+    const combat = await Combat.create({ scene: scene.id, active: true });
     await combat.createEmbeddedDocuments(
       'Combatant',
       tokens.map((token: any) => ({

@@ -5,6 +5,11 @@ import { miseEnPlace } from './kit/mise-en-place.mjs';
 import { fetchPackage, fetchQuench, FORK_VERSION } from './packages';
 
 async function checkEncounters(page: Page): Promise<void> {
+  const versions = await page.evaluate(
+    () =>
+      `Foundry ${game.version}, système ${game.system.version}, Argon ${game.modules.get('enhancedcombathud').version}`,
+  );
+  console.log(`[banc] ${versions}`);
   const version = await page.evaluate(
     () => game.modules.get('cosmere-advanced-encounters').version as string,
   );
@@ -22,6 +27,7 @@ export async function keepStart(page: Page): Promise<void> {
 export async function reserveBench(
   seed: (page: Page) => Promise<void>,
   extraModules: string[] = [],
+  { generation = '13', extraLinks = [] }: { generation?: string; extraLinks?: string[] } = {},
 ): Promise<() => Promise<void>> {
   // Avant la réservation : une place ne s'occupe pas à télécharger.
   const links = [
@@ -29,9 +35,11 @@ export async function reserveBench(
     'tests/e2e/quench-module',
     await fetchQuench(),
     await fetchPackage('fork'),
+    ...extraLinks,
   ];
   return miseEnPlace({
     module: MODULE_ID,
+    generation,
     liens: links,
     modules: [...MODULES, ...extraModules],
     joueurs: [DEMO.player],

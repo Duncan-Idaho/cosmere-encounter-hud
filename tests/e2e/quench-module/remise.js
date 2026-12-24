@@ -19,11 +19,13 @@ function avancerHorloge(ms) {
 /** À la fin de la préparation du monde (MJ) : ce que chaque remise à zéro rétablit. */
 async function retenirDepart() {
   const scene = game.scenes.active;
+  // Pas `game.combat` : sans canevas (mise en place), la V14 n'a pas de scène vue, donc pas de combat actif.
+  const combat = game.combats.find((c) => c.scene?.id === scene.id);
   await game.settings.set(ID, 'depart', {
     scene: scene.id,
-    combat: game.combat.id,
+    combat: combat.id,
     pause: game.paused,
-    combattants: game.combat.combatants.map((c) => c.id),
+    combattants: combat.combatants.map((c) => c.id),
     jetons: scene.tokens.map(({ id, x, y }) => ({ _id: id, x, y })),
   });
 }

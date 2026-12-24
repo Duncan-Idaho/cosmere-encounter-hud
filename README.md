@@ -64,7 +64,8 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
 
 ## Requirements
 
-- Foundry VTT 13 (verified on 13.351)
+- Foundry VTT 13 or 14 (tested on 13.351 and 14.371). On Foundry 14: Argon 5 or 6, and a version of the system that
+  supports Foundry 14 (system 3.1.2 does not)
 - `cosmere-rpg` system 3.1.2 or later
 - Modules: Argon (`enhancedcombathud`) and the
   [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 1.3.1.19 or later.

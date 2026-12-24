@@ -106,10 +106,16 @@ for (const who of ['gm', 'player'] as const) {
     await expect(page.locator('#tooltip')).toContainText('1dp');
 
     const id = await page.evaluate((name) => game.actors.getName(name).id as string, name);
-    const rollMode = await page.evaluate(() => game.settings.get('core', 'rollMode') as string);
+    // Le mode de jet a changé de réglage et de valeurs en V14.
+    const v14 = await page.evaluate(() => game.release.generation >= 14);
+    const setting = v14 ? 'messageMode' : 'rollMode';
+    const [everyone, gmOnly] = v14 ? ['public', 'gm'] : ['publicroll', 'gmroll'];
+    const setMode = (mode: string) =>
+      page.evaluate(([key, mode]) => game.settings.set('core', key!, mode!), [setting, mode]);
+    const initial = await page.evaluate((key) => game.settings.get('core', key) as string, setting);
     try {
-      for (const mode of ['publicroll', 'gmroll']) {
-        await page.evaluate((mode) => game.settings.set('core', 'rollMode', mode), mode);
+      for (const mode of [everyone!, gmOnly!]) {
+        await setMode(mode);
         const before = await page.evaluate(() => game.messages.size);
         await button.click();
         await expect.poll(() => page.evaluate(() => game.messages.size)).toBe(before + 1);
@@ -117,17 +123,18 @@ for (const who of ['gm', 'player'] as const) {
         expect(message).toMatchObject({ actor: id, formula: '1dp', plotDie: true });
         expect(message.speaker).toBe(name);
         expect(message.flavor).toBeTruthy();
-        expect(message.whisper > 0).toBe(mode === 'gmroll');
+        expect(message.whisper > 0).toBe(mode === gmOnly);
       }
     } finally {
-      await page.evaluate((mode) => game.settings.set('core', 'rollMode', mode), rollMode);
+      await setMode(initial);
     }
   });
 }
 
 /** Chaque compétence est entièrement visible dans le panneau, que rien ne fait défiler. */
 async function expectAllVisible(page: Page, count: number): Promise<void> {
-  const panel = drawer(page).locator('.collapsible-panel');
+  // Le premier : Argon 5 et 6 ajoutent l'onglet des états.
+  const panel = drawer(page).locator('.collapsible-panel').first();
   await expect(drawer(page).locator('.ceh-skill')).toHaveCount(count);
   await expect
     .poll(() =>
@@ -198,7 +205,8 @@ test('tiroir des compétences : surges, tout visible et lisible à plusieurs tai
       },
     );
     await expect(skill(gm, 'all')).toBeVisible();
-    await expect(drawer(gm).locator('.collapsible-panel .ability-title:has(span)')).toHaveCount(4);
+    const skills = drawer(gm).locator('.collapsible-panel').first();
+    await expect(skills.locator('.ability-title:has(span)')).toHaveCount(4);
     // Deux compétences formées, pour que les captures montrent les deux états.
     await setRank(gm, 'lwp', 2);
     await setRank(gm, 'prc', 1);
