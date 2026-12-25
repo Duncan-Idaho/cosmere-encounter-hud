@@ -8,8 +8,6 @@ import { attendreRepos, marquer } from './kit/foundry.mjs';
 const AE = 'cosmere-advanced-encounters';
 /** L'action qu'Advanced Encounters laisse à un personnage Unconscious, et une que la barre ne montre pas toujours. */
 const ALLOWED = 'Essai permise';
-/** Ce qu'Advanced Cards donne à un personnage Prone : seul son `system.id` compte. */
-const CARDS_ACTION = 'Essai relever';
 
 const setUsability = (gm: Page, value: string) =>
   gm.evaluate(([id, v]) => game.settings.set(id!, 'checkActionUsability', v!), [AE, value]);
@@ -70,7 +68,8 @@ const record = (gm: Page) =>
       const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
       return {
         prone: combatant.actor.statuses.has('prone') as boolean,
-        penalty: (combatant.getFlag(scope, 'standUpSpeedPenalty') ?? 0) as number,
+        // L'effet du socle porte sur le bonus de vitesse.
+        penalty: -(combatant.actor.system.movement.walk.rate.bonus ?? 0) as number,
         free: ((combatant.getFlag(scope, 'freeActionsUsed') ?? []) as any[]).map((a) => a.name),
         actions: combatant.getFlag(scope, 'actionsAvailableGroups')[0].remaining as number,
       };
@@ -82,6 +81,14 @@ async function restore(gm: Page): Promise<void> {
   for (const id of ['unconscious', 'prone']) await setStatus(gm, id, false);
   await setForce(gm, 'gm');
   await setUsability(gm, 'warn');
+  await gm.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    const effects = actor.effects.filter((effect: any) => effect.name === 'Stood up');
+    await actor.deleteEmbeddedDocuments(
+      'ActiveEffect',
+      effects.map((effect: any) => effect.id),
+    );
+  }, DEMO.character);
 }
 
 for (const role of ['gm', 'player'] as const) {
@@ -160,88 +167,40 @@ test('clic sur une action grisée par Unconscious : le réglage « forcer », et
 });
 
 for (const role of ['gm', 'player'] as const) {
-  test(`« Se relever » depuis le HUD, comme par l'icône du suivi (${role})`, async ({
-    gm,
-    player,
-  }) => {
+  test(`« Se relever » depuis le HUD, action du socle (${role})`, async ({ gm, player }) => {
     const page = role === 'gm' ? gm : player;
-    const button = page
-      .locator('.cosmere-cost-free .action-element')
-      .filter({ hasText: 'Stand up' });
+    const button = actionButton(page.locator('.extended-combat-hud'), 'Stand Up');
+    const setPull = (value: boolean) =>
+      gm.evaluate(([id, v]) => game.settings.set(id!, 'pullActionsFromChat', v), [
+        AE,
+        value,
+      ] as const);
     try {
+      await setPull(true);
       await startTurn(gm);
       await openTokenHud(page);
       await settled(page);
-      await expect(button).toBeHidden();
+      await expect(button).toHaveClass(/ceh-grayed/);
 
-      // L'icône du suivi : la référence.
       await setStatus(gm, 'prone', true);
-      await gm.evaluate(() => ui.sidebar.changeTab('combat', 'primary'));
-      await gm.evaluate(() => ui.sidebar.toggleExpanded(true));
-      await gm.locator('#combat [data-action="standUp"]').first().click();
-      await expect.poll(async () => (await record(gm)).free.length).toBe(1);
-      const reference = await record(gm);
-      expect(reference).toMatchObject({ prone: false, penalty: 5 });
-      await expect(button).toBeHidden();
+      await expect(button).not.toHaveClass(/ceh-grayed/);
+      await settled(page);
+      await button.click();
+      // Prone retiré, une seule action gratuite, 5 pieds de moins.
+      await expect.poll(async () => (await record(gm)).prone).toBe(false);
+      expect(await attendreRepos(gm)).toBe(true);
+      const after = await record(gm);
+      expect(after.penalty).toBe(5);
+      expect(after.free).toEqual(['Stand Up']);
+      await expect(button).toHaveClass(/ceh-grayed/);
 
-      // Un nouveau tour rend la vitesse et les actions.
+      // La vitesse revient au début du tour suivant.
       await gm.evaluate(() => game.combat.nextTurn());
       await startTurn(gm);
       await expect.poll(async () => (await record(gm)).penalty).toBe(0);
-
-      await setStatus(gm, 'prone', true);
-      await expect(button).toBeVisible();
-      await settled(page);
-      await button.click();
-      await expect.poll(() => record(gm)).toEqual(reference);
-      await expect(button).toBeHidden();
     } finally {
+      await setPull(false);
       await restore(gm);
     }
   });
 }
-
-test("« Se relever » : un seul bouton avec l'action d'Advanced Cards, HUD ouvert", async ({
-  gm,
-  player,
-  marque,
-}) => {
-  const free = player.locator('.cosmere-cost-free .action-element');
-  const own = free.filter({ hasText: 'Stand up' });
-  const card = free.filter({ hasText: CARDS_ACTION });
-  try {
-    await openTokenHud(player);
-    await setStatus(gm, 'prone', true);
-    await expect(own).toBeVisible();
-
-    await gm.evaluate(
-      async ({ name, actor, mark }) => {
-        await game.actors.getName(actor).createEmbeddedDocuments('Item', [
-          {
-            name,
-            type: 'action',
-            system: {
-              id: 'cac-stand-up',
-              activation: { type: 'utility', cost: { type: 'fre', value: null } },
-            },
-            ...mark,
-          },
-        ]);
-      },
-      { name: CARDS_ACTION, actor: DEMO.character, mark: marquer({}, marque) },
-    );
-    await expect(card).toBeVisible();
-    await expect(own).toBeHidden();
-
-    await gm.evaluate(
-      async ({ name, actor }) => {
-        await game.actors.getName(actor).items.getName(name).delete();
-      },
-      { name: CARDS_ACTION, actor: DEMO.character },
-    );
-    await expect(card).toHaveCount(0);
-    await expect(own).toBeVisible();
-  } finally {
-    await restore(gm);
-  }
-});

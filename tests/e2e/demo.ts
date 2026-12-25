@@ -15,6 +15,7 @@ export const TEST_MODULE_ID = 'cosmere-encounter-hud-tests';
 /** Modules activés dans le monde de démonstration. */
 export const MODULES = [
   'enhancedcombathud',
+  'cosmere-enhanced-system',
   'cosmere-advanced-encounters',
   'quench',
   MODULE_ID,

@@ -394,14 +394,25 @@ const setStatus = (gm: Page, id: string, active: boolean) =>
     { name: DEMO.character, id, active },
   );
 
-/** Le drapeau que le « Se relever » du fork pose sur le combattant. */
+/** La vitesse réduite d'après « Se relever » : l'effet du socle porte sur le bonus. 0 : aucun. */
 const setStandUpPenalty = (gm: Page, feet: number) =>
   gm.evaluate(
-    async ({ name, scope, feet }) => {
-      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
-      await combatant.setFlag(scope, 'standUpSpeedPenalty', feet);
+    async ({ name, feet }) => {
+      const actor = game.actors.getName(name);
+      const old = actor.effects.filter((effect: any) => effect.name === 'Stood up');
+      await actor.deleteEmbeddedDocuments(
+        'ActiveEffect',
+        old.map((effect: any) => effect.id),
+      );
+      if (!feet) return;
+      await actor.createEmbeddedDocuments('ActiveEffect', [
+        {
+          name: 'Stood up',
+          changes: [{ key: 'system.movement.walk.rate.bonus', mode: 2, value: String(-feet) }],
+        },
+      ]);
     },
-    { name: DEMO.character, scope: AE, feet },
+    { name: DEMO.character, feet },
   );
 
 test('les cases suivent Slowed, Prone et le relevé sans attendre Move, comme le décompte', async ({
