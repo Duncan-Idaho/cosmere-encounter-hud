@@ -14,10 +14,7 @@ Ce fichier est importé par le `CLAUDE.md` du dépôt (ligne `@.claude/contract.
 ## Livraison
 
 Une session livre jusqu'à la publication : PR vers `main`, fusion, et au besoin une release GitHub **stable** (procédure
-dans le README). Ce module ne publie pas de pré-release (#109), **sauf** pour le passage à Cosmere Enhanced System (#156,
-décision de l'humain du 2026-12-24, « Pré-versions d'abord ») : des pré-releases `0.9.0`, `0.9.1`…, jamais `latest`,
-jouées sur un monde de test ; puis `1.0.0`, stable, seulement avec son accord et le même jour que les majeures
-d'Advanced Encounters et d'Advanced Cards.
+dans le README). Ce module ne publie pas de pré-release (#109).
 
 ## Validation
 

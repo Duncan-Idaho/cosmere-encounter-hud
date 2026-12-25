@@ -3,7 +3,7 @@ import { actorCombatants, speedButtonState, turnButtonState, turnEntry } from '.
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 import { turnRights } from '../settings';
-import { refreshActionGray } from './action-gray';
+import { itemButtons, refreshActionGray } from './action-gray';
 import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
@@ -243,12 +243,12 @@ export function watchTurn(panelClass: TurnPanelClass): void {
       ui as unknown as {
         ARGON?: {
           _actor?: object | null;
-          itemButtons?: unknown[];
+          _itemButtons?: Set<unknown>;
           components?: { main?: ArgonActionPanel[] };
         };
       }
     ).ARGON;
-    refreshActionGray(argon?.itemButtons ?? []);
+    refreshActionGray(itemButtons(argon));
     for (const panel of argon?.components?.main ?? []) {
       if (panel instanceof panelClass) void (panel as InstanceType<TurnPanelClass>).refresh();
     }

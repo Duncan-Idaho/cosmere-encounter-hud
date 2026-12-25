@@ -1,5 +1,5 @@
 /**
- * Ce que le module emploie de l'API de Cosmere Enhanced System 1.0.0 (`src/api/types.ts` au tag `v1.0.0`), écrit à la
+ * Ce que le module emploie de l'API de Cosmere Enhanced System 1.1.0 (`src/api/types.ts` au tag `v1.1.0`), écrit à la
  * main, à compléter à mesure des besoins.
  */
 

@@ -13,13 +13,13 @@
         "id": "cosmere-enhanced-system",
         "type": "module",
         "manifest": "https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/latest/download/module.json",
-        "compatibility": { "minimum": "1.0.0" }
+        "compatibility": { "minimum": "1.1.0" }
       },
       {
         "id": "cosmere-advanced-encounters",
         "type": "module",
-        "manifest": "https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-1.9.0.2/module.json",
-        "compatibility": { "minimum": "1.9.0.2" }
+        "manifest": "https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json",
+        "compatibility": { "minimum": "2.0.0" }
       }
     ],
     "conflicts": [{ "id": "enhancedcombathud-cosmere-rpg", "type": "module" }]

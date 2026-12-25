@@ -55,11 +55,11 @@ describe('« Se relever »', () => {
     expect(ces.rules.run).not.toHaveBeenCalled();
   });
 
-  it('sans MJ connecté, le dit', async () => {
+  it('sans MJ connecté, la demande quand même : le socle la joue chez qui clique', async () => {
     const { ces, warn, used } = world({ gm: false });
     await standUp(actor, action, used);
-    expect(warn).toHaveBeenCalledWith('cosmere-encounter-hud.warning.noGM');
-    expect(ces.rules.run).not.toHaveBeenCalled();
+    expect(ces.rules.run).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('deux clics de suite n’utilisent l’action qu’une fois', async () => {

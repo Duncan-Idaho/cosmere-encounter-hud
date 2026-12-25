@@ -5,7 +5,7 @@ import { canRest, restButtons, type CombatLike } from '../portrait/rest';
 import type { ArgonCoreHud } from '../types/argon';
 import { watchOwedStrikes } from '../weapons/reaction';
 import { defineActionPanels } from './action-panels';
-import { refreshActionGray } from './action-gray';
+import { itemButtons, refreshActionGray } from './action-gray';
 import { createDrawerPanel } from './drawer';
 import { defineMovementPanel, watchMovement } from './movement-hud';
 import { packButton } from './pack-button';
@@ -145,7 +145,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   watchMovement(CosmereMovementHud);
   watchOwedStrikes(() =>
     refreshActionGray(
-      (ui as unknown as { ARGON?: { itemButtons?: unknown[] } }).ARGON?.itemButtons ?? [],
+      itemButtons((ui as unknown as { ARGON?: { _itemButtons?: Set<unknown> } }).ARGON),
     ),
   );
 }

@@ -9,9 +9,9 @@ import path from 'node:path';
 const TAR = path.join(process.env.SystemRoot ?? '', 'System32', 'tar.exe');
 
 /** Advanced Encounters visé par les bancs : la dernière release du fork. */
-export const FORK_VERSION = '1.9.0.2';
+export const FORK_VERSION = '2.0.0';
 /** Le socle visé : la dernière release de Cosmere Enhanced System. */
-export const CES_VERSION = '1.0.0';
+export const CES_VERSION = '1.1.0';
 
 const PACKAGES = {
   quench: {
@@ -20,11 +20,11 @@ const PACKAGES = {
   },
   fork: {
     url: `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-${FORK_VERSION}/cosmere-advanced-encounters-release-${FORK_VERSION}.zip`,
-    sha256: 'c29fa5209015cbc9b1e7576a3f3491063e1509badacf744c7e465ee8b46f59b1',
+    sha256: '484d7d981d1cb25e9e5f9b50028afc07866936856030c422fc86fff77d3eee5c',
   },
   ces: {
     url: `https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/download/v${CES_VERSION}/module.zip`,
-    sha256: '5ce6d1543844644c939e28d3ccead4b75b3ecc9d96856c9fcb30312e37fadd08',
+    sha256: '49d847cff695d6d7f8438e856aa6595db0ee2fef1d1b5b52ccc8e50b6ff33a9c',
   },
   // V14 seulement, avec `E2E_ARGON=6` : l'instance du service a Argon 5.
   argon6: {

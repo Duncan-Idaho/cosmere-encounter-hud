@@ -22,15 +22,15 @@ describe('module.json', () => {
       type: 'module',
       manifest:
         'https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/latest/download/module.json',
-      compatibility: { minimum: '1.0.0' },
+      compatibility: { minimum: '1.1.0' },
     });
     // Le fork a l'identifiant de l'original : seuls la version et le manifeste les distinguent.
     expect(manifest.relationships.requires[2]).toEqual({
       id: 'cosmere-advanced-encounters',
       type: 'module',
       manifest:
-        'https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-1.9.0.2/module.json',
-      compatibility: { minimum: '1.9.0.2' },
+        'https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json',
+      compatibility: { minimum: '2.0.0' },
     });
     expect(manifest.relationships.conflicts.map(({ id }) => id)).toEqual([
       'enhancedcombathud-cosmere-rpg',
