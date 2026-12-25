@@ -7,8 +7,10 @@ import { instanceFolder, startInstance } from '../instance';
 import { activerModules, assurerUtilisateur, connecter, quitter, VUE } from '../kit/foundry.mjs';
 import { seedWorld } from '../seed';
 import { expect, test } from '@playwright/test';
+import { CES_VERSION } from '../packages';
 
 const manifestUrl = process.env.MANIFEST_URL;
+const CES_MANIFEST = `https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/download/v${CES_VERSION}/module.json`;
 
 test('le module s’installe par l’URL de son manifeste et ouvre le HUD', async ({ browser }) => {
   expect(manifestUrl, 'MANIFEST_URL : l’adresse du module.json à installer').toBeTruthy();
@@ -30,13 +32,22 @@ test('le module s’installe par l’URL de son manifeste et ouvre le HUD', asyn
     await setup.goto('/setup');
     // Visites guidées et demande de télémétrie recouvrent l'écran d'une instance neuve.
     await setup.getByRole('heading', { name: 'Add-on Modules' }).click();
-    await setup.getByRole('button', { name: 'Install Module' }).click();
-    const installer = setup.locator('#install-package');
-    await installer.locator('input[name="manifestURL"]').fill(manifestUrl!);
-    await installer.locator('button[data-action="installUrl"]').click();
+    // Le socle d'abord : l'instance n'a pas ce module requis, et sa présence évite la demande de dépendances.
+    for (const [id, url] of [
+      ['cosmere-enhanced-system', CES_MANIFEST],
+      [MODULE_ID, manifestUrl!],
+    ] as const) {
+      await setup.getByRole('button', { name: 'Install Module' }).click();
+      const installer = setup.locator('#install-package');
+      await installer.locator('input[name="manifestURL"]').fill(url);
+      await installer.locator('button[data-action="installUrl"]').click();
+      const json = path.join(instanceFolder(), 'donnees', 'Data', 'modules', id, 'module.json');
+      await expect.poll(() => existsSync(json), { timeout: 120_000 }).toBe(true);
+      await installer.locator('[data-action="close"]').first().click();
+      await expect(installer).toHaveCount(0);
+    }
 
     const installed = path.join(folder, 'module.json');
-    await expect.poll(() => existsSync(installed), { timeout: 120_000 }).toBe(true);
     expect(lstatSync(folder).isSymbolicLink()).toBe(false);
     expect(JSON.parse(readFileSync(installed, 'utf8'))).toMatchObject({
       id: MODULE_ID,
