@@ -7,8 +7,9 @@ import {
   watchMovement,
 } from '../src/argon/movement-hud';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
+import type { SpeedAnswer } from '../src/types/enhanced-system';
 import { combat, combatant } from './fake-combat';
-import { fakeStates } from './fake-states';
+import { fakeCes, modulesWith } from './fake-ces';
 
 const AE = {
   actionsAvailableGroups: [{ max: 3, remaining: 2, name: 'base' }],
@@ -27,6 +28,14 @@ const actor = {
 };
 const token = { id: 't', document: { movementAction: 'fly', parent: { grid: { distance: 5 } } } };
 
+/** Sans état : le socle donne les vitesses de la fiche. */
+const SHEET = fakeCes({
+  speed: {
+    walk: { value: 25, system: 25 },
+    fly: { value: 40, system: 40 },
+  },
+});
+
 const game: { combat: ReturnType<typeof combat> | null } = { combat: null };
 
 beforeEach(() => {
@@ -35,6 +44,7 @@ beforeEach(() => {
       return game.combat;
     },
     i18n: { localize: (key: string) => `[${key}]` },
+    modules: modulesWith(SHEET),
   });
   vi.stubGlobal('CONFIG', {
     COSMERE: { movement: { types: { walk: { label: 'Walk' }, fly: { label: 'Fly' } } } },
@@ -124,13 +134,20 @@ describe('actions réservées', () => {
   });
 });
 
-describe('états qui pèsent sur la vitesse (fork d’Advanced Encounters)', () => {
-  const encounters = (api: object | undefined) =>
+describe('états qui pèsent sur la vitesse (socle)', () => {
+  const states = (walk: Partial<SpeedAnswer>, conditions = true) => {
+    const ces = fakeCes({ speed: { walk: { value: 25, system: 25, ...walk } } });
     vi.stubGlobal('game', {
       combat: game.combat,
       i18n: { localize: (key: string) => key },
-      modules: { get: () => ({ active: true, api }) },
+      modules: modulesWith(ces, () => ({ active: true })),
+      settings: {
+        settings: new Map([['cosmere-advanced-encounters.conditionsApplyToActions', {}]]),
+        get: () => conditions,
+      },
     });
+    return ces;
+  };
   /** Cases de potentiel et hauteur d'une colonne. */
   const shown = () => [walkOf().potential, walkOf().columns.at(-1)?.length ?? 0];
 
@@ -150,20 +167,28 @@ describe('états qui pèsent sur la vitesse (fork d’Advanced Encounters)', () 
     [20, [8, 4]],
     [13, [4, 2]],
     [0, [0, 0]],
-    [null, [0, 0]],
-  ])('la vitesse de l’API : %s', (walk, expected) => {
-    const api = fakeStates({ speeds: { walk } });
-    encounters(api);
+  ])('la vitesse nette du socle : %s', (value, expected) => {
+    states({ value });
     expect(shown()).toEqual(expected);
-    expect(api.getSpeed).toHaveBeenCalledWith([...game.combat!.combatants][0], 'walk');
   });
 
-  it.each([
-    ['amont, sans API', undefined],
-    ['fork trop ancien', { registerMovement() {} }],
-  ])('%s : la vitesse de la fiche', (_, api) => {
-    encounters(api);
+  it('suit le réglage d’Advanced Encounters : coupé, la vitesse d’avant les états', () => {
+    states({ value: 0, movement: 'none' }, false);
     expect(shown()).toEqual([10, 5]);
+  });
+
+  it('garde les modes et la référence d’une fiche déjà réduite (`speed.net` en auto)', () => {
+    states({ value: 0, movement: 'fixedOnly' });
+    const sheet = actor.system.movement.walk.rate;
+    const before = sheet.value;
+    sheet.value = 0;
+    try {
+      // Le mode reste montré, sa grille vide.
+      const walk = movementView(panel())!.find(({ mode }) => mode === 'walk');
+      expect(walk?.grid.potential).toBe(0);
+    } finally {
+      sheet.value = before;
+    }
   });
 });
 

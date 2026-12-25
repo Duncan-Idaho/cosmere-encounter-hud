@@ -7,6 +7,7 @@ interface Options {
   isStrikeAction?: boolean;
   parent?: object;
   system?: object;
+  uuid?: string;
 }
 
 /** Doublure d'une action du système, avec ce que le module en lit. */
@@ -16,12 +17,13 @@ export function fakeAction({
   isStrikeAction = false,
   parent = { documentName: 'Actor' },
   system = {},
+  uuid = `Item.${name}`,
 }: Options = {}): CosmereAction {
   return {
     id: name,
     name,
     img: `${name}.webp`,
-    uuid: `Item.${name}`,
+    uuid,
     isStrikeAction,
     parent,
     system: { activation: { type: 'utility', cost }, ...system },

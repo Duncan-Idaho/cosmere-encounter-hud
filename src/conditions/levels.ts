@@ -1,6 +1,7 @@
 // Les états du système dans l'onglet « états » d'Argon 5 et 6 : niveau d'un état cumulable (Épuisé) et
 // changement d'un clic, comme sur la fiche du système (composant des conditions de l'acteur). Argon 4 n'a
-// pas cet onglet : rien ne l'appelle en V13.
+// pas cet onglet : rien ne l'appelle en V13. Un niveau se change par le socle, qui fait écrire le MJ actif au besoin.
+import { ces, warnRefused } from '../enhanced-system';
 
 /** Ce que le système dit d'un état (`CONFIG.COSMERE.statuses.<id>`). */
 export interface CosmereStatus {
@@ -16,7 +17,7 @@ export interface ConditionEffect {
   stacks: number;
   /** Effet posé pour l'état lui-même (et non par un talent ou un objet). */
   isCondition: boolean;
-  update(data: { system: { stacks: number } }): Promise<unknown>;
+  uuid: string;
 }
 
 export interface ConditionActor {
@@ -65,14 +66,18 @@ export async function changeCondition(
   statusId: string,
   delta: number,
 ): Promise<void> {
+  if (!statusConfig(statusId)?.stackable) {
+    if (delta > 0) await actor.toggleStatusEffect(statusId);
+    return;
+  }
+  // L'effet posé pour l'état lui-même : celui d'un talent ou d'un objet n'est pas retiré d'ici.
   const own = actor.appliedEffects.find(
     (effect) => effect.isCondition && effect.statuses.has(statusId),
   );
-  if (statusConfig(statusId)?.stackable && own) {
-    const stacks = own.stacks + delta;
-    if (stacks > 0) await own.update({ system: { stacks } });
-    else await actor.toggleStatusEffect(statusId);
-  } else if (delta > 0) {
-    await actor.toggleStatusEffect(statusId);
-  }
+  if (delta < 0 && !own) return;
+  const result =
+    delta > 0
+      ? await ces().states.apply(actor, statusId, { levels: 1 })
+      : await ces().states.remove(actor, own!.uuid, { levels: 1 });
+  if (!result.ok) warnRefused(result.refused);
 }

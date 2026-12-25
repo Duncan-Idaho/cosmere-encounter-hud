@@ -6,7 +6,7 @@ import { fakeAction } from './fake-action';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
 import { fakeWeapon } from './fake-items';
-import { fakeStates } from './fake-states';
+import { fakeCes, modulesWith } from './fake-ces';
 
 const AE = 'cosmere-advanced-encounters';
 const ALLOWED = 'breathe-stormlight';
@@ -30,8 +30,6 @@ interface World {
   usability?: 'none' | 'warn' | 'block';
   force?: 'none' | 'gm' | 'all';
   isGM?: boolean;
-  /** `false` : sans Advanced Encounters ; `upstream` : sans API ; `old` : fork sans les fonctions des états. */
-  module?: 'fork' | 'old' | 'upstream' | false;
   conditions?: boolean;
   started?: boolean;
 }
@@ -41,24 +39,20 @@ function world({
   usability = 'warn',
   force = 'gm',
   isGM = false,
-  module = 'fork',
   conditions = true,
   started = true,
 }: World) {
   const me = combatant({ actorId: 'a', statuses, flags });
   const encounter = combat([me], { turn: 0, started });
-  const states = fakeStates({ enabled: conditions, started, allowed: ALLOWED });
-  const old = { registerMovement() {} };
-  const api = { fork: { ...old, ...states }, old, upstream: undefined };
+  const ces = fakeCes({ allowed: ALLOWED });
   const settings: Record<string, unknown> = {
     [`${AE}.checkActionUsability`]: usability,
+    [`${AE}.conditionsApplyToActions`]: conditions,
   };
   vi.stubGlobal('game', {
     combat: encounter,
     user: { isGM },
-    modules: {
-      get: (id: string) => (id === AE && module ? { active: true, api: api[module] } : undefined),
-    },
+    modules: modulesWith(ces, (id) => (id === AE ? { active: true } : undefined)),
     settings: {
       settings: new Map(Object.entries(settings)),
       get: (scope: string, key: string) =>
@@ -68,7 +62,7 @@ function world({
     tooltip: { deactivate: vi.fn() },
   });
   vi.stubGlobal('ui', {});
-  return { me, states };
+  return { me, ces };
 }
 
 async function buttonsOf(cost: string, actions = [fakeAction()]) {
@@ -147,9 +141,6 @@ describe('boutons d’action sous Unconscious', () => {
     ['sans l’état', {}],
     ['hors d’un combat démarré', { statuses: ['unconscious'], started: false }],
     ['réglage des états coupé', { statuses: ['unconscious'], conditions: false }],
-    ['Advanced Encounters d’amont', { statuses: ['unconscious'], module: 'upstream' }],
-    ['fork trop ancien', { statuses: ['unconscious'], module: 'old' }],
-    ['sans Advanced Encounters', { statuses: ['unconscious'], module: false }],
   ] as [string, World][])('inchangés %s', async (_, options) => {
     world(options);
     const [button] = await buttonsOf('act1');
@@ -163,60 +154,26 @@ describe('boutons d’action sous Unconscious', () => {
   });
 });
 
-describe('« Se relever »', () => {
-  const standUp = async (actions: ReturnType<typeof fakeAction>[] = []) =>
-    (await buttonsOf('free', actions)).find((button) => button.label.endsWith('.standUp'));
+describe('« Se relever », action du socle', () => {
+  const action = () =>
+    fakeAction({
+      name: 'Se relever',
+      uuid: 'Actor.a.Item.up',
+      cost: { type: 'fre', value: null },
+      system: { id: 'ces-stand-up' },
+    });
 
-  it('visible seulement sous Prone', async () => {
+  it('grisée debout, même hors d’un combat démarré et réglage des états coupé', async () => {
+    for (const options of [{}, { started: false }, { conditions: false }]) {
+      world(options);
+      const [button] = await buttonsOf('free', [action()]);
+      expect(button!.gray.grayed).toBe(true);
+    }
+  });
+
+  it('libre à terre, pendant son tour', async () => {
     world({ statuses: ['prone'] });
-    expect((await standUp())!.visible).toBe(true);
-    world({});
-    expect((await standUp())!.visible).toBe(false);
-  });
-
-  it.each(['restrained', 'immobilized', 'unconscious'])('caché sous %s', async (status) => {
-    world({ statuses: ['prone', status] });
-    expect((await standUp())!.visible).toBe(false);
-  });
-
-  it.each([
-    ['hors d’un combat démarré', { started: false }],
-    ['réglage des états coupé', { conditions: false }],
-  ] as [string, World][])('caché %s', async (_, options) => {
-    world({ statuses: ['prone'], ...options });
-    expect((await standUp())!.visible).toBe(false);
-  });
-
-  it.each(['upstream', 'old', false] as const)(
-    'absent, Advanced Encounters : %s',
-    async (module) => {
-      world({ statuses: ['prone'], module });
-      expect(await standUp()).toBeUndefined();
-    },
-  );
-
-  it('relève le combattant de l’acteur', async () => {
-    const { me, states } = world({ statuses: ['prone'] });
-    await (await standUp())!._onLeftClick();
-    expect(states.standUp).toHaveBeenCalledExactlyOnceWith(me);
-  });
-
-  it('ne fait rien si l’état est parti entre-temps', async () => {
-    const { me, states } = world({ statuses: ['prone'] });
-    const button = (await standUp())!;
-    me.actor!.statuses.clear();
-    await button._onLeftClick();
-    expect(states.standUp).not.toHaveBeenCalled();
-  });
-
-  it('laisse la place à l’action d’Advanced Cards, et revient quand elle part', async () => {
-    world({ statuses: ['prone'] });
-    const actions = [
-      fakeAction({ cost: { type: 'fre', value: null }, system: { id: 'cac-stand-up' } }),
-    ];
-    const button = (await standUp(actions))!;
-    expect(button.visible).toBe(false);
-    actions.pop();
-    expect(button.visible).toBe(true);
+    const [button] = await buttonsOf('free', [action()]);
+    expect(button!.gray).toEqual({ grayed: false, usable: true });
   });
 });

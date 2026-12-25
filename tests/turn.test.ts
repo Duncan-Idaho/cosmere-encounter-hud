@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actionButtonState,
   actorCombatants,
@@ -11,12 +11,18 @@ import {
   turnEntry,
 } from '../src/combat/turn';
 import { combat, combatant } from './fake-combat';
+import { fakeCes, modulesWith, STATUS_EFFECTS } from './fake-ces';
 
 const pcFast = () => combatant({ type: 'character', turnSpeed: 'fast' });
 const npcFast = () => combatant({ type: 'adversary', turnSpeed: 'fast' });
 const pcSlow = () => combatant({ type: 'character', turnSpeed: 'slow' });
 const npcSlow = () => combatant({ type: 'adversary', turnSpeed: 'slow' });
 const onePerPhase = () => [pcFast(), npcFast(), pcSlow(), npcSlow()];
+
+beforeEach(() => {
+  vi.stubGlobal('game', { modules: modulesWith(fakeCes()), i18n: { localize: (k: string) => k } });
+  vi.stubGlobal('CONFIG', { statusEffects: STATUS_EFFECTS });
+});
 
 describe('ordre des phases', () => {
   it('range PJ rapides, PNJ rapides, PJ lents, PNJ lents', () => {

@@ -3,6 +3,7 @@ import { defineStrikePanel, defineWeaponSetsClass } from '../src/argon/weapons';
 import type { HeldItem } from '../src/types/cosmere';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeWeapon } from './fake-items';
+import { fakeCes, modulesWith } from './fake-ces';
 
 const notify = { warn: vi.fn(), info: vi.fn() };
 const argonUi = { _actor: null as unknown, refresh: vi.fn() };
@@ -10,6 +11,7 @@ const argonUi = { _actor: null as unknown, refresh: vi.fn() };
 beforeEach(() => {
   vi.stubGlobal('ui', { notifications: notify, ARGON: argonUi });
   vi.stubGlobal('game', {
+    modules: modulesWith(fakeCes()),
     tooltip: { deactivate: vi.fn() },
     settings: { get: () => 'gm' },
     i18n: {

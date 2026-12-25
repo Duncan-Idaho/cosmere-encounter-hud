@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineTurnPanel, watchTurn } from '../src/argon/turn-panel';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { combat, combatant } from './fake-combat';
+import { fakeCes, modulesWith, STATUS_EFFECTS } from './fake-ces';
 
 interface Button {
   label: string;
@@ -24,7 +25,11 @@ const setup = (
   game.i18n = { localize: (text: string) => text, format: (text: string) => text };
 };
 
-beforeEach(() => vi.stubGlobal('game', game));
+beforeEach(() => {
+  game.modules = modulesWith(fakeCes());
+  vi.stubGlobal('game', game);
+  vi.stubGlobal('CONFIG', { statusEffects: STATUS_EFFECTS });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 /** Les boutons du panneau, posés sur l'acteur « a » (Argon donne `actor` et `token`). */
@@ -275,7 +280,7 @@ describe('rafraîchissement (F5)', () => {
 
 describe('tour rapide interdit (Surprised, Unconscious)', () => {
   const settings = (usability?: string) => {
-    game.modules = { get: () => ({ active: usability !== undefined }) };
+    game.modules = modulesWith(fakeCes(), () => ({ active: usability !== undefined }));
     game.settings = {
       settings: new Map([['cosmere-advanced-encounters.checkActionUsability', {}]]),
       get: (scope: string) => (scope === 'cosmere-advanced-encounters' ? usability : 'gm'),
@@ -337,7 +342,7 @@ describe('tour rapide interdit (Surprised, Unconscious)', () => {
   it('sans Advanced Encounters : grisé, jamais bloqué ni averti', async () => {
     const me = combatant({ actorId: 'a', turnSpeed: 'slow', statuses: ['surprised'] });
     setup(combat([me]), { isGM: true });
-    game.modules = { get: () => undefined };
+    game.modules = modulesWith(fakeCes());
     const { speed } = await buttons();
     await speed._onLeftClick();
     expect(speed.grayed).toBe(true);

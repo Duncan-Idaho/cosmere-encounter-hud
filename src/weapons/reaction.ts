@@ -9,7 +9,7 @@ import {
   type TurnActor,
   type TurnRights,
 } from '../combat/turn';
-import { forbiddenByStatus } from '../conditions/encounters';
+import { forbiddenFor } from '../conditions/states';
 import { ENCOUNTERS_ID, SYSTEM_ID } from '../constants';
 import type { ArmedActor, CosmereCombat, CosmereCombatant, HeldItem } from '../types/cosmere';
 import { isAdversaryAttack } from './reactive';
@@ -83,12 +83,12 @@ export function strikeMode({
   allowed?: boolean;
 }): StrikeMode {
   if (!allowed || !combat?.started || !combatant) return 'normal';
-  if (forbiddenByStatus(combatant, strike)) return 'normal';
+  if (forbiddenFor(combatant, strike)) return 'normal';
   // Le fork la retient pour tous les clients et après un rechargement ; `owed`, avant sa réservation ou sans suivi.
   if (owed || reservedByFork(combatant)) return 'owed';
   if (!reaction || isCurrent(combat, combatant)) return 'normal';
   // Une réaction disponible et permise par les états : comme le grisé du bouton Reactive Strike.
-  const forbidden = forbiddenByStatus(combatant, reaction);
+  const forbidden = forbiddenFor(combatant, reaction);
   return actionButtonState('reaction', combat, combatant, rights, { item: reaction, forbidden })
     .grayed
     ? 'normal'

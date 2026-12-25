@@ -62,10 +62,7 @@
   "cosmere-encounter-hud.weapons.refused.handsFull": "Jeu d'armes refusé : pas de main libre avec {names} en main. Déséquipez-le d'abord dans la fiche.",
   "cosmere-encounter-hud.tooltip.hide": "Masquer l’action",
   "cosmere-encounter-hud.actions.restore": "Restaurer les actions",
-  "cosmere-encounter-hud.actions.standUp": "Se relever",
   "cosmere-encounter-hud.turn.barred": "{state} : pas de tour rapide",
-  "cosmere-encounter-hud.turn.state.surprised": "Surpris",
-  "cosmere-encounter-hud.turn.state.unconscious": "Inconscient",
   "cosmere-encounter-hud.turn.done": "Tour terminé",
   "cosmere-encounter-hud.turn.doneFast": "Tour rapide terminé",
   "cosmere-encounter-hud.turn.doneSlow": "Tour lent terminé",
@@ -84,5 +81,8 @@
   "cosmere-encounter-hud.strike.noReactive": "Reactive Strike : ni arme de mêlée en main, ni attaque à mains nues, ni attaque à 1 action avec une allonge. Rien n’a été dépensé.",
   "cosmere-encounter-hud.tooltip.reaction": "Réaction",
   "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike : 1 réaction, {focus} focalisation",
-  "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike déjà payée"
+  "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike déjà payée",
+  "cosmere-encounter-hud.warning.missingEnhancedSystem": "Encounter HUD exige Cosmere Enhanced System, qui n’est pas actif. Installez-le et activez-le : {manifest}",
+  "cosmere-encounter-hud.warning.noGM": "Aucun MJ n’est connecté : ce changement en demande un.",
+  "cosmere-encounter-hud.warning.immune": "Ce personnage est immunisé à cet état."
 }

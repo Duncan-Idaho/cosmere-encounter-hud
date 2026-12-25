@@ -1,16 +1,9 @@
 import { MODULE_ID } from '../constants';
-import {
-  actorCombatants,
-  type NoFastTurnStatus,
-  speedButtonState,
-  turnButtonState,
-  turnEntry,
-} from '../combat/turn';
+import { actorCombatants, speedButtonState, turnButtonState, turnEntry } from '../combat/turn';
 import type { ArgonActionPanel, ArgonComponent, ArgonCoreHud } from '../types/argon';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 import { turnRights } from '../settings';
 import { refreshActionGray } from './action-gray';
-import type { CostPanel } from './action-panels';
 import { scheduleBarFit } from './bar';
 
 const key = (name: string) => `${MODULE_ID}.turn.${name}`;
@@ -71,17 +64,15 @@ export function defineTurnPanel(coreHud: ArgonCoreHud) {
   }
 
   /** Pourquoi le tour rapide est interdit : le nom de l'état. */
-  function barredTooltip(status: NoFastTurnStatus | undefined): string {
-    if (!status) return '';
-    const i18n = game.i18n!;
-    return i18n.format(key('barred'), { state: i18n.localize(key(`state.${status}`)) });
+  function barredTooltip(state: string | undefined): string {
+    return state === undefined ? '' : game.i18n!.format(key('barred'), { state });
   }
 
   /** Clic forcé malgré l'interdit (réglage permissif) : l'avertissement d'Advanced Encounters. */
-  function warnBarred(status: NoFastTurnStatus | undefined) {
-    if (!status || turnRights().usability !== 'warn') return;
+  function warnBarred(state: string | undefined) {
+    if (state === undefined || turnRights().usability !== 'warn') return;
     (ui as unknown as { notifications: { warn(message: string): void } }).notifications.warn(
-      barredTooltip(status),
+      barredTooltip(state),
     );
   }
 
@@ -260,8 +251,6 @@ export function watchTurn(panelClass: TurnPanelClass): void {
     refreshActionGray(argon?.itemButtons ?? []);
     for (const panel of argon?.components?.main ?? []) {
       if (panel instanceof panelClass) void (panel as InstanceType<TurnPanelClass>).refresh();
-      // HUD fermé : Argon garde ses composants, sans acteur.
-      else if (argon?._actor) void (panel as Partial<CostPanel>).refreshStandUp?.();
     }
   };
   const schedule = () => {
@@ -275,8 +264,13 @@ export function watchTurn(panelClass: TurnPanelClass): void {
   Hooks.on('createCombatant', schedule);
   Hooks.on('updateCombatant', schedule);
   Hooks.on('deleteCombatant', schedule);
-  // Les états sont des effets de l'acteur : le tour rapide et les actions interdits, et « Se relever », les suivent.
+  // Les états sont des effets de l'acteur : le tour rapide et les actions interdits les suivent.
   Hooks.on('createActiveEffect', schedule);
   Hooks.on('updateActiveEffect', schedule);
   Hooks.on('deleteActiveEffect', schedule);
+  // Le socle annonce aussi ce qui vient d'un objet ou d'une autre voie.
+  (Hooks as unknown as { on(name: string, callback: () => void): void }).on(
+    'cosmere-enhanced-system.stateChange',
+    schedule,
+  );
 }

@@ -7,7 +7,14 @@ import { registerRefreshHooks } from './argon/refresh';
 import { registerArgon } from './argon/register';
 import { refuseCompactStyle } from './argon/style';
 import { watchTooltipHover } from './argon/tooltip-hover';
-import { ENCOUNTERS_ID, ENCOUNTERS_MANIFEST, MODULE_ID, SYSTEM_ID } from './constants';
+import {
+  ENCOUNTERS_ID,
+  ENCOUNTERS_MANIFEST,
+  ENHANCED_SYSTEM_ID,
+  ENHANCED_SYSTEM_MANIFEST,
+  MODULE_ID,
+  SYSTEM_ID,
+} from './constants';
 import { watchTravel } from './movement/track';
 import { registerSettings } from './settings';
 
@@ -44,6 +51,14 @@ Hooks.once('ready', () => {
   }
   const encounters = game.modules!.get(ENCOUNTERS_ID) as
     { version?: string; api?: object } | undefined;
+  // Foundry n'installe pas une dépendance ajoutée par une mise à jour : le dire, au lieu d'un HUD vide.
+  if (game.system!.id === SYSTEM_ID && !game.modules!.get(ENHANCED_SYSTEM_ID)?.active) {
+    notifications.warn(`${MODULE_ID}.warning.missingEnhancedSystem`, {
+      localize: true,
+      format: { manifest: ENHANCED_SYSTEM_MANIFEST },
+      permanent: true,
+    });
+  }
   if (game.system!.id === SYSTEM_ID && encountersUnsupported(encounters)) {
     notifications.warn(`${MODULE_ID}.warning.encountersUnsupported`, {
       localize: true,

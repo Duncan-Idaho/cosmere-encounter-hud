@@ -14,7 +14,7 @@ import type { ArmedActor, HeldItem } from '../src/types/cosmere';
 import type { TurnRights } from '../src/combat/turn';
 import { combat, combatant } from './fake-combat';
 import { fakeWeapon } from './fake-items';
-import { fakeStates } from './fake-states';
+import { fakeCes, modulesWith } from './fake-ces';
 
 const rights: TurnRights = { isGM: false, force: 'gm' };
 
@@ -64,8 +64,9 @@ describe('identifiants', () => {
 });
 
 describe('strikeMode', () => {
-  const encounters = (api: object) => vi.stubGlobal('game', { modules: { get: () => ({ api }) } });
-  beforeEach(() => encounters({}));
+  const states = (allowed?: string) =>
+    vi.stubGlobal('game', { modules: modulesWith(fakeCes({ allowed })) });
+  beforeEach(() => states());
   afterEach(() => vi.unstubAllGlobals());
 
   const mode = (
@@ -101,9 +102,6 @@ describe('strikeMode', () => {
     expect(mode(combatant({ flags: reactions(1) }), { reaction: null })).toBe('normal');
     expect(mode(combatant({ flags: reactions(1) }), { started: false })).toBe('normal');
     const out = combatant({ flags: reactions(1), statuses: ['unconscious'] });
-    // Sans les fonctions du fork, rien n'est interdit.
-    expect(mode(out)).toBe('reaction');
-    encounters(fakeStates());
     expect(mode(out)).toBe('normal');
     expect(strikeMode({ combat: null, combatant: null, rights, reaction: reactive })).toBe(
       'normal',
@@ -132,7 +130,6 @@ describe('strikeMode', () => {
   it('une Reactive Strike déjà payée laisse la frappe due, même sans réaction', () => {
     expect(mode(combatant({ flags: reactions(0) }), { owed: true })).toBe('owed');
     const out = combatant({ flags: reactions(0), statuses: ['unconscious'] });
-    encounters(fakeStates());
     expect(mode(out, { owed: true })).toBe('normal');
   });
 });

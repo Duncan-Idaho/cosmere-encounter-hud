@@ -9,11 +9,10 @@ import {
   type ModeGrid,
 } from '../movement/grid';
 import { previewDistances, type PlannedMovement } from '../movement/preview';
-import { effectiveSpeed } from '../conditions/encounters';
+import { speeds as stateSpeeds } from '../conditions/states';
 import { TRAVEL_FLAG } from '../movement/track';
 import { readTravel, travelByMode } from '../movement/travel';
 import type { ArgonComponent, ArgonCoreHud } from '../types/argon';
-import type { CosmereCombatant } from '../types/cosmere';
 import { currentTurn } from './turn-panel';
 
 export interface ModeView {
@@ -52,13 +51,6 @@ function modeLabel(mode: string): string {
   return label ? game.i18n!.localize(label) : mode;
 }
 
-/** Les vitesses après les états, comme Advanced Encounters les comptera. */
-function effectiveRates(rates: Distances, combatant: CosmereCombatant): Distances {
-  return Object.fromEntries(
-    Object.entries(rates).map(([mode, rate]) => [mode, effectiveSpeed(combatant, mode, rate ?? 0)]),
-  );
-}
-
 /** Ce que montre la grille ; `null` hors d'un combat démarré où se trouve l'acteur. */
 export function movementView(
   component: ArgonComponent,
@@ -70,8 +62,13 @@ export function movementView(
   const token = component.token as MovingToken | null | undefined;
 
   const movement = (component.actor as unknown as MovingActor).system.movement ?? {};
-  const rates: Distances = Object.fromEntries(
+  const sheet: Distances = Object.fromEntries(
     Object.entries(movement).map(([mode, data]) => [mode, data?.rate?.value ?? 0]),
+  );
+  // Comme Advanced Encounters les comptera. La fiche peut être déjà réduite : les modes se lisent avant les états.
+  const { base: rates, net: speeds } = stateSpeeds(
+    component.actor as object,
+    sheet as Record<string, number>,
   );
   const traveled = travelByMode(readTravel(combatant.getFlag(MODULE_ID, TRAVEL_FLAG)));
   const budget = (combatant.getFlag(ENCOUNTERS_ID, 'remainingMovementFromLastAction') ??
@@ -79,8 +76,6 @@ export function movementView(
   const actions = remainingActions(combatant);
   const unit = token?.document.parent?.grid?.distance ?? 5;
   const active = token?.document.movementAction ?? 'walk';
-
-  const speeds = effectiveRates(rates, combatant);
 
   // Les modes montrés sont ceux de la fiche : un état qui annule la vitesse vide la grille sans la retirer.
   return movementModes({ rates, traveled, budget }).map((mode) => ({
@@ -297,6 +292,7 @@ export function watchMovement(panelClass: MovementPanelClass): void {
     'createActiveEffect',
     'updateActiveEffect',
     'deleteActiveEffect',
+    'cosmere-enhanced-system.stateChange',
   ]) {
     hooks.on(name, schedule);
   }

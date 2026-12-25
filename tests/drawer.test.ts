@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDrawerPanel, watchDrawer } from '../src/argon/drawer';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeActor, fakeConfig, localize } from './fake-cosmere';
+import { fakeCes, modulesWith } from './fake-ces';
 
 interface Cell {
   label: string;
@@ -261,10 +262,17 @@ describe('onglet des états (Argon 5 et 6)', () => {
     vi.stubGlobal('CONFIG', {
       COSMERE: { ...fakeConfig(), statuses: { exhausted: { stackable: true } } },
     });
-    const update = vi.fn();
+    const ces = fakeCes();
+    vi.stubGlobal('game', { i18n: { localize }, modules: modulesWith(ces) });
+    const effect = {
+      statuses: new Set(['exhausted']),
+      stacks: 2,
+      isCondition: true,
+      uuid: 'Effect.x',
+    };
     const actor = {
       statuses: new Set(['exhausted']),
-      appliedEffects: [{ statuses: new Set(['exhausted']), stacks: 2, isCondition: true, update }],
+      appliedEffects: [effect],
       toggleStatusEffect: vi.fn(),
     };
     const Panel = createDrawerPanel(asCoreHud(fakeCoreHud()).ARGON.DRAWER);
@@ -276,7 +284,7 @@ describe('onglet des états (Argon 5 et 6)', () => {
 
     expect(Number(panel.getConditionLevel({ id: 'exhausted' })!.value)).toBe(2);
     await panel.changeCondition({ id: 'exhausted' }, -1);
-    expect(update).toHaveBeenCalledWith({ system: { stacks: 1 } });
+    expect(ces.states.remove).toHaveBeenCalledWith(actor, 'Effect.x', { levels: 1 });
   });
 
   it('ne fait rien sans acteur : rendu fini après la fermeture du HUD', async () => {

@@ -2,6 +2,7 @@
  * Règles du tour avec Advanced Encounters, sans effet de bord. Pas d'initiative : les combattants
  * jouent par phases (PJ rapides, PNJ rapides, PJ lents, PNJ lents), dans l'ordre voulu à l'intérieur.
  */
+import { noFastTurnReason } from '../conditions/states';
 import { ENCOUNTERS_ID } from '../constants';
 import type { CosmereCombat, CosmereCombatant } from '../types/cosmere';
 
@@ -58,16 +59,6 @@ export interface TurnRights {
   usability?: UsabilityMode;
 }
 
-/** États qui interdisent le tour rapide (règles : Surprised et Unconscious). */
-export const NO_FAST_TURN_STATUSES = ['surprised', 'unconscious'] as const;
-export type NoFastTurnStatus = (typeof NO_FAST_TURN_STATUSES)[number];
-
-/** L'état qui interdit le tour rapide à ce combattant, s'il en a un. */
-export function noFastTurnStatus(combatant: CosmereCombatant): NoFastTurnStatus | null {
-  const statuses = combatant.actor?.statuses;
-  return NO_FAST_TURN_STATUSES.find((id) => statuses?.has(id)) ?? null;
-}
-
 export const mayForce = ({ isGM, force }: TurnRights): boolean =>
   force === 'all' || (force === 'gm' && isGM);
 
@@ -84,8 +75,8 @@ const mayAct = (combatant: CosmereCombatant, { isGM }: TurnRights) => isGM || co
 export interface ButtonState {
   /** Aspect : grisé quand l'action est impossible ou déconseillée. */
   grayed: boolean;
-  /** Grisé parce que le combattant n'a pas droit au tour rapide (infobulle, avertissement au clic). */
-  barredBy?: NoFastTurnStatus;
+  /** Grisé parce que le combattant n'a pas droit au tour rapide : ce qui l'en prive (infobulle, avertissement). */
+  barredBy?: string;
   /** Le clic agit : permis par les règles, ou forcé par le réglage. */
   usable: boolean;
 }
@@ -108,7 +99,7 @@ export function turnButtonState(
     return { phase: 'done', grayed: true, usable: owner && combat.started && mayForce(rights) };
   }
   const allowed = canStartTurn(combat, combatant);
-  const barredBy = combatant.turnSpeed === 'fast' ? noFastTurnStatus(combatant) : null;
+  const barredBy = combatant.turnSpeed === 'fast' ? noFastTurnReason(combatant.actor) : null;
   return {
     phase: 'start',
     grayed: !allowed || !!barredBy,
@@ -143,8 +134,8 @@ export function speedButtonState(
 ): ButtonState | null {
   if (combatant.isBoss) return null;
   const allowed = canToggleSpeed(combat, combatant);
-  // Passer en rapide : interdit sous Surprised ou Unconscious.
-  const barredBy = combatant.turnSpeed === 'slow' ? noFastTurnStatus(combatant) : null;
+  // Passer en rapide : un état peut l'interdire.
+  const barredBy = combatant.turnSpeed === 'slow' ? noFastTurnReason(combatant.actor) : null;
   return {
     grayed: !allowed || !!barredBy,
     ...(barredBy ? { barredBy } : {}),
