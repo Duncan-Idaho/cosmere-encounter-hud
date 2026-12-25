@@ -62,10 +62,7 @@
   "cosmere-encounter-hud.weapons.refused.handsFull": "Weapon set refused: no free hand while holding {names}. Unequip it from the sheet first.",
   "cosmere-encounter-hud.tooltip.hide": "Hide action",
   "cosmere-encounter-hud.actions.restore": "Restore actions",
-  "cosmere-encounter-hud.actions.standUp": "Stand up",
   "cosmere-encounter-hud.turn.barred": "{state}: no fast turn",
-  "cosmere-encounter-hud.turn.state.surprised": "Surprised",
-  "cosmere-encounter-hud.turn.state.unconscious": "Unconscious",
   "cosmere-encounter-hud.turn.done": "Turn over",
   "cosmere-encounter-hud.turn.doneFast": "Fast turn over",
   "cosmere-encounter-hud.turn.doneSlow": "Slow turn over",
@@ -84,5 +81,8 @@
   "cosmere-encounter-hud.strike.noReactive": "Reactive Strike: no melee weapon in hand, no unarmed attack and no 1-action attack with a reach. Nothing was spent.",
   "cosmere-encounter-hud.tooltip.reaction": "Reaction",
   "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike: 1 reaction, {focus} focus",
-  "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike already paid"
+  "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike already paid",
+  "cosmere-encounter-hud.warning.missingEnhancedSystem": "Encounter HUD requires Cosmere Enhanced System, which is not active. Install and enable it: {manifest}",
+  "cosmere-encounter-hud.warning.noGM": "No GM is connected: this change needs one.",
+  "cosmere-encounter-hud.warning.immune": "This character is immune to that condition."
 }

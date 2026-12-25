@@ -42,14 +42,7 @@ describe('argonTooOld', () => {
 
 describe('encountersUnsupported', () => {
   const fn = () => undefined;
-  const fork = {
-    registerMovement: fn,
-    registerActionFilter: fn,
-    getForbiddingStatus: fn,
-    canStandUp: fn,
-    standUp: fn,
-    getSpeed: fn,
-  };
+  const fork = { registerActionFilter: fn, addActionGroup: fn, getRemainingReactions: fn };
 
   it('accepte le fork qui a toute l’API employée', () => {
     expect(encountersUnsupported({ api: fork })).toBe(false);
@@ -58,7 +51,7 @@ describe('encountersUnsupported', () => {
   it('refuse l’original, un fork trop ancien et un module absent', () => {
     expect(encountersUnsupported({})).toBe(true);
     expect(encountersUnsupported({ api: { registerMovement: fn } })).toBe(true);
-    expect(encountersUnsupported({ api: { ...fork, getSpeed: undefined } })).toBe(true);
+    expect(encountersUnsupported({ api: { ...fork, addActionGroup: undefined } })).toBe(true);
     expect(encountersUnsupported(undefined)).toBe(true);
   });
 });

@@ -17,15 +17,8 @@ export function replaceModuleCheck(coreHud: Pick<ArgonCoreHud, 'prototype'> | un
   return true;
 }
 
-/** Ce que le HUD emploie du fork d'Advanced Encounters (1.3.1.19). */
-const ENCOUNTERS_API = [
-  'registerMovement',
-  'registerActionFilter',
-  'getForbiddingStatus',
-  'canStandUp',
-  'standUp',
-  'getSpeed',
-];
+/** Des fonctions du fork d'Advanced Encounters, gardées par sa 2.0. */
+const ENCOUNTERS_API = ['registerActionFilter', 'addActionGroup', 'getRemainingReactions'];
 
 /**
  * L'Advanced Encounters d'origine a l'identifiant du fork : Foundry signale sa version insuffisante mais le laisse

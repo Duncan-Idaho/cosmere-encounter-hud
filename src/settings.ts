@@ -13,7 +13,7 @@ export function turnRights(): TurnRights {
 }
 
 /** Un réglage d'Advanced Encounters ; `undefined` sans le module, ou s'il n'a pas ce réglage. */
-function encountersSetting(key: string): unknown {
+export function encountersSetting(key: string): unknown {
   const settings = game.settings as unknown as
     { settings?: Map<string, unknown>; get(scope: string, key: string): unknown } | undefined;
   if (

@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   // Ont leur configuration : l'essai d'une release publiée, et le monde réaliste (modules de règles).
-  testIgnore: ['release/**', 'realistic/**'],
+  testIgnore: ['release/**', 'realistic/**', 'init/**'],
   // L'instance vient du service de bancs (tests/e2e/kit/BANCS.md).
   globalSetup: './tests/e2e/global-setup.ts',
   // Un seul monde partagé : les essais passent un par un.

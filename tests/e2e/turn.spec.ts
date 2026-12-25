@@ -223,9 +223,13 @@ test('le MJ force l’un ou l’autre tour du boss', async ({ gm }) => {
 
 /** Nombre de boutons d'action grisés et non grisés dans le panneau d'un coût. */
 async function grayCount(page: Page, cost: string) {
-  const buttons = page.locator(`.cosmere-cost-${cost} .item-button`);
-  const total = await buttons.count();
-  const grayed = await page.locator(`.cosmere-cost-${cost} .item-button.ceh-grayed`).count();
+  // Les actions du socle qui exigent quelque chose (être à terre, inconscient, soigneur) restent grisées pendant le tour.
+  const own = { hasNotText: /Stand Up|Regain Consciousness|Treat \(Medicine\)/ };
+  const total = await page.locator(`.cosmere-cost-${cost} .item-button`).filter(own).count();
+  const grayed = await page
+    .locator(`.cosmere-cost-${cost} .item-button.ceh-grayed`)
+    .filter(own)
+    .count();
   return { total, grayed };
 }
 

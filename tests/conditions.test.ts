@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changeCondition, conditionLevel } from '../src/conditions/levels';
 import type { ConditionActor, ConditionEffect } from '../src/conditions/levels';
+import { fakeCes, modulesWith, type FakeCes } from './fake-ces';
 
 const STATUSES = {
   exhausted: { label: 'X', stackable: true, stacksDisplayTransform: (n: number) => (-n).toFixed() },
@@ -8,15 +9,7 @@ const STATUSES = {
 };
 
 function effect(status: string, stacks: number, isCondition = true): ConditionEffect {
-  const e: ConditionEffect = {
-    statuses: new Set([status]),
-    stacks,
-    isCondition,
-    update: vi.fn(async (data: { system: { stacks: number } }) => {
-      e.stacks = data.system.stacks;
-    }),
-  };
-  return e;
+  return { statuses: new Set([status]), stacks, isCondition, uuid: `Effect.${status}` };
 }
 
 function actor(effects: ConditionEffect[]): ConditionActor {
@@ -27,7 +20,16 @@ function actor(effects: ConditionEffect[]): ConditionActor {
   };
 }
 
-beforeEach(() => vi.stubGlobal('CONFIG', { COSMERE: { statuses: STATUSES } }));
+let ces: FakeCes;
+const warn = vi.fn();
+
+beforeEach(() => {
+  ces = fakeCes();
+  warn.mockClear();
+  vi.stubGlobal('CONFIG', { COSMERE: { statuses: STATUSES } });
+  vi.stubGlobal('game', { modules: modulesWith(ces), i18n: { localize: (key: string) => key } });
+  vi.stubGlobal('ui', { notifications: { warn } });
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('niveau d’un état', () => {
@@ -69,35 +71,30 @@ describe('changement d’un état', () => {
     expect(target.toggleStatusEffect).not.toHaveBeenCalled();
   });
 
-  it('pose un état cumulable absent, au premier niveau', async () => {
+  it('pose un état cumulable absent par le socle, au premier niveau', async () => {
     const target = actor([]);
     await changeCondition(target, 'exhausted', 1);
-    expect(target.toggleStatusEffect).toHaveBeenCalledWith('exhausted');
-  });
-
-  it('monte et descend le cumul de l’effet de l’état', async () => {
-    const own = effect('exhausted', 2);
-    const target = actor([own]);
-    await changeCondition(target, 'exhausted', 1);
-    expect(own.update).toHaveBeenCalledWith({ system: { stacks: 3 } });
-    await changeCondition(target, 'exhausted', -1);
-    expect(own.update).toHaveBeenLastCalledWith({ system: { stacks: 2 } });
+    expect(ces.states.apply).toHaveBeenCalledWith(target, 'exhausted', { levels: 1 });
     expect(target.toggleStatusEffect).not.toHaveBeenCalled();
   });
 
-  it('retire l’état quand le cumul tombe à zéro', async () => {
-    const own = effect('exhausted', 1);
-    const target = actor([own]);
+  it('monte et descend d’un niveau par le socle', async () => {
+    const target = actor([effect('exhausted', 2)]);
+    await changeCondition(target, 'exhausted', 1);
+    expect(ces.states.apply).toHaveBeenCalledWith(target, 'exhausted', { levels: 1 });
     await changeCondition(target, 'exhausted', -1);
-    expect(own.update).not.toHaveBeenCalled();
-    expect(target.toggleStatusEffect).toHaveBeenCalledWith('exhausted');
+    expect(ces.states.remove).toHaveBeenCalledWith(target, 'Effect.exhausted', { levels: 1 });
   });
 
   it('ne touche pas un cumul venu d’un autre effet (talent, objet)', async () => {
-    const other = effect('exhausted', 2, false);
-    const target = actor([other]);
-    await changeCondition(target, 'exhausted', 1);
-    expect(other.update).not.toHaveBeenCalled();
-    expect(target.toggleStatusEffect).toHaveBeenCalledWith('exhausted');
+    const target = actor([effect('exhausted', 2, false)]);
+    await changeCondition(target, 'exhausted', -1);
+    expect(ces.states.remove).not.toHaveBeenCalled();
+  });
+
+  it.each(['noGM', 'immune'] as const)('dit au joueur un refus : %s', async (refused) => {
+    ces.states.apply.mockResolvedValue({ ok: false, refused } as never);
+    await changeCondition(actor([]), 'exhausted', 1);
+    expect(warn).toHaveBeenCalledWith(`cosmere-encounter-hud.warning.${refused}`);
   });
 });

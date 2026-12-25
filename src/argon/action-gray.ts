@@ -1,5 +1,5 @@
-import { actionButtonState, type ButtonState } from '../combat/turn';
-import { forbiddenByStatus } from '../conditions/encounters';
+import { actionButtonState, mayForce, type ButtonState } from '../combat/turn';
+import { refusalOf } from '../conditions/states';
 import { turnRights } from '../settings';
 import type { ArgonComponent } from '../types/argon';
 import { currentTurn } from './turn-panel';
@@ -11,10 +11,16 @@ export function actionGray(
   item: object | null | undefined,
 ): ButtonState {
   const turn = currentTurn(component);
-  return actionButtonState(cost, turn?.combat, turn?.combatant, turnRights(), {
+  const rights = turnRights();
+  const refusal = refusalOf(turn?.combatant.actor ?? component.actor, item);
+  const state = actionButtonState(cost, turn?.combat, turn?.combatant, rights, {
     item,
-    forbidden: forbiddenByStatus(turn?.combatant, item),
+    forbidden: !!refusal,
   });
+  // Ce que l'action exige vaut aussi hors combat ; un état interdit seulement en combat, comme avant.
+  return refusal === 'requirement' && !state.grayed
+    ? { grayed: true, usable: mayForce(rights) }
+    : state;
 }
 
 /** Redonne leur aspect aux boutons d'action et de frappe, ceux du tiroir +N compris, sans redessin. */

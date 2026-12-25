@@ -2,14 +2,16 @@
 // vérifiée, puis liés.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const TAR = path.join(process.env.SystemRoot ?? '', 'System32', 'tar.exe');
 
 /** Advanced Encounters visé par les bancs : la dernière release du fork. */
-export const FORK_VERSION = '1.3.1.19';
+export const FORK_VERSION = '1.9.0.2';
+/** Le socle visé : la dernière release de Cosmere Enhanced System. */
+export const CES_VERSION = '1.0.0';
 
 const PACKAGES = {
   quench: {
@@ -18,7 +20,11 @@ const PACKAGES = {
   },
   fork: {
     url: `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-${FORK_VERSION}/cosmere-advanced-encounters-release-${FORK_VERSION}.zip`,
-    sha256: 'b542e176558a6f650deb5f5040c6147832229b644c9be098aaf6a70c43855cea',
+    sha256: 'c29fa5209015cbc9b1e7576a3f3491063e1509badacf744c7e465ee8b46f59b1',
+  },
+  ces: {
+    url: `https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/download/v${CES_VERSION}/module.zip`,
+    sha256: '5ce6d1543844644c939e28d3ccead4b75b3ecc9d96856c9fcb30312e37fadd08',
   },
   // V14 seulement, avec `E2E_ARGON=6` : l'instance du service a Argon 5.
   argon6: {
@@ -53,3 +59,15 @@ export async function fetchPackage(name: keyof typeof PACKAGES): Promise<string>
 /** Quench : son zip publié contient le module dans `dist/`. */
 export const fetchQuench = async (): Promise<string> =>
   path.join(await fetchPackage('quench'), 'dist');
+
+/**
+ * Une copie neuve du socle par génération de Foundry : Foundry écrit dans son compendium, et partagée entre la 13 et la
+ * 14, elle perd ses effets.
+ */
+export async function fetchCes(generation: string): Promise<string> {
+  const source = await fetchPackage('ces');
+  const copy = path.resolve('.cache', `ces-g${generation}`);
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(source, copy, { recursive: true });
+  return copy;
+}

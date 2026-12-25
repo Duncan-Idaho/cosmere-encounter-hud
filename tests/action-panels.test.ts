@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineActionPanels, defineMoreButton } from '../src/argon/action-panels';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeAction } from './fake-action';
+import { fakeCes, modulesWith } from './fake-ces';
 
 interface Component {
   cosmereCost: string;
@@ -23,6 +24,7 @@ interface Component {
 
 beforeEach(() =>
   vi.stubGlobal('game', {
+    modules: modulesWith(fakeCes()),
     settings: { get: () => ({}) },
     i18n: { localize: (key: string) => key },
   }),
@@ -51,6 +53,7 @@ function stubFoundry(argon: object = {}) {
   const deactivate = vi.fn();
   vi.stubGlobal('ui', { ARGON: argon });
   vi.stubGlobal('game', {
+    modules: modulesWith(fakeCes()),
     tooltip: { deactivate },
     settings: { get: () => false },
     i18n: { localize: (key: string) => key },
@@ -63,6 +66,7 @@ describe('actions masquées', () => {
     const keep = fakeAction({ name: 'Garder' });
     const gone = fakeAction({ name: 'Cacher' });
     vi.stubGlobal('game', {
+      modules: modulesWith(fakeCes()),
       settings: { get: () => ({ 'Actor.a': [gone.id] }) },
       i18n: { localize: (key: string) => key },
     });
@@ -79,6 +83,7 @@ describe('actions masquées', () => {
     const deactivate = vi.fn();
     vi.stubGlobal('ui', { ARGON: {} });
     vi.stubGlobal('game', {
+      modules: modulesWith(fakeCes()),
       tooltip: { deactivate },
       settings: { get: () => ({}), set },
       i18n: { localize: (key: string) => key },

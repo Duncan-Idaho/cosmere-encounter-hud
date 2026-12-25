@@ -24,6 +24,8 @@ export async function seedWorld(page: Page): Promise<void> {
     if (game.settings.settings.has('enhancedcombathud.styleOnboarding')) {
       await game.settings.set('enhancedcombathud', 'styleOnboarding', true);
     }
+    // Le socle propose une fois au MJ d'ajouter ses actions : la fenêtre couvrirait les essais.
+    await game.settings.set('cosmere-enhanced-system', 'actionsOffered', 'yes');
     // Quench parcourt les fichiers (instantanés) avant chaque lancement, même chez un joueur.
     const permissions = foundry.utils.deepClone(game.permissions);
     permissions.FILES_BROWSE = [...new Set([...permissions.FILES_BROWSE, CONST.USER_ROLES.PLAYER])];
@@ -58,7 +60,10 @@ export async function seedWorld(page: Page): Promise<void> {
     await character.createEmbeddedDocuments('Item', [pack.toObject()]);
     await waitFor('octroi du pack d’actions', () => {
       const ids = character.actions.map((a: any) => a.system.id);
-      return ids.length >= 18 && !ids.includes('basic-actions-pack');
+      // Le socle donne ses actions avec le pack de base.
+      return (
+        ids.length >= 18 && !ids.includes('basic-actions-pack') && ids.includes('ces-stand-up')
+      );
     });
 
     const adversary = await Actor.create({

@@ -394,52 +394,84 @@ const setStatus = (gm: Page, id: string, active: boolean) =>
     { name: DEMO.character, id, active },
   );
 
-/** Le drapeau que le « Se relever » du fork pose sur le combattant. */
+/** La vitesse réduite d'après « Se relever » : l'effet du socle porte sur le bonus. 0 : aucun. */
 const setStandUpPenalty = (gm: Page, feet: number) =>
   gm.evaluate(
-    async ({ name, scope, feet }) => {
-      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
-      await combatant.setFlag(scope, 'standUpSpeedPenalty', feet);
+    async ({ name, feet }) => {
+      const actor = game.actors.getName(name);
+      const old = actor.effects.filter((effect: any) => effect.name === 'Stood up');
+      await actor.deleteEmbeddedDocuments(
+        'ActiveEffect',
+        old.map((effect: any) => effect.id),
+      );
+      if (!feet) return;
+      await actor.createEmbeddedDocuments('ActiveEffect', [
+        {
+          name: 'Stood up',
+          changes: [{ key: 'system.movement.walk.rate.bonus', mode: 2, value: String(-feet) }],
+        },
+      ]);
     },
-    { name: DEMO.character, scope: AE, feet },
+    { name: DEMO.character, feet },
   );
 
-test('les cases suivent Slowed, Prone et le relevé sans attendre Move, comme le décompte', async ({
-  gm,
-  player,
-}) => {
-  await startTurn(player);
-  await openTokenHud(player);
-  // Vitesse 25 (5 cases), tour lent : trois actions.
-  await expect.poll(() => counts(player)).toBe('0/0/15');
+/** La règle `speed.net` du socle : en auto, la vitesse de la fiche est déjà réduite. */
+const setSpeedNet = (gm: Page, mode: 'manual' | 'auto') =>
+  gm.evaluate(
+    (mode) =>
+      game.settings.set('cosmere-enhanced-system', 'automation', {
+        default: 'manual',
+        rules: { 'speed.net': mode },
+      }),
+    mode,
+  );
 
-  try {
-    // Divisée par deux, une seule fois : 13 pieds, 2 cases par action.
-    for (const status of ['slowed', 'prone']) {
-      await setStatus(gm, status, true);
-      await expect.poll(() => counts(player)).toBe('0/0/6');
-      await setStatus(gm, status, false);
-      await expect.poll(() => counts(player)).toBe('0/0/15');
-    }
-    await setStatus(gm, 'slowed', true);
-    await setStatus(gm, 'prone', true);
-    await expect.poll(() => counts(player)).toBe('0/0/6');
-    await setStatus(gm, 'prone', false);
-    await setStatus(gm, 'slowed', false);
+for (const speedNet of ['manual', 'auto'] as const) {
+  test(`les cases suivent Slowed, Prone, Restrained et le relevé, « speed.net » ${speedNet}`, async ({
+    gm,
+    player,
+  }) => {
+    await setSpeedNet(gm, speedNet);
+    await startTurn(player);
+    await openTokenHud(player);
+    // Vitesse 25 (5 cases), tour lent : trois actions.
     await expect.poll(() => counts(player)).toBe('0/0/15');
 
-    // Relevé de Prone : 5 pieds de moins, 4 cases par action.
-    await setStandUpPenalty(gm, 5);
-    await expect.poll(() => counts(player)).toBe('0/0/12');
+    try {
+      // Divisée par deux, une seule fois : 13 pieds, 2 cases par action.
+      for (const status of ['slowed', 'prone']) {
+        await setStatus(gm, status, true);
+        await expect.poll(() => counts(player)).toBe('0/0/6');
+        await setStatus(gm, status, false);
+        await expect.poll(() => counts(player)).toBe('0/0/15');
+      }
+      await setStatus(gm, 'slowed', true);
+      await setStatus(gm, 'prone', true);
+      await expect.poll(() => counts(player)).toBe('0/0/6');
+      await setStatus(gm, 'prone', false);
+      await setStatus(gm, 'slowed', false);
+      await expect.poll(() => counts(player)).toBe('0/0/15');
 
-    // Le décompte qui suit donne le même nombre de cases.
-    await useMove(player);
-    await expect.poll(() => counts(player)).toBe('0/4/8');
-  } finally {
-    for (const status of ['slowed', 'prone']) await setStatus(gm, status, false);
-    await setStandUpPenalty(gm, 0);
-  }
-});
+      // Aucune case sous Restrained, la grille reste.
+      await setStatus(gm, 'restrained', true);
+      await expect.poll(() => counts(player)).toBe('0/0/0');
+      await setStatus(gm, 'restrained', false);
+      await expect.poll(() => counts(player)).toBe('0/0/15');
+
+      // Relevé de Prone : 5 pieds de moins, 4 cases par action.
+      await setStandUpPenalty(gm, 5);
+      await expect.poll(() => counts(player)).toBe('0/0/12');
+
+      // Le décompte qui suit donne le même nombre de cases.
+      await useMove(player);
+      await expect.poll(() => counts(player)).toBe('0/4/8');
+    } finally {
+      for (const status of ['slowed', 'prone', 'restrained']) await setStatus(gm, status, false);
+      await setStandUpPenalty(gm, 0);
+      await setSpeedNet(gm, 'manual');
+    }
+  });
+}
 
 test('une action réservée n’ajoute aucune case de déplacement', async ({ gm, player }) => {
   await startTurn(player);

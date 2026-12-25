@@ -13,11 +13,13 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Système `cosmere-rpg` | 3.1.2 en V13 ; 3.2.0 portée (`3.2.0.1`) en V14 | `the-metalworks/cosmere-rpg`, tags `release-3.1.2`, `release-3.2.0` ; la version portée est fournie par le service de bancs |
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 et 6.0.9 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0`, `6.0.9` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
-| Advanced Encounters | fork 1.3.1.19, exigé (#150) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.3.1.19` |
+| Advanced Encounters | fork 1.9.0.2 (pré-version de la 2.0), exigé (#156) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-1.9.0.2` |
+| Cosmere Enhanced System (« le socle ») | 1.0.0, exigé sans repli (#156) | `Duncan-Idaho/cosmere-enhanced-system` tag `v1.0.0` (`docs/api.md`, `src/api/types.ts`) |
 
-Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui le fork
-d'Advanced Encounters, seul pris en charge : `module.json` l'exige avec sa version minimale et son manifeste). Quand l'un d'eux publie, une issue de ce dépôt aligne le
-banc (`FORK_VERSION` et la somme dans `tests/e2e/packages.ts`, et le manifeste du lanceur), le rejoue et publie si le
+Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (le fork d'Advanced
+Encounters et le socle : `module.json` les exige avec leur version minimale et leur manifeste ; pas de `verified`, que
+Foundry 13 signale à tort). Quand l'un d'eux publie, une issue de ce dépôt aligne le
+banc (`FORK_VERSION` ou `CES_VERSION` et la somme dans `tests/e2e/packages.ts`, et le manifeste du lanceur), le rejoue et publie si le
 code a dû changer.
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
@@ -109,8 +111,11 @@ en CI.
   le service sert dans l'ordre d'arrivée, un banc peut attendre son tour.
 - Avancement : `GET /suivi/encours` et `GET /suivi/<nom>` du service. Échec : `npx playwright show-trace
   test-results/<essai>/trace.zip`.
-- L'instance a l'Advanced Encounters d'origine et n'a pas Quench : `packages.ts` télécharge le fork et Quench **avant** la réservation (somme
-  vérifiée, dans `.cache/`), `bench.ts` les lie et contrôle que c'est bien le fork visé qui est actif.
+- L'instance a l'Advanced Encounters d'origine et n'a ni Quench ni le socle : `packages.ts` télécharge le fork, le socle et
+  Quench **avant** la réservation (somme vérifiée, dans `.cache/` ; une copie du socle par génération de Foundry, qui
+  écrit dans son compendium), `bench.ts` les lie et contrôle les versions actives.
+- `npm run test:e2e` rejoue aussi l'initialisation **sans le module d'essai** (`tests/e2e/init/`,
+  `playwright.init.config.ts`) : le module d'essai peut masquer une panne au démarrage.
 
 Quand un essai e2e est justifié : seulement pour un **geste réel** (clic, glisser, menu) et ce que seul un client Foundry
 montre (rendu, sockets entre MJ et joueur). Calculs et règles : Vitest. Comportement dans Foundry sans geste : Quench.

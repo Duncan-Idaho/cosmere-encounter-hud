@@ -54,7 +54,8 @@ test('le bouton pack du HUD donne des actions visibles à un jeton non lié', as
   await packButton(hud).click();
   await gm.locator('dialog button[data-action="basic-actions-pack"]').click();
 
-  await expect.poll(() => items(gm, uuid)).toHaveLength(18);
+  // Les 18 actions de base, et les 3 que le socle donne avec ce pack.
+  await expect.poll(() => items(gm, uuid)).toHaveLength(21);
   await expect(panel(hud, '1 action')).toBeVisible();
   await expect(panel(hud, 'Reaction')).toBeVisible();
 });

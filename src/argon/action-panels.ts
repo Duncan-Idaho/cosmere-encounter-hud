@@ -14,7 +14,7 @@ import type { CosmereAction, CosmereActionActor, HeldItem } from '../types/cosme
 import type { StrikeMode } from '../weapons/reaction';
 import { isAdversaryAttack } from '../weapons/reactive';
 import { scheduleBarFit } from './bar';
-import { canStandUp, hasStandUpAction, standUp, standUpAvailable } from '../conditions/encounters';
+import { STAND_UP, standUp } from '../conditions/stand-up';
 import { MODULE_ID } from '../constants';
 import { actionGray } from './action-gray';
 import {
@@ -25,11 +25,9 @@ import {
   reactionOf,
 } from './reaction-mode';
 import { strikeFromAction, strikeWith } from './strike-flow';
-import { icon } from './icon';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { hiddenActionIds, hideAction } from './hidden-actions';
 import { visibleActions } from '../actions/hidden';
-import { currentTurn } from './turn-panel';
 
 /** Teinte d'Argon : 2 action gratuite, 3 réaction, 0 style normal. */
 const COLOR_SCHEMES: Partial<Record<ActionCost, number>> = { free: 2, reaction: 3 };
@@ -112,7 +110,9 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       if (await strikeFromAction(this.item, actor)) return;
       // `null` en retour n'est pas une erreur : action sans jet, abandonnée ou bloquée par Advanced
       // Encounters, qui avertit lui-même.
-      await this.item.use({ actor });
+      const use = () => this.item.use({ actor });
+      if (this.item.system.id !== STAND_UP) await use();
+      else await standUp(actor as unknown as { uuid: string }, this.item, use);
     }
   }
 
@@ -120,39 +120,6 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     hideAction((button as unknown as { actor: CosmereActionActor }).actor, button.item),
   );
   return CosmereActionButton;
-}
-
-/**
- * « Se relever », en tête des actions gratuites : comme l'icône du suivi d'Advanced Encounters, permis à tout moment du
- * combat. Visible seulement quand il sert, et que l'acteur n'a pas l'action équivalente d'Advanced Cards.
- */
-function defineStandUpButton({ MAIN }: ArgonClasses) {
-  class CosmereStandUpButton extends MAIN.BUTTONS.ActionButton {
-    get label() {
-      return `${MODULE_ID}.actions.standUp`;
-    }
-
-    get icon() {
-      return icon('stand-up');
-    }
-
-    get colorScheme() {
-      return COLOR_SCHEMES.free!;
-    }
-
-    get visible() {
-      const turn = currentTurn(this);
-      if (!turn || hasStandUpAction(this.actor as unknown as CosmereActionActor)) return false;
-      return canStandUp(turn.combatant);
-    }
-
-    async _onLeftClick() {
-      const turn = currentTurn(this);
-      if (turn && this.visible) await standUp(turn.combatant);
-    }
-  }
-
-  return CosmereStandUpButton;
 }
 
 /** Le bouton +N : il ouvre, dans le tiroir d'Argon, les actions qui ne tiennent pas dans la barre. */
@@ -196,8 +163,6 @@ export interface CostPanel extends ArgonComponent {
   readonly actionCount: number;
   /** Range les boutons dans `columns` colonnes, le surplus derrière +N. */
   arrange(columns: number): Promise<void>;
-  /** Montre ou retire « Se relever » quand l'état a changé. */
-  refreshStandUp(): Promise<void>;
 }
 
 /**
@@ -207,7 +172,6 @@ export interface CostPanel extends ArgonComponent {
 export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
   const { ActionPanel } = argon.MAIN;
   const { MoreButton, ActionButton } = defineMoreButton(argon);
-  const StandUpButton = defineStandUpButton(argon);
 
   function costPanel(cost: ActionCost) {
     // La dernière largeur calculée : un redessin ne passe pas par la barre entière.
@@ -217,22 +181,12 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
       private arranged: number | null = null;
       private more: (InstanceType<typeof MoreButton> & { panel?: ArgonComponent }) | null = null;
 
-      private standUpShown = false;
-
-      private get standUp() {
-        return this.buttons.find((button) => button instanceof StandUpButton);
-      }
-
-      private get visibleButtons() {
-        return this.buttons.filter((button) => button !== this.standUp || this.standUpShown);
-      }
-
       get cosmereCost() {
         return cost;
       }
 
       get actionCount() {
-        return this.visibleButtons.length;
+        return this.buttons.length;
       }
 
       get label() {
@@ -248,9 +202,7 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         const actor = this.actor as unknown as CosmereActionActor;
         const visible = visibleActions(actor.actions, hiddenActionIds(actor));
         const actions = groupActionsByCost(visible)[cost];
-        const buttons = actions.map((item) => new ActionButton({ item, inActionPanel: true }));
-        // Toujours là, même caché : Argon n'affiche pas un panneau sans bouton, et l'état arrive plus tard.
-        return cost === 'free' && standUpAvailable() ? [new StandUpButton(), ...buttons] : buttons;
+        return actions.map((item) => new ActionButton({ item, inActionPanel: true }));
       }
 
       async _renderInner() {
@@ -259,7 +211,6 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         this.element.dataset.glyph = COST_GLYPHS[cost];
         this.arranged = null;
         this.more = null;
-        this.standUpShown = !!this.standUp?.visible;
         // Comme au dernier calcul ; la barre ajuste ensuite.
         await this.arrange(last);
         scheduleBarFit();
@@ -267,7 +218,7 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
       async arrange(columns: number) {
         last = columns;
-        const buttons = this.visibleButtons;
+        const buttons = this.buttons;
         if (!buttons.length) return;
         const plan = panelPlan(cost, buttons.length, columns);
         if (plan.columns === this.arranged) return;
@@ -284,7 +235,6 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         if (plan.hidden) {
           const more = new MoreButton();
           more.cost = cost;
-          // « Se relever » est en tête, donc toujours en bouton direct.
           more.actions = buttons
             .slice(plan.shown)
             .map((button) => (button as InstanceType<typeof ActionButton>).item);
@@ -303,17 +253,6 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         await more?.render();
         // Un autre rangement a pu passer pendant le rendu : son tiroir ne doit pas rester.
         if (more !== this.more) more?.panel?.element.remove();
-      }
-
-      async refreshStandUp() {
-        const button = this.standUp;
-        if (!button || button.visible === this.standUpShown) return;
-        this.standUpShown = button.visible;
-        button.element.classList.toggle('hidden', !button.visible);
-        this.updateVisibility();
-        this.arranged = null;
-        await this.arrange(last);
-        scheduleBarFit();
       }
     }
     // Un nom par panneau, pour les hooks de rendu d'Argon ; le gabarit vient de la parente.

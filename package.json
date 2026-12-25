@@ -10,7 +10,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:e2e": "npm run build && playwright test",
+    "test:e2e": "npm run build && playwright test && playwright test --config playwright.init.config.ts",
     "test:e2e:v14": "npm run build && playwright test --config playwright.v14.config.ts",
     "test:e2e:stormlight": "npm run build && playwright test --config playwright.stormlight.config.ts",
     "test:e2e:mistborn": "npm run build && playwright test --config playwright.mistborn.config.ts",

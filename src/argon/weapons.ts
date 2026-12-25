@@ -8,7 +8,7 @@ import { strikeReserved, useConfirmed, type StrikeMode } from '../weapons/reacti
 import { reactiveReach } from '../weapons/reactive';
 import type { ArgonCoreHud, ArgonItemButton, ArgonWeaponSet } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
-import { forbiddenByStatus } from '../conditions/encounters';
+import { forbiddenFor } from '../conditions/states';
 import { matchesLoadout, planLoadout, slotUuid, type SetSlots } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
 import { actionGray } from './action-gray';
@@ -101,7 +101,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       const strike = strikeOf(this.strikeItem);
       const state = actionGray(this, 'act1', strike);
       // Les états : le même interdit que pour les actions.
-      return forbiddenByStatus(currentTurn(this)?.combatant, strike)
+      return forbiddenFor(currentTurn(this)?.combatant, strike)
         ? { ...state, grayed: true }
         : state;
     }
