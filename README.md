@@ -12,13 +12,19 @@ Work in progress: the HUD opens on characters and adversaries. Its portrait show
 investiture, conditions and injuries, opens the sheet and, for a character out of combat, takes short and long rests.
 The turn panel, first in the bar, picks fast or slow, starts the turn when the
 earlier phases have acted and ends it (a boss plays its fast turn, then its slow one). With a token, the actions and
-reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by
-Surprised or Unconscious, only answers to whom the “Who can use a greyed-out button” setting allows (Advanced
-Encounters set to block refuses what a condition forbids to everyone). A button is active only if one group of
-actions, ordinary or reserved by another module, can pay its whole cost. The actions an Unconscious character cannot use
-are greyed out too (the sheet stays free unless Advanced Encounters blocks), a Prone one gets a “Stand up” button among
-the free actions, with the effect of the combat tracker's icon, the movement grid counts Slowed, Prone and standing up
-before any Move action, and reserved actions (Flamestance, Windstance) add no movement.
+reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by a
+condition, only answers to whom the “Who can use a greyed-out button” setting allows (Advanced Encounters set to block
+refuses what a condition forbids to everyone). A button is active only if one group of actions, ordinary or reserved by
+another module, can pay its whole cost.
+
+What conditions change comes from [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system):
+which turn may be fast, which actions are forbidden (greyed out; the sheet stays as that module and Advanced Encounters
+leave it), the speed counted by the movement grid, and the Exhausted level changed from the states tab (Foundry 14). The
+Advanced Encounters setting “Conditions apply to combatant actions and movement” is followed for actions and speed.
+**Standing up** is the module's “Stand Up” action, which the character has (a GM adds it from that module's settings):
+it is greyed out unless the character can use it. With its automation in manual mode, the click on the HUD applies it.
+Reserved actions (Flamestance, Windstance) add no movement. A state with a value (Afflicted, Enhanced, Diminished,
+Depleted) set from the HUD's states tab gets no value: set it from the sheet or the token palette, which ask for it.
 
 The actor's own actions are direct buttons, one panel per cost (1, 2, 3 actions, free, reaction, special), titled with
 the cost's glyph; empty panels are hidden, and a click uses the action through the system, so Advanced Encounters counts
@@ -67,13 +73,12 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
 - Foundry VTT 13 or 14 (tested on 13.351 and 14.371). On Foundry 14: Argon 5 or 6, and a version of the system that
   supports Foundry 14 (system 3.1.2 does not)
 - `cosmere-rpg` system 3.1.2 or later
-- Modules: Argon (`enhancedcombathud`) and the
-  [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 1.3.1.19 or later.
-  The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it is already installed,
-  install the fork over it (in the setup screen, **Add-on Modules → Install Module**, manifest URL
-  `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json`)
-- With Advanced Cards 0.5.6 or later, a Prone character has its own “Stand Up” action: the HUD shows it instead of its
-  “Stand up” button
+- Modules: Argon (`enhancedcombathud`),
+  [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) 1.0.0 or later and the
+  [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 1.9.0.2 or later (the
+  pre-release of its 2.0). The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it
+  is already installed, install the fork over it (in the setup screen, **Add-on Modules → Install Module**, manifest URL
+  `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-1.9.0.2/module.json`)
 - Not compatible with `enhancedcombathud-cosmere-rpg`: disable it first
 
 ## Installation
@@ -84,6 +89,13 @@ In Foundry's setup screen, **Add-on Modules → Install Module**, paste a manife
   `https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/latest/download/module.json`
 - a given release, to install that exact version:
   `https://github.com/Duncan-Idaho/cosmere-encounter-hud/releases/download/<tag>/module.json`
+
+## Updating from 0.8
+
+**Back up your world**, then install Cosmere Enhanced System and the new versions of the other modules of the family you
+use (Advanced Encounters, Advanced Cards, Stormlight Spheres) **before** relaunching the world. Old and new versions do
+not mix: rules would apply twice, or not at all. Launch the world once as GM: Cosmere Enhanced System takes over the old
+settings and data.
 
 ## Development
 
@@ -99,6 +111,11 @@ Link `dist/` as the module folder of a test instance. The build is not minified:
 from class names.
 
 ## Releasing
+
+**Pre-releases** (versions before 1.0.0 of this line, `0.9.0`, `0.9.1`…, numbers only: Foundry would take `1.0.0-pre.1`
+for newer than `1.0.0`) are published with `--prerelease --latest=false`, so that installed versions do not see them.
+The attached `module.json` gives their own zip as `download`; test them by their tag's manifest URL. The stable 1.0.0 is
+published only with the owner's agreement, together with the other modules of the family.
 
 The tag is the version (`v1.2.3`): `version` stays `0.0.0` in the repository. Publishing a GitHub release runs
 `.github/workflows/release.yml`, which builds and checks the tagged commit, then attaches `module.json` and
