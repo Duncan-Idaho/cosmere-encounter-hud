@@ -23,6 +23,14 @@ export function actionGray(
     : state;
 }
 
+/**
+ * Les boutons qu'Argon tient. Pas par son `itemButtons` : en 5 et 6, il oublie pour de bon les boutons qui ne sont pas
+ * encore dans la page, donc tous ceux d'un redessin en cours.
+ */
+export function itemButtons(argon: { _itemButtons?: Iterable<unknown> } | undefined): unknown[] {
+  return Array.from(argon?._itemButtons ?? []);
+}
+
 /** Redonne leur aspect aux boutons d'action et de frappe, ceux du tiroir +N compris, sans redessin. */
 export function refreshActionGray(buttons: Iterable<unknown>): void {
   for (const button of buttons) (button as { applyGrayed?(): void }).applyGrayed?.();

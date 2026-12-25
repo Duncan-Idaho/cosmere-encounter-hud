@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { refreshActionGray } from '../src/argon/action-gray';
+import { itemButtons, refreshActionGray } from '../src/argon/action-gray';
 import { defineActionPanels } from '../src/argon/action-panels';
 import { defineStrikePanel } from '../src/argon/weapons';
 import { fakeAction } from './fake-action';
@@ -175,5 +175,19 @@ describe('« Se relever », action du socle', () => {
     world({ statuses: ['prone'] });
     const [button] = await buttonsOf('free', [action()]);
     expect(button!.gray).toEqual({ grayed: false, usable: true });
+  });
+});
+
+describe('les boutons d’Argon', () => {
+  it('se lisent sans le relevé d’Argon 5 et 6, qui oublie ceux qu’un redessin n’a pas encore posés', () => {
+    const button = {};
+    const argon = {
+      _itemButtons: new Set([button]),
+      get itemButtons(): unknown[] {
+        throw new Error('oublie les boutons non posés');
+      },
+    };
+    expect(itemButtons(argon)).toEqual([button]);
+    expect(itemButtons(undefined)).toEqual([]);
   });
 });
