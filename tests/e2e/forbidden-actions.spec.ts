@@ -69,7 +69,7 @@ const record = (gm: Page) =>
       return {
         prone: combatant.actor.statuses.has('prone') as boolean,
         // L'effet du socle porte sur le bonus de vitesse.
-        penalty: -(combatant.actor.system.movement.walk.rate.bonus ?? 0) as number,
+        penalty: (0 - (combatant.actor.system.movement.walk.rate.bonus ?? 0)) as number,
         free: ((combatant.getFlag(scope, 'freeActionsUsed') ?? []) as any[]).map((a) => a.name),
         actions: combatant.getFlag(scope, 'actionsAvailableGroups')[0].remaining as number,
       };
@@ -110,7 +110,10 @@ for (const role of ['gm', 'player'] as const) {
         expect(before.free.length).toBeGreaterThan(10);
 
         await setStatus(gm, 'unconscious', true);
-        await expect.poll(async () => (await buttonNames(page)).free).toEqual([ALLOWED]);
+        // « Regain Consciousness », action du socle, exige justement d'être inconscient.
+        await expect
+          .poll(async () => (await buttonNames(page)).free.sort())
+          .toEqual([ALLOWED, 'Regain Consciousness']);
 
         await setStatus(gm, 'unconscious', false);
         await expect.poll(() => buttonNames(page)).toEqual(before);
@@ -170,13 +173,7 @@ for (const role of ['gm', 'player'] as const) {
   test(`« Se relever » depuis le HUD, action du socle (${role})`, async ({ gm, player }) => {
     const page = role === 'gm' ? gm : player;
     const button = actionButton(page.locator('.extended-combat-hud'), 'Stand Up');
-    const setPull = (value: boolean) =>
-      gm.evaluate(([id, v]) => game.settings.set(id!, 'pullActionsFromChat', v), [
-        AE,
-        value,
-      ] as const);
     try {
-      await setPull(true);
       await startTurn(gm);
       await openTokenHud(page);
       await settled(page);
@@ -199,7 +196,6 @@ for (const role of ['gm', 'player'] as const) {
       await startTurn(gm);
       await expect.poll(async () => (await record(gm)).penalty).toBe(0);
     } finally {
-      await setPull(false);
       await restore(gm);
     }
   });
