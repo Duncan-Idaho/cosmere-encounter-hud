@@ -1,8 +1,9 @@
 /**
  * « Se relever » est une action du socle, que le personnage porte. En manuel, le défaut du socle, rien ne joue ce qu'elle
- * fait : comme Advanced Encounters pour son bouton, ce clic est le geste, et demande la règle.
+ * fait : comme Advanced Encounters pour son bouton, ce clic est le geste, et demande la règle :
+ * le socle la joue chez le MJ actif, ou, sans lui, chez le joueur sur ses personnages.
  */
-import { ces, warnRefused } from '../enhanced-system';
+import { ces } from '../enhanced-system';
 import { SYSTEM_ID } from '../constants';
 
 export const STAND_UP = 'ces-stand-up';
@@ -34,8 +35,6 @@ export async function standUp(
     await use();
     // Refusé (debout, Restrained…) ou annulé : le socle l'a dit, rien à jouer.
     if (!used) return;
-    const users = game.users as unknown as { activeGM?: object | null } | undefined;
-    if (!users?.activeGM) return warnRefused('noGM');
     if (ces().rules.mode('action.use') !== 'manual') return;
     await ces().rules.run({
       rule: 'action.use',

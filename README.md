@@ -26,6 +26,10 @@ it is greyed out unless the character can use it. With its automation in manual 
 Reserved actions (Flamestance, Windstance) add no movement. A state with a value (Afflicted, Enhanced, Diminished,
 Depleted) set from the HUD's states tab gets no value: set it from the sheet or the token palette, which ask for it.
 
+**Without a GM connected**, players keep playing their own characters: actions, “Stand Up” and movement work and are
+counted. What happens when a turn or a round changes needs a GM: actions are not refreshed, and the movement grid keeps
+what was travelled.
+
 The actor's own actions are direct buttons, one panel per cost (1, 2, 3 actions, free, reaction, special), titled with
 the cost's glyph; empty panels are hidden, and a click uses the action through the system, so Advanced Encounters counts
 it. The bar stops before the chat input or the sidebar: the columns are shared between the panels, and what does not fit
@@ -74,11 +78,10 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
   supports Foundry 14 (system 3.1.2 does not)
 - `cosmere-rpg` system 3.1.2 or later
 - Modules: Argon (`enhancedcombathud`),
-  [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) 1.0.0 or later and the
-  [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 1.9.0.2 or later (the
-  pre-release of its 2.0). The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it
+  [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) 1.1.0 or later and the
+  [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 2.0.0 or later. The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it
   is already installed, install the fork over it (in the setup screen, **Add-on Modules → Install Module**, manifest URL
-  `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-1.9.0.2/module.json`)
+  `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json`)
 - Not compatible with `enhancedcombathud-cosmere-rpg`: disable it first
 
 ## Installation
@@ -111,11 +114,6 @@ Link `dist/` as the module folder of a test instance. The build is not minified:
 from class names.
 
 ## Releasing
-
-**Pre-releases** (versions before 1.0.0 of this line, `0.9.0`, `0.9.1`…, numbers only: Foundry would take `1.0.0-pre.1`
-for newer than `1.0.0`) are published with `--prerelease --latest=false`, so that installed versions do not see them.
-The attached `module.json` gives their own zip as `download`; test them by their tag's manifest URL. The stable 1.0.0 is
-published only with the owner's agreement, together with the other modules of the family.
 
 The tag is the version (`v1.2.3`): `version` stays `0.0.0` in the repository. Publishing a GitHub release runs
 `.github/workflows/release.yml`, which builds and checks the tagged commit, then attaches `module.json` and
