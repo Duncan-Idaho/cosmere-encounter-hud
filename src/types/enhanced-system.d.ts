@@ -1,5 +1,5 @@
 /**
- * Ce que le module emploie de l'API de Cosmere Enhanced System 1.1.0 (`src/api/types.ts` au tag `v1.1.0`), écrit à la
+ * Ce que le module emploie de l'API de Cosmere Enhanced System 1.4.0 (`src/api/types.ts` au tag `v1.4.0`), écrit à la
  * main, à compléter à mesure des besoins.
  */
 
@@ -37,6 +37,8 @@ export interface CosmereEnhancedSystemApi {
     has(actor: object, status: string): boolean;
     apply(actor: object, status: string, options?: { levels?: number }): Promise<StateResult>;
     remove(actor: object, target: string, options?: { levels?: number }): Promise<StateResult>;
+    /** Le geste de la fiche : la fenêtre d'un état à valeur. Faux, sans rien faire : l'appelant garde son clic. */
+    manage(actor: object, status: string, options?: { overlay?: boolean }): Promise<boolean>;
   };
   rules: {
     mode(rule: 'action.use'): 'manual' | 'auto';

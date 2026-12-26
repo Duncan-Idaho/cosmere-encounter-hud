@@ -22,7 +22,7 @@ describe('module.json', () => {
       type: 'module',
       manifest:
         'https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/latest/download/module.json',
-      compatibility: { minimum: '1.1.0' },
+      compatibility: { minimum: '1.4.0' },
     });
     // Le fork a l'identifiant de l'original : seuls la version et le manifeste les distinguent.
     expect(manifest.relationships.requires[2]).toEqual({

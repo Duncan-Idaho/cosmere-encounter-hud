@@ -23,9 +23,10 @@ leave it), the speed counted by the movement grid, and the Exhausted level chang
 Advanced Encounters setting “Conditions apply to combatant actions and movement” is followed for actions and speed.
 **Standing up** is the module's “Stand Up” action, which the character has (a GM adds it from that module's settings):
 it is greyed out unless the character can use it. With its automation in manual mode, the click on the HUD applies it.
-Reserved actions (Flamestance, Windstance) add no movement. A state with a value (Afflicted, Enhanced, Diminished,
-Depleted) set from the HUD's states tab gets no value, and on Foundry 14 that tab never asks when a condition ends: set
-such a condition from the sheet or the token palette, which ask for it.
+Reserved actions (Flamestance, Windstance) add no movement. 
+In the **states tab** (Foundry 14), a click applies or removes a condition, and a right click applies it as the large icon
+over the token, like the token palette. Exhausted goes up one level on a click and down one on a right click. Afflicted,
+Enhanced, Diminished and Depleted ask for their value in the same window as the sheet.
 
 **Without a GM connected**, players keep playing their own characters: actions, “Stand Up” and movement work and are
 counted. What happens when a turn or a round changes needs a GM: actions are not refreshed, and the movement grid keeps
@@ -79,7 +80,7 @@ A long tooltip can be entered with the mouse and scrolled; it closes when the mo
   supports Foundry 14 (system 3.1.2 does not)
 - `cosmere-rpg` system 3.1.2 or later
 - Modules: Argon (`enhancedcombathud`),
-  [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) 1.1.0 or later and the
+  [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) 1.4.0 or later and the
   [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 2.0.0 or later. The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it
   is already installed, install the fork over it (in the setup screen, **Add-on Modules → Install Module**, manifest URL
   `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/latest/download/module.json`)

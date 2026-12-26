@@ -1,6 +1,7 @@
 // Les états du système dans l'onglet « états » d'Argon 5 et 6 : niveau d'un état cumulable (Épuisé) et
 // changement d'un clic, comme sur la fiche du système (composant des conditions de l'acteur). Argon 4 n'a
-// pas cet onglet : rien ne l'appelle en V13. Un niveau se change par le socle, qui fait écrire le MJ actif au besoin.
+// pas cet onglet : rien ne l'appelle en V13. Un niveau se change par le socle, qui fait écrire le MJ actif au besoin ; la
+// valeur d'Afflicted, Enhanced, Diminished et Depleted se demande dans sa fenêtre, celle de la fiche.
 import { ces, warnRefused } from '../enhanced-system';
 
 /** Ce que le système dit d'un état (`CONFIG.COSMERE.statuses.<id>`). */
@@ -23,7 +24,7 @@ export interface ConditionEffect {
 export interface ConditionActor {
   statuses: Set<string>;
   appliedEffects: ConditionEffect[];
-  toggleStatusEffect(statusId: string): Promise<unknown>;
+  toggleStatusEffect(statusId: string, options?: { overlay?: boolean }): Promise<unknown>;
 }
 
 /**
@@ -59,7 +60,8 @@ export function conditionLevel(actor: ConditionActor, statusId: string): { value
 
 /**
  * Clic (`delta` 1) : pose ou retire l'état, ou monte d'un niveau un état cumulable déjà posé.
- * Clic droit (`delta` -1) : descend d'un niveau, et retire l'état sous 1 ; rien sur un état simple.
+ * Clic droit (`delta` -1) : descend un état cumulable d'un niveau, et le retire sous 1 ; un autre état se pose en grande icône
+ * sur le jeton (surimpression) ou se retire, comme le clic droit de la palette du jeton.
  */
 export async function changeCondition(
   actor: ConditionActor,
@@ -67,7 +69,10 @@ export async function changeCondition(
   delta: number,
 ): Promise<void> {
   if (!statusConfig(statusId)?.stackable) {
-    if (delta > 0) await actor.toggleStatusEffect(statusId);
+    const options = { overlay: delta < 0 };
+    // Vrai : le socle a pris le geste, sa fenêtre a demandé la valeur.
+    if (await ces().states.manage(actor, statusId, options)) return;
+    await actor.toggleStatusEffect(statusId, options);
     return;
   }
   // L'effet posé pour l'état lui-même : celui d'un talent ou d'un objet n'est pas retiré d'ici.
