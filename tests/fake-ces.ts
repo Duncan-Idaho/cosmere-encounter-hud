@@ -57,6 +57,7 @@ export function fakeCes({ allowed, speed = {}, mode = 'manual' }: Options = {}) 
       has: vi.fn((actor: Actor, status: string) => !!actor.statuses?.has(status)),
       apply: vi.fn(async () => ({ ok: true as const })),
       remove: vi.fn(async () => ({ ok: true as const })),
+      manage: vi.fn(async () => false),
     },
     rules: { mode: vi.fn(() => mode), run: vi.fn(async () => null) },
   };

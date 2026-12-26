@@ -62,12 +62,22 @@ describe('changement d’un état', () => {
   it('pose ou retire un état simple d’un clic', async () => {
     const target = actor([]);
     await changeCondition(target, 'focused', 1);
-    expect(target.toggleStatusEffect).toHaveBeenCalledWith('focused');
+    expect(target.toggleStatusEffect).toHaveBeenCalledWith('focused', { overlay: false });
   });
 
-  it('ignore le clic droit sur un état simple, comme la fiche', async () => {
-    const target = actor([effect('focused', 1)]);
+  it('pose un état simple en grande icône au clic droit, comme la palette du jeton', async () => {
+    const target = actor([]);
     await changeCondition(target, 'focused', -1);
+    expect(target.toggleStatusEffect).toHaveBeenCalledWith('focused', { overlay: true });
+  });
+
+  it('laisse au socle un état à valeur, et ne le pose pas lui-même', async () => {
+    ces.states.manage.mockResolvedValue(true);
+    const target = actor([]);
+    await changeCondition(target, 'afflicted', 1);
+    expect(ces.states.manage).toHaveBeenLastCalledWith(target, 'afflicted', { overlay: false });
+    await changeCondition(target, 'afflicted', -1);
+    expect(ces.states.manage).toHaveBeenLastCalledWith(target, 'afflicted', { overlay: true });
     expect(target.toggleStatusEffect).not.toHaveBeenCalled();
   });
 
