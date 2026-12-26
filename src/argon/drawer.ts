@@ -42,6 +42,15 @@ function plotDieLabel(): string {
 const MARGIN = 8;
 
 /**
+ * Taille du texte de l'onglet des états, en pixels du HUD. Argon l'écrit en 16, soit 6 px à l'écran sur 768 de haut : on
+ * l'agrandit tant que tous les états tiennent sans défilement (une rangée : 1,65 fois le texte, plus ses marges).
+ */
+export function stateTextSize(room: number, count: number): number {
+  const size = ((room - 50) / count - 4.2) / 1.65;
+  return Math.floor(Math.min(28, Math.max(16, size)));
+}
+
+/**
  * Argon plafonne le tiroir sans tenir compte de l'échelle du HUD : la dernière rangée passe alors
  * sous un défilement. Un tiroir ouvert prend la place qu'il y a vraiment au-dessus de ses onglets.
  */
@@ -54,7 +63,10 @@ function fitHeight(drawer: HTMLElement): void {
   if (!toggle?.offsetHeight || !panel) return;
   const { top, height } = toggle.getBoundingClientRect();
   const room = Math.floor(top / (height / toggle.offsetHeight)) - MARGIN;
-  if (room > 0) panel.style.maxHeight = `${room}px`;
+  if (room <= 0) return;
+  panel.style.maxHeight = `${room}px`;
+  const states = panel.querySelectorAll('.drawer-toggle').length;
+  if (states) panel.style.setProperty('--ceh-state-text', `${stateTextSize(room, states)}px`);
 }
 
 export function createDrawerPanel({

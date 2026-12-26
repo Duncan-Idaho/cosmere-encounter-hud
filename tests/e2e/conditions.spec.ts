@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { DEMO } from './demo';
+import { openHud, settled } from './hud';
 
 const drawer = (page: Page) => page.locator('.extended-combat-hud .ceh-skills');
 const condition = (page: Page, name: string) =>
@@ -63,3 +64,39 @@ for (const who of ['gm', 'player'] as const) {
     }
   });
 }
+
+test('onglet des états : lisible à 768 px de haut, sans défilement', async ({ gm }) => {
+  const argon = await gm.evaluate(() => game.modules.get('enhancedcombathud').version as string);
+  test.skip(Number.parseInt(argon, 10) < 5, `Argon ${argon} n'a pas d'onglet des états`);
+
+  const initial = gm.viewportSize()!;
+  try {
+    await gm.setViewportSize({ width: 1366, height: 768 });
+    for (const scale of [null, 0.5]) {
+      await gm.evaluate(async (value) => {
+        await game.settings.set('enhancedcombathud', 'autoScale', value === null);
+        if (value !== null) await game.settings.set('enhancedcombathud', 'scale', value);
+        ui.ARGON._lastExpandedDrawer = null;
+      }, scale);
+      await openHud(gm);
+      await settled(gm);
+      await drawer(gm).locator('.ability-toggle li.ability-toggle-icon').click();
+      const focused = condition(gm, 'Focused');
+      await expect(focused).toBeInViewport();
+      // Argon seul : 10,8 px par rangée. La hauteur du tiroir est animée : la mesure attend qu'elle soit posée.
+      const measure = () =>
+        focused.evaluate((row) => {
+          const panel = row.closest('.collapsible-panel')!;
+          return {
+            tall: row.getBoundingClientRect().height >= 16,
+            scroll: panel.scrollHeight > panel.clientHeight,
+          };
+        });
+      await expect
+        .poll(measure, `échelle ${scale ?? 'auto'}`)
+        .toEqual({ tall: true, scroll: false });
+    }
+  } finally {
+    await gm.setViewportSize(initial);
+  }
+});

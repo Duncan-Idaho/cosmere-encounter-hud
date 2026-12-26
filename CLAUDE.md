@@ -14,7 +14,7 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 et 6.0.9 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0`, `6.0.9` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
 | Advanced Encounters | fork 2.0.0, exigé (#156) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-2.0.0` |
-| Cosmere Enhanced System (« le socle ») | 1.1.0, exigé sans repli (#156) | `Duncan-Idaho/cosmere-enhanced-system` tag `v1.1.0` (`docs/api.md`, `src/api/types.ts`) |
+| Cosmere Enhanced System (« le socle ») | 1.2.0 au banc ; 1.1.0 au moins, exigé sans repli (#156) | `Duncan-Idaho/cosmere-enhanced-system` tag `v1.2.0` (`docs/api.md`, `src/api/types.ts`) |
 
 Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (le fork d'Advanced
 Encounters et le socle : `module.json` les exige avec leur version minimale et leur manifeste ; pas de `verified`, que
