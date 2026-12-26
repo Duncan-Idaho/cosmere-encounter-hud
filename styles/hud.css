@@ -218,6 +218,17 @@
   font-weight: 400;
 }
 
+/* Onglet des états (Argon 5 et 6) : taille calculée d'après la place au-dessus du tiroir (`stateTextSize`). */
+.extended-combat-hud .ceh-skills ul > li.drawer-toggle {
+  font-size: var(--ceh-state-text, 1rem);
+  line-height: 1.5;
+}
+
+.extended-combat-hud .ceh-skills ul > li.drawer-toggle img {
+  width: 1.4em;
+  height: 1.4em;
+}
+
 /* Le dé d'intrigue seul : une rangée à part, sous les compétences. */
 .extended-combat-hud .ceh-skills .ceh-plot-die {
   display: flex;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDrawerPanel, watchDrawer } from '../src/argon/drawer';
+import { createDrawerPanel, stateTextSize, watchDrawer } from '../src/argon/drawer';
 import { asCoreHud, fakeCoreHud } from './fake-argon';
 import { fakeActor, fakeConfig, localize } from './fake-cosmere';
 import { fakeCes, modulesWith } from './fake-ces';
@@ -218,8 +218,19 @@ describe('watchDrawer', () => {
 
 describe('hauteur du tiroir ouvert', () => {
   /** Un tiroir dont la barre d'onglets est à `top` pixels d'écran, le HUD à l'échelle `scale`. */
-  function open({ top = 400, scale = 0.5, offsetHeight = 40, maxHeight = '313px', closed = 0 }) {
-    const panel = { style: { maxHeight } };
+  function open({
+    top = 400,
+    scale = 0.5,
+    offsetHeight = 40,
+    maxHeight = '313px',
+    closed = 0,
+    states = 0,
+    setProperty = vi.fn(),
+  }) {
+    const panel = {
+      style: { maxHeight, setProperty },
+      querySelectorAll: () => Array.from({ length: states }),
+    };
     // Onglets fermés avant celui qui est ouvert (Argon 5 et 6 : compétences, puis états).
     const panels = [
       ...Array.from({ length: closed }, () => ({ style: { maxHeight: '0px' } })),
@@ -254,6 +265,23 @@ describe('hauteur du tiroir ouvert', () => {
 
   it('ajuste l’onglet ouvert, pas le premier', () => {
     expect(open({ top: 400, scale: 0.5, closed: 1 })).toBe('792px');
+  });
+
+  it('agrandit le texte de l’onglet des états selon la place, pas celui des compétences', () => {
+    const setProperty = vi.fn();
+    open({ top: 597, scale: 0.384, setProperty });
+    expect(setProperty).not.toHaveBeenCalled();
+    open({ top: 597, scale: 0.384, states: 23, setProperty });
+    expect(setProperty).toHaveBeenCalledWith('--ceh-state-text', '28px');
+  });
+
+  it('garde tous les états sans défilement, jamais sous la taille d’Argon', () => {
+    // 768 px de haut, échelle manuelle de 0,5.
+    const size = stateTextSize(1080, 23);
+    expect(size).toBeGreaterThan(16);
+    expect(size).toBeLessThan(28);
+    expect(50 + 23 * (1.65 * size + 4.2)).toBeLessThanOrEqual(1080);
+    expect(stateTextSize(500, 23)).toBe(16);
   });
 });
 

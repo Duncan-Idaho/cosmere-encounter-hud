@@ -24,7 +24,8 @@ Advanced Encounters setting “Conditions apply to combatant actions and movemen
 **Standing up** is the module's “Stand Up” action, which the character has (a GM adds it from that module's settings):
 it is greyed out unless the character can use it. With its automation in manual mode, the click on the HUD applies it.
 Reserved actions (Flamestance, Windstance) add no movement. A state with a value (Afflicted, Enhanced, Diminished,
-Depleted) set from the HUD's states tab gets no value: set it from the sheet or the token palette, which ask for it.
+Depleted) set from the HUD's states tab gets no value, and on Foundry 14 that tab never asks when a condition ends: set
+such a condition from the sheet or the token palette, which ask for it.
 
 **Without a GM connected**, players keep playing their own characters: actions, “Stand Up” and movement work and are
 counted. What happens when a turn or a round changes needs a GM: actions are not refreshed, and the movement grid keeps
