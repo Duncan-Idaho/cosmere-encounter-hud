@@ -2,26 +2,36 @@
 import type { Page } from '@playwright/test';
 import { DEMO, MODULE_ID, MODULES, TEST_MODULE_ID } from './demo';
 import { miseEnPlace } from './kit/mise-en-place.mjs';
-import { CES_VERSION, fetchCes, fetchPackage, fetchQuench, FORK_VERSION } from './packages';
+import { fetchQuench, required } from './packages';
 
-async function checkEncounters(page: Page): Promise<void> {
-  const versions = await page.evaluate(
-    () =>
-      `Foundry ${game.version}, système ${game.system.version}, Argon ${game.modules.get('enhancedcombathud').version}`,
+/**
+ * L'instance sert la dernière release du fork et du socle : au moins la version qu'exige notre module.json. Le socle
+ * servi doit garder les effets de son compendium.
+ */
+async function checkDependencies(page: Page): Promise<void> {
+  const minimums = ['cosmere-advanced-encounters', 'cosmere-enhanced-system'].map(
+    (id) => [id, required(id).minimum] as const,
   );
-  console.log(`[banc] ${versions}`);
-  const version = await page.evaluate(
-    () => game.modules.get('cosmere-advanced-encounters').version as string,
-  );
-  if (version !== FORK_VERSION) {
-    throw new Error(`Advanced Encounters ${version} actif, ${FORK_VERSION} attendu`);
+  const { versions, tooOld, effects } = await page.evaluate(async (minimums) => {
+    const tooOld = minimums
+      .map(([id, minimum]) => ({ id, minimum, version: game.modules.get(id).version as string }))
+      .filter(({ minimum, version }) => foundry.utils.isNewerVersion(minimum, version));
+    let effects = 0;
+    for (const pack of game.packs) {
+      if (pack.metadata.packageName !== 'cosmere-enhanced-system') continue;
+      for (const document of await pack.getDocuments()) effects += document.effects?.size ?? 0;
+    }
+    return {
+      versions: `Foundry ${game.version}, système ${game.system.version}, Argon ${game.modules.get('enhancedcombathud').version}`,
+      tooOld,
+      effects,
+    };
+  }, minimums);
+  console.log(`[banc] ${versions}, ${effects} effets dans les compendiums du socle`);
+  for (const { id, minimum, version } of tooOld) {
+    throw new Error(`${id} ${version} actif, ${minimum} au moins attendu`);
   }
-  const ces = await page.evaluate(
-    () => game.modules.get('cosmere-enhanced-system').version as string,
-  );
-  if (ces !== CES_VERSION) {
-    throw new Error(`Cosmere Enhanced System ${ces} actif, ${CES_VERSION} attendu`);
-  }
+  if (!effects) throw new Error('Cosmere Enhanced System : compendiums sans effets');
 }
 
 /** Le monde est peuplé : la remise à zéro entre deux essais ramènera le combat et les jetons à cet état. */
@@ -43,8 +53,6 @@ export async function reserveBench(
   const links = [
     'dist',
     ...(testModule ? ['tests/e2e/quench-module', await fetchQuench()] : []),
-    await fetchPackage('fork'),
-    await fetchCes(generation),
     ...extraLinks,
   ];
   return miseEnPlace({
@@ -56,7 +64,7 @@ export async function reserveBench(
     ),
     joueurs: [DEMO.player],
     preparer: async (page) => {
-      await checkEncounters(page);
+      await checkDependencies(page);
       await seed(page);
       if (testModule) await keepStart(page);
     },

@@ -14,13 +14,12 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 et 6.0.9 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0`, `6.0.9` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
 | Advanced Encounters | fork 2.0.0, exigé (#156) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-2.0.0` |
-| Cosmere Enhanced System (« le socle ») | 1.5.0 au banc ; 1.4.0 au moins, exigé sans repli (#156, #101) | `Duncan-Idaho/cosmere-enhanced-system` tag `v1.5.0` (`docs/api.md`, `src/api/types.ts`) |
+| Cosmere Enhanced System (« le socle ») | lu en 1.5.0 ; 1.4.0 au moins, exigé sans repli (#156, #101) | `Duncan-Idaho/cosmere-enhanced-system` tag `v1.5.0` (`docs/api.md`, `src/api/types.ts`) |
 
-Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (le fork d'Advanced
-Encounters et le socle : `module.json` les exige avec leur version minimale et leur manifeste ; pas de `verified`, que
-Foundry 13 signale à tort). Quand l'un d'eux publie, une issue de ce dépôt aligne le
-banc (`FORK_VERSION` ou `CES_VERSION` et la somme dans `tests/e2e/packages.ts`, et le manifeste du lanceur), le rejoue et publie si le
-code a dû changer.
+Les bancs jouent la **dernière release** du fork d'Advanced Encounters et du socle, que l'instance du service sert
+(`kit/BANCS.md`, « Dépendances servies par l'instance ») ; `bench.ts` contrôle qu'elle répond au minimum qu'exige
+`module.json` (pas de `verified`, que Foundry 13 signale à tort). La démonstration et l'essai de release les installent
+par le manifeste de `module.json`. La table ci-dessus dit les versions dont le code a été lu.
 
 Lire le code d'une dépendance à son tag (clone en lecture seule hors du dépôt), jamais sa branche principale. Ces
 versions sont tenues à jour par des issues de ce dépôt.
@@ -111,9 +110,9 @@ en CI.
   le service sert dans l'ordre d'arrivée, un banc peut attendre son tour.
 - Avancement : `GET /suivi/encours` et `GET /suivi/<nom>` du service. Échec : `npx playwright show-trace
   test-results/<essai>/trace.zip`.
-- L'instance a l'Advanced Encounters d'origine et n'a ni Quench ni le socle : `packages.ts` télécharge le fork, le socle et
-  Quench **avant** la réservation (somme vérifiée, dans `.cache/` ; une copie du socle par génération de Foundry, qui
-  écrit dans son compendium), `bench.ts` les lie et contrôle les versions actives.
+- L'instance sert le fork d'Advanced Encounters et le socle : le banc les nomme dans `modules`, sans rien télécharger.
+  Elle n'a pas Quench : `packages.ts` le télécharge **avant** la réservation (somme vérifiée, dans `.cache/`) et le banc
+  le lie.
 - `npm run test:e2e` rejoue aussi l'initialisation **sans le module d'essai** (`tests/e2e/init/`,
   `playwright.init.config.ts`) : le module d'essai peut masquer une panne au démarrage.
 
@@ -126,6 +125,7 @@ Dans `tests/e2e/` :
 | --- | --- |
 | `kit/` | kit de banc, copie |
 | `bench.ts`, `global-setup.ts`, `global-setup.v14.ts`, `packages.ts` | réservation, paquets liés, contrôle des versions, monde peuplé |
+| `reset.spec.ts` | la remise à zéro rend la vision et la vue |
 | `demo.ts`, `seed.ts` | monde de démonstration : personnage (deux armes, pack d'actions de base), adversaire, boss, joueur propriétaire du personnage, scène, combat Advanced Encounters démarré |
 | `fixtures.ts` | sessions `mj` et `joueur` du kit (pages `gm` et `player`), une connexion par worker, avec le canevas ; après chaque essai, aucune erreur de console ne vient de notre module |
 | `hud.ts` | gestes sur le HUD ; `settled(page)` attend un HUD posé, `landed(page)` un jeton arrivé |
@@ -136,8 +136,8 @@ Dans `tests/e2e/` :
 Règles d'écriture :
 
 - **Remise à zéro.** Les essais partagent le monde et les pages, sans reconnexion. Après chacun, `remise.js` remet dans chaque
-  page le HUD fermé, les jetons lâchés, l'horloge, l'échelle d'Argon et la barre latérale, et chez le MJ le combat, la place
-  des jetons, la pause et les messages ; le kit ferme les fenêtres et supprime ce qui porte la marque. Un essai marque donc
+  page le HUD fermé, les jetons lâchés, l'horloge, l'échelle d'Argon, la barre latérale, le zoom et la position de la vue, et chez le MJ le combat, la place
+  des jetons, la vision (jetons et scène), la pause et les messages ; le kit ferme les fenêtres et supprime ce qui porte la marque. Un essai marque donc
   ce qu'il crée (`marquer(données, marque)`) et ne remet lui-même que le reste : fiche d'un acteur de démonstration,
   réglage, macros de la barre, style ajouté à la page.
 - **Jamais d'attente fixe** (`waitForTimeout`) : attendre un état, `settled(page)` pour le HUD, `attendreRepos(page)` pour « rien
@@ -213,7 +213,7 @@ vont dans `test-results/`, ignoré). `npm run test:e2e` n'en dépend pas.
   (Ctrl+Z) sont un réglage du navigateur de chaque personne : le monde ne peut pas les poser.
 - Arrêter `hud-demo` : `tests/e2e/lanceur/instance.ps1 arreter -Nom hud-demo` (`supprimer` pour l'effacer).
 - Fork d'Advanced Encounters (#91) : `$env:DEMO_ENCOUNTERS_MANIFEST = '<manifeste>'` l'installe par son manifeste à la
-  place du fork du manifeste du lanceur, pour `npm run demo`. Les bancs lient le fork d'office (`packages.ts`).
+  place de la dernière release du fork, pour `npm run demo`.
 - Recette d'une release publiée du HUD : `$env:DEMO_HUD_MANIFEST = '<manifeste>'` l'installe par son manifeste au lieu de
   lier `dist/` ; `$env:DEMO_LINK_MODULES = '<dossier>;<dossier>'` lie et active des modules en plus (le module d'essai
   de l'API du fork, `tests/e2e/test-module`).
