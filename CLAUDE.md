@@ -27,8 +27,8 @@ versions sont tenues à jour par des issues de ce dépôt.
 
 ## Connaissances nouvelles
 
-Ce qui servirait au-delà de ce module (Foundry, système, Argon, modules tiers) s’écrit dans une section « Pour le
-pilote » de l’état de l’issue en cours, ou d'une issue sans label.
+Ce qui servirait au-delà de ce module (Foundry, système, Argon, modules tiers) se fait savoir aussitôt par l'outil `remonter`
+du gouverneur (skill `remontee`) : un sujet par appel, compréhensible seul.
 
 ## Instance de test (`tests/e2e/lanceur/`)
 
@@ -51,7 +51,7 @@ Prérequis du poste (Windows, PowerShell 7), fournis hors de ce dépôt et régl
 - `FOUNDRY_TEST_PROTECTED` : dossiers de la machine où rien ne doit être écrit, séparés par « ; ».
 
 Les fichiers du lanceur sont une copie : on ne les modifie pas ici (une nouvelle copie arrive par une issue de ce
-dépôt) ; un défaut se signale dans « Pour le pilote ».
+dépôt) ; un défaut se signale par l'outil `remonter`.
 
 ## Développement
 
@@ -100,7 +100,7 @@ affichée.
 ### Bancs (`npm run test:e2e`, `test:e2e:stormlight`, `test:e2e:mistborn`)
 
 Ils passent par le **service de bancs** du poste, avec le kit de `tests/e2e/kit/` (guide complet : `BANCS.md`, version :
-`VERSION`). Le kit est une copie : on ne le modifie pas ici, un défaut se signale dans « Pour le pilote ». Le service tient la
+`VERSION`). Le kit est une copie : on ne le modifie pas ici, un défaut se signale par l'outil `remonter`. Le service tient la
 file d'attente, lance une instance prête (système, Argon, modules de règles des deux univers) et l'efface à la fin ; le
 module ne lance pas Foundry. Sans `FOUNDRY_BANCS_JETON` ou sans service : « banc en jeu non disponible », sans repli. Pas
 en CI.
