@@ -14,18 +14,17 @@ import { DEMO, MODULE_ID } from '../demo';
 import { INSTANCE_NAME, startInstance } from '../instance';
 import { activerModules, assurerUtilisateur, connecter, quitter } from '../kit/foundry.mjs';
 import { installModules, type ManifestModule } from '../premium';
-import { CES_VERSION, FORK_VERSION } from '../packages';
+import { required } from '../packages';
 import { UNIVERSE } from './demo';
 import { seedStormlight } from './seed';
 import { seedMistborn } from './seed-mistborn';
 
 const WORLD = 'demo';
 const SANS_MODULE = process.env.DEMO_SANS_MODULE === '1';
-// La pré-version d'Advanced Encounters que le module exige, à défaut d'une autre.
+// La dernière release du fork d'Advanced Encounters, à défaut d'un autre.
 const ENCOUNTERS_MANIFEST =
-  process.env.DEMO_ENCOUNTERS_MANIFEST ??
-  `https://github.com/Duncan-Idaho/cosmere-advanced-encounters/releases/download/release-${FORK_VERSION}/module.json`;
-const CES_MANIFEST = `https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/download/v${CES_VERSION}/module.json`;
+  process.env.DEMO_ENCOUNTERS_MANIFEST ?? required('cosmere-advanced-encounters').manifest;
+const CES_MANIFEST = required('cosmere-enhanced-system').manifest;
 const HUD_MANIFEST = process.env.DEMO_HUD_MANIFEST;
 const LINKED = (process.env.DEMO_LINK_MODULES ?? '').split(';').filter(Boolean);
 const linkedId = (dir: string): string =>

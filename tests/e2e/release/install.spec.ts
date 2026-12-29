@@ -7,10 +7,10 @@ import { instanceFolder, startInstance } from '../instance';
 import { activerModules, assurerUtilisateur, connecter, quitter, VUE } from '../kit/foundry.mjs';
 import { seedWorld } from '../seed';
 import { expect, test } from '@playwright/test';
-import { CES_VERSION } from '../packages';
+import { required } from '../packages';
 
 const manifestUrl = process.env.MANIFEST_URL;
-const CES_MANIFEST = `https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/download/v${CES_VERSION}/module.json`;
+const CES_MANIFEST = required('cosmere-enhanced-system').manifest;
 
 test('le module s’installe par l’URL de son manifeste et ouvre le HUD', async ({ browser }) => {
   expect(manifestUrl, 'MANIFEST_URL : l’adresse du module.json à installer').toBeTruthy();

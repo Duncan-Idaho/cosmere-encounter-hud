@@ -9,6 +9,7 @@ const ARGON = 'enhancedcombathud';
 const horloge = Date.now.bind(Date);
 let avance = 0;
 let barre;
+let vue;
 
 /** Avance l'horloge de la page : un délai mesuré par `Date.now()` passe sans l'attendre. */
 function avancerHorloge(ms) {
@@ -26,7 +27,13 @@ async function retenirDepart() {
     combat: combat.id,
     pause: game.paused,
     combattants: combat.combatants.map((c) => c.id),
-    jetons: scene.tokens.map(({ id, x, y }) => ({ _id: id, x, y })),
+    vision: scene.tokenVision,
+    jetons: scene.tokens.map((jeton) => ({
+      _id: jeton.id,
+      x: jeton.x,
+      y: jeton.y,
+      sight: jeton.sight.toObject?.() ?? { ...jeton.sight },
+    })),
   });
 }
 
@@ -41,6 +48,8 @@ async function remettrePage() {
     if (ui.controls.tool?.name !== 'select') {
       await ui.controls.activate({ control: 'tokens', tool: 'select' });
     }
+    // Zoom et position de la vue, tels qu'à l'ouverture de la page.
+    canvas.pan(vue);
     // Argon ferme son HUD 100 ms après la perte du dernier jeton : passer après sa minuterie (même délai, posée
     // avant la nôtre), sinon elle fermerait le HUD de l'essai suivant.
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -91,6 +100,7 @@ async function remettreMonde() {
   }
 
   const scene = game.scenes.get(depart.scene);
+  if (scene.tokenVision !== depart.vision) await scene.update({ tokenVision: depart.vision });
   await scene.updateEmbeddedDocuments(
     'Token',
     depart.jetons.map((jeton) => ({ ...jeton, movementAction: null })),
@@ -118,6 +128,11 @@ Hooks.once('init', () => {
     default: {},
   });
   game.modules.get(ID).api = { avancerHorloge, retenirDepart, remiseAZero };
+});
+
+Hooks.once('canvasReady', () => {
+  const { pivot, scale } = canvas.stage;
+  vue = { x: pivot.x, y: pivot.y, scale: scale.x };
 });
 
 Hooks.once('ready', () => {
