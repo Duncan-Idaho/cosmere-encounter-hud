@@ -1,5 +1,5 @@
 /**
- * Contourne un défaut du système (3.1.2) : sur l'acteur d'un jeton non lié, Foundry donne
+ * Contourne un défaut du système (3.2.1) : sur l'acteur d'un jeton non lié, Foundry donne
  * l'`ActorDelta` pour parent au hook `createItem`, et la condition de l'événement `add-to-actor`
  * attend un acteur. Un pack d'actions y reste fermé. Le module le termine alors à sa place.
  */
