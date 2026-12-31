@@ -69,10 +69,6 @@ async function refused(gm: Page, page: Page, name: string, reason: RegExp): Prom
 test.afterEach(async ({ gm, player }) => {
   for (const id of ['unconscious', 'restrained', 'prone']) await setStatus(gm, id, false);
   await setForce(gm, 'gm');
-  await gm.evaluate(async (name) => {
-    const actor = game.actors.getName(name);
-    await actor.update({ 'system.resources.foc.value': actor.system.resources.foc.max.value });
-  }, DEMO.character);
   for (const page of [gm, player]) await clearWarnings(page);
 });
 
@@ -137,6 +133,7 @@ test('ressource manquante : le bouton reste actif, le système refuse et le dit'
   await gm.evaluate(
     async ({ actor, item }) => {
       const owner = game.actors.getName(actor);
+      // Comme dans le monde de démonstration : rien à remettre.
       await owner.update({ 'system.resources.foc.value': 0 });
       await owner.createEmbeddedDocuments('Item', [item]);
     },
@@ -160,7 +157,7 @@ test('ressource manquante : le bouton reste actif, le système refuse et le dit'
   );
   await prepare(gm);
   await openTokenHud(player);
-  // Peut être rangée derrière +N selon la place : le clic passe alors par le bouton lui-même.
+  // Rangée derrière +N selon la place.
   const button = actionButton(hudOf(player), FOCUS);
   await settled(player);
   if (!(await button.count()))
