@@ -1,15 +1,21 @@
 import { actionButtonState, mayForce, type ButtonState } from '../combat/turn';
 import { refusalOf } from '../conditions/states';
+import { MODULE_ID } from '../constants';
 import { turnRights } from '../settings';
-import type { ArgonComponent } from '../types/argon';
+import type { ArgonComponent, ArgonTooltipData } from '../types/argon';
 import { currentTurn } from './turn-panel';
+
+export interface ActionGray extends ButtonState {
+  /** Pourquoi le bouton est grisé : la première raison, traduite, en texte brut. */
+  reason?: string;
+}
 
 /** Grisé selon le tour, les actions restantes et les états ; le clic suit le réglage « forcer ». */
 export function actionGray(
   component: ArgonComponent,
   cost: string,
   item: object | null | undefined,
-): ButtonState {
+): ActionGray {
   const turn = currentTurn(component);
   const rights = turnRights();
   const refusal = refusalOf(turn?.combatant.actor ?? component.actor, item);
@@ -18,9 +24,31 @@ export function actionGray(
     forbidden: !!refusal,
   });
   // Ce que l'action exige vaut aussi hors combat ; un état interdit seulement en combat, comme avant.
-  return refusal === 'requirement' && !state.grayed
-    ? { grayed: true, usable: mayForce(rights) }
-    : state;
+  if (refusal?.kind === 'requirement' && !state.grayed) {
+    return { grayed: true, usable: mayForce(rights), reason: refusal.label };
+  }
+  if (!state.grayed) return state;
+  // Ce que dit le socle d'abord ; sinon le tour ou les actions, que compte le HUD.
+  const reason =
+    refusal?.label ||
+    (state.short && game.i18n!.localize(`${MODULE_ID}.unavailable.${state.short}`));
+  return { ...state, ...(reason ? { reason } : {}) };
+}
+
+/**
+ * Met la raison en tête de la description de l'infobulle : les détails d'Argon viennent après elle, en colonnes étroites.
+ * Argon n'échappe rien.
+ */
+export function explainGray(data: ArgonTooltipData, { grayed, reason }: ActionGray): void {
+  if (!grayed || !reason) return;
+  const notice = `<p class="ceh-unavailable">${foundry.utils.escapeHTML(reason)}</p>`;
+  data.description = notice + (data.description ?? '');
+}
+
+/** Un clic refusé dit pourquoi ; un clic forcé laisse avertir les modules qui appliquent la règle. */
+export function warnGrayed({ reason }: ActionGray): void {
+  if (!reason) return;
+  (ui as unknown as { notifications: { warn(message: string): void } }).notifications.warn(reason);
 }
 
 interface ButtonHolder {
