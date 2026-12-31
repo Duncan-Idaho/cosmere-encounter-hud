@@ -74,6 +74,15 @@ modifiers: hover for the calculation, click to roll. Below the skills, a **Plot 
 
 A long tooltip can be entered with the mouse and scrolled; it closes when the mouse leaves it or at the next click.
 
+**Infusions.** With Cosmere Enhanced System 1.11.0 or later, the portrait lists the infusions the displayed character
+maintains: surge, carrier or place, and the points left (“sustained by your investiture” for an infusion on oneself).
+Those that end at the start of the character's next turn are highlighted (during combat only). Each line can
+**reinfuse** (through the module's “Reinfuse” action, which opens its window), **recover** (all the points the character
+can take back; the rest stays) and **stop** (with a confirmation when points would be lost). A gesture that cannot be
+done is greyed out and says why: no investiture, investiture full, character dead, carrier out of reach (the module's
+reach rules and settings), or an infusion on oneself. Only an owner of the character sees the list, and nothing takes
+up room when there is none. The client setting “Show infusions in the HUD” turns it off.
+
 ## Requirements
 
 - Foundry VTT 13 or 14 (tested on 13.351 and 14.371). On Foundry 14: Argon 5 or 6, and a version of the system that
