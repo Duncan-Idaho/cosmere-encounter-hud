@@ -13,7 +13,10 @@ const LONG = [
   'Distraction déconcertante',
 ];
 /** Le début commun, trop long, s'efface ; ce qui les distingue reste. */
-const PREFIXED = ['Manifestation: Transformer Autrui', 'Manifestation: Transformer Soi-même'];
+const PREFIXED = [
+  'Transsubstantiation: Transformer Autrui',
+  'Transsubstantiation: Transformer Soi-même',
+];
 const short = (name: string) => name.split(': ')[1]!;
 
 test('aucun mot coupé, deux actions ne se lisent pas pareil, nom complet au survol', async ({
