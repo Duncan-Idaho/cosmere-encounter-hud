@@ -15,7 +15,9 @@ earlier phases have acted and ends it (a boss plays its fast turn, then its slow
 reaction left are shown at the top of the movement column. A greyed-out button, including a fast turn barred by a
 condition, only answers to whom the “Who can use a greyed-out button” setting allows (Advanced Encounters set to block
 refuses what a condition forbids to everyone). A button is active only if one group of actions, ordinary or reserved by
-another module, can pay its whole cost.
+another module, can pay its whole cost. The tooltip of a greyed-out action or strike says why (what the action requires, a
+condition, not your turn, no actions left), and so does a click that is refused. An action whose resource or uses are
+missing is not greyed out: the system says so on click.
 
 What conditions change comes from [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system):
 which turn may be fast, which actions are forbidden (greyed out; the sheet stays as that module and Advanced Encounters
