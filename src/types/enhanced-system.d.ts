@@ -63,6 +63,8 @@ export interface CosmereEnhancedSystemApi {
   /** Lève une erreur sans jeton d'où mesurer ; `Infinity` entre deux scènes. */
   positions?: { distance(a: string, b: string): number };
   data(actor: object): ActorData;
+  /** La posture tenue : le `system.id` du talent, ou de l'action, qui la porte. */
+  stance(actor: object): string | null;
   usable(actor: object, item: object): { allowed: boolean; by: Modifier | null };
   states: {
     definitions: Readonly<

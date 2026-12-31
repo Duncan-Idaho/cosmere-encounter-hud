@@ -76,6 +76,10 @@ modifiers: hover for the calculation, click to roll. Below the skills, a **Plot 
 
 A long tooltip can be entered with the mouse and scrolled; it closes when the mouse leaves it or at the next click.
 
+**Stances.** The tile of the stance the character is in is framed in gold with a shield, in the bar as in the +N drawer, even
+when it is greyed out; its tooltip says so. The stance comes from Cosmere Enhanced System. Only an owner of the character
+sees the mark. To leave the stance, use the system's *End Stance* action.
+
 **Infusions.** With Cosmere Enhanced System 1.11.0 or later, the portrait lists the infusions the displayed character
 maintains: surge, carrier or place, and the points left (“sustained by your investiture” for an infusion on oneself).
 Those that end at the start of the character's next turn are highlighted (during combat only). Each line can
