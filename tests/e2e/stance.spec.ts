@@ -53,7 +53,8 @@ test('la tuile de la posture tenue est marquée, même grisée, puis ne l’est 
     expect(await attendreRepos(gm)).toBe(true);
 
     await player.setViewportSize({ width: 2560, height: 1440 });
-    const hud = await openTokenHud(player);
+    await openTokenHud(player);
+    const hud = player.locator('.extended-combat-hud');
     await settled(player);
     const tile = actionButton(hud, STANCE);
     await expect(tile).toBeVisible();
@@ -68,7 +69,8 @@ test('la tuile de la posture tenue est marquée, même grisée, puis ne l’est 
     await expect(tooltip).toContainText('Held');
     await expect(tooltip).not.toContainText(`${MODULE_ID}.`);
     await player.mouse.move(800, 100);
-    await expect(tooltip).toHaveCount(0);
+    await expect(tooltip).toBeHidden();
+    await expect(tile.locator('.ceh-stance-badge')).toBeVisible();
     for (const height of [1440, 758]) {
       await player.setViewportSize({ width: height * 2, height });
       await openTokenHud(player);
@@ -90,6 +92,7 @@ test('la tuile de la posture tenue est marquée, même grisée, puis ne l’est 
     await expect(tile).toHaveClass(/ceh-grayed/);
     await expect(tile).toHaveClass(/ceh-stance/);
     await expect(tile).toHaveCSS('opacity', '1');
+    await settled(player);
     await player.screenshot({ path: testInfo.outputPath('posture-grisee.png') });
 
     // Dans le tiroir +N, la marque aussi.
