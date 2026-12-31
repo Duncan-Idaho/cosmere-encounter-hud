@@ -265,3 +265,63 @@ test('le bouton macro est petit et carré dès le rendu, sans animation entre de
   const box = await macro.boundingBox();
   expect(box!.width).toBeCloseTo(box!.height, 0);
 });
+
+/** Les boutons payants de la barre (frappes, actions à une action et plus), hors tiroir, selon leur aspect. */
+const paidButtons = (page: Page) =>
+  page.evaluate(() => {
+    const names = { grayed: [] as string[], lit: [] as string[] };
+    const paid = ['.cosmere-cost-act1', '.cosmere-cost-act2', '.cosmere-cost-act3'];
+    for (const element of document.querySelectorAll<HTMLElement>(
+      ['[data-title="Strikes"]', ...paid]
+        .map((panel) => `.extended-combat-hud ${panel} .item-button`)
+        .join(),
+    )) {
+      const name = element.querySelector('.action-element-title')?.textContent?.trim() ?? '';
+      names[element.classList.contains('ceh-grayed') ? 'grayed' : 'lit'].push(name);
+    }
+    return names;
+  });
+
+const setRemaining = (gm: Page, remaining: number) =>
+  gm.evaluate(
+    async ({ name, remaining }) => {
+      const scope = 'cosmere-advanced-encounters';
+      const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+      const groups = foundry.utils.deepClone(combatant.getFlag(scope, 'actionsAvailableGroups'));
+      groups.find((g: any) => g.name === 'base').remaining = remaining;
+      await combatant.setFlag(scope, 'actionsAvailableGroups', groups);
+    },
+    { name: DEMO.character, remaining },
+  );
+
+test('les actions revenues du tiroir +N suivent encore les actions restantes', async ({ gm }) => {
+  await gm.evaluate(async (name) => {
+    const combatant = game.combat.combatants.find((c: any) => c.actor.name === name);
+    await combatant.markActivated();
+    await game.combat.setCurrentTurnFromCombatant(combatant);
+  }, DEMO.character);
+  await gm.setViewportSize({ width: 2560, height: 1080 });
+  await openTokenHud(gm);
+  await settled(gm);
+  const more = gm.locator('.extended-combat-hud .action-hud .cosmere-more');
+  await expect(more).toHaveCount(0);
+  const wide = await paidButtons(gm);
+  expect(wide.lit.length).toBeGreaterThan(5);
+
+  // Barre rétrécie : des actions passent derrière +N. Une dépense fait alors relire ses boutons à Argon.
+  await gm.setViewportSize({ width: 1100, height: 1080 });
+  await expect(more.first()).toBeVisible();
+  await settled(gm);
+  await gm.evaluate(() => void ui.ARGON.itemButtons);
+  await setRemaining(gm, 2);
+
+  await gm.setViewportSize({ width: 2560, height: 1080 });
+  await expect(more).toHaveCount(0);
+  await settled(gm);
+  await setRemaining(gm, 0);
+  await expect.poll(async () => (await paidButtons(gm)).lit).toEqual([]);
+
+  // Au tour suivant, tous se rallument.
+  await setRemaining(gm, 3);
+  await expect.poll(() => paidButtons(gm)).toEqual(wide);
+});

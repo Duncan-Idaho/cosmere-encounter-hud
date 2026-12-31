@@ -190,4 +190,13 @@ describe('les boutons d’Argon', () => {
     expect(itemButtons(argon)).toEqual([button]);
     expect(itemButtons(undefined)).toEqual([]);
   });
+
+  it('comptent ceux des panneaux et des tiroirs +N, même oubliés par Argon, une seule fois', () => {
+    const [kept, forgotten, drawer] = [{}, {}, {}];
+    const argon = {
+      _itemButtons: new Set([kept]),
+      components: { main: [{ buttons: [kept, forgotten], drawerButtons: [drawer] }, {}] },
+    };
+    expect(itemButtons(argon)).toEqual([kept, forgotten, drawer]);
+  });
 });

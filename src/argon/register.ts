@@ -156,7 +156,7 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
   watchMovement(CosmereMovementHud);
   watchOwedStrikes(() =>
     refreshActionGray(
-      itemButtons((ui as unknown as { ARGON?: { _itemButtons?: Set<unknown> } }).ARGON),
+      itemButtons((ui as unknown as { ARGON?: Parameters<typeof itemButtons>[0] }).ARGON),
     ),
   );
 }
