@@ -5,6 +5,7 @@
 import { ENHANCED_SYSTEM_ID, MODULE_ID } from '../constants';
 import { ces, warnRefused } from '../enhanced-system';
 import { infusionRows, type InfusionContext, type InfusionRow } from '../infusions/model';
+import { infusionReach } from '../infusions/range';
 import type { Translator } from '../portrait/format';
 import type { ArgonComponent } from '../types/argon';
 import type { Infusion } from '../types/enhanced-system';
@@ -40,9 +41,37 @@ const api = () => (game.modules!.get(ENHANCED_SYSTEM_ID)?.active ? ces() : undef
 const itemAt = (uuid: string) =>
   (globalThis as unknown as { fromUuidSync(uuid: string): Item | null }).fromUuidSync(uuid);
 
-/** L'action de la fiche qui ouvre la fenêtre de reprise. */
-const recoverAction = (author: Author): Item | undefined =>
-  [...author.items].find((item) => api()?.catalog?.find(item)?.recovers === true);
+const socleSetting = (key: string) =>
+  (game.settings as unknown as { get(scope: string, key: string): unknown }).get(
+    ENHANCED_SYSTEM_ID,
+    key,
+  );
+
+/** En pieds ; `null` : un lieu, ou un jeton absent de la scène. Une distance inconnue ne bloque jamais. */
+function distanceTo(author: Author, { carrier, target }: Infusion): number | null {
+  if (target === 'location') return null;
+  const bearer = carrier.type === 'item' ? itemAt(carrier.uuid)?.parent?.uuid : carrier.uuid;
+  if (!bearer) return null;
+  if (bearer === author.uuid) return 0;
+  try {
+    const distance = api()?.positions?.distance(author.uuid, bearer) ?? Infinity;
+    return Number.isFinite(distance) ? distance : null;
+  } catch {
+    // Pas de jeton d'où mesurer.
+    return null;
+  }
+}
+
+function outOfReach(author: Author, infusion: Infusion, gesture: 'reinfuse' | 'recover') {
+  if (!socleSetting('infusionsInReach')) return false;
+  const distance = distanceTo(author, infusion);
+  if (distance === null) return false;
+  const talents = [...author.items].flatMap(
+    (item) => api()?.catalog?.find(item)?.infusionReach ?? [],
+  );
+  const bonded = gesture === 'reinfuse' || socleSetting('illusionRecovery') === 'bond';
+  return distance > infusionReach(infusion.surge, talents, bonded);
+}
 
 function context(component: ArgonComponent): InfusionContext | null {
   const author = component.actor as unknown as Author | null;
@@ -64,7 +93,7 @@ function context(component: ArgonComponent): InfusionContext | null {
     investiture: { value, max: limit ?? null },
     inCombat: !!currentTurn(component)?.combat.started,
     dead: author.statuses?.has('dead') ?? false,
-    canRecover: !!recoverAction(author),
+    outOfReach: (infusion, gesture) => outOfReach(author, infusion, gesture),
     surgeName: (surge) => game.i18n!.localize(COSMERE?.skills?.[surge]?.label ?? surge),
     holderName: (infusion) => {
       const holder = bearer(infusion)?.parent;
@@ -100,6 +129,12 @@ async function reinfuse(author: Author): Promise<void> {
   if (action) await author.useItem(action);
 }
 
+/** Comme le bouton de la fiche du socle : ici tout ce que l'auteur peut recevoir, le reste demeure. */
+async function recover(id: string): Promise<void> {
+  const result = await api()?.infusions?.recover(id);
+  if (result && !result.ok) warnRefused(result.refused);
+}
+
 async function stop(id: string, lost: number): Promise<void> {
   if (lost > 0) {
     const { DialogV2 } = foundry.applications.api as unknown as {
@@ -128,10 +163,7 @@ export function listenInfusions(component: ArgonComponent, rows: InfusionRow[]):
       if (!author || !row || !gesture || gesture.blocked) return;
       if (gesture.id === 'stop') void stop(row.id, row.lost);
       else if (gesture.id === 'reinfuse') void reinfuse(author);
-      else {
-        const action = recoverAction(author);
-        if (action) void author.useItem(action);
-      }
+      else void recover(row.id);
     });
   }
 }

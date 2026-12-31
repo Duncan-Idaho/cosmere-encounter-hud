@@ -98,7 +98,7 @@
   "cosmere-encounter-hud.infusions.blocked.dead": "the character is dead",
   "cosmere-encounter-hud.infusions.blocked.empty": "no investiture left",
   "cosmere-encounter-hud.infusions.blocked.full": "investiture is full",
-  "cosmere-encounter-hud.infusions.blocked.noRecover": "no recovery action on the sheet",
+  "cosmere-encounter-hud.infusions.blocked.range": "out of reach",
   "cosmere-encounter-hud.settings.showInfusions.name": "Show infusions in the HUD",
   "cosmere-encounter-hud.settings.showInfusions.hint": "The list of infusions the character maintains, under the portrait (Cosmere Enhanced System 1.11.0 or later). Specific to your browser."
 }

@@ -1,7 +1,6 @@
 /**
  * La liste des infusions du personnage affiché (#166), sans Foundry : ce que chaque ligne dit, ce qui finit au début du
- * prochain tour et quels gestes sont possibles. Les règles sont celles du socle (`docs/api.md`, § 11) ; la portée reste
- * jugée par ses fenêtres, que l'API n'expose pas.
+ * prochain tour et quels gestes sont possibles. Les règles sont celles du socle (`docs/api.md`, § 11).
  */
 import { MODULE_ID } from '../constants';
 import type { Translator } from '../portrait/format';
@@ -19,8 +18,8 @@ export interface InfusionContext {
   /** Il est dans un combat démarré : hors rencontre, rien ne se dépense. */
   inCombat: boolean;
   dead: boolean;
-  /** Une action de sa fiche ouvre la fenêtre de reprise. */
-  canRecover: boolean;
+  /** Hors de portée pour ce geste, et le MJ ne le permet pas. */
+  outOfReach(infusion: Infusion, gesture: 'reinfuse' | 'recover'): boolean;
   surgeName(surge: string): string;
   /** Qui tient l'objet infusé, si ce n'est pas lui. */
   holderName(infusion: Infusion): string | null;
@@ -94,14 +93,22 @@ const ICONS: Record<Gesture, string> = {
 };
 
 /** La première raison qui vaut, `null` : possible. */
-function refusal(gesture: Gesture, points: number | null, context: InfusionContext): string | null {
+function refusal(
+  gesture: Gesture,
+  points: number | null,
+  infusion: Infusion,
+  context: InfusionContext,
+): string | null {
   if (gesture === 'stop') return null;
   const { value, max } = context.investiture;
   if (points === null) return 'own';
   if (context.dead) return 'dead';
-  if (gesture === 'reinfuse') return value < 1 ? 'empty' : null;
-  if (max !== null && value >= max) return 'full';
-  return context.canRecover ? null : 'noRecover';
+  if (gesture === 'reinfuse' && value < 1) return 'empty';
+  if (gesture === 'recover' && max !== null && value >= max) return 'full';
+  // Agir sur une cible d'une infusion partagée agit sur toutes : la plus proche suffit.
+  const root = originOf(infusion, context.infusions);
+  const group = context.infusions.filter((each) => originOf(each, context.infusions) === root);
+  return group.every((each) => context.outOfReach(each, gesture)) ? 'range' : null;
 }
 
 export function infusionRows(context: InfusionContext, i18n: Translator): InfusionRow[] {
@@ -113,7 +120,7 @@ export function infusionRows(context: InfusionContext, i18n: Translator): Infusi
     const holder = context.holderName(infusion);
     const name = infusion.location ?? infusion.carrier.name;
     const gestures = (['reinfuse', 'recover', 'stop'] as const).map((id) => {
-      const reason = refusal(id, points, context);
+      const reason = refusal(id, points, infusion, context);
       const label = i18n.localize(key(id));
       const blocked = reason ? i18n.localize(key(`blocked.${reason}`)) : '';
       return {

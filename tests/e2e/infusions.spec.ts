@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { DEMO, MODULE_ID } from './demo';
 import { expect, test } from './fixtures';
 import { openHud } from './hud';
+import { attendreRepos } from './kit/foundry.mjs';
 
 const SOCLE = 'cosmere-enhanced-system';
 
@@ -33,6 +34,7 @@ function clear(gm: Page, resources: unknown) {
   return gm.evaluate(
     async ({ name, socle, resources }) => {
       const character = game.actors.getName(name);
+      await game.settings.set(socle, 'infusionsInReach', true);
       const { infusions } = game.modules.get(socle).api;
       for (const { id } of infusions.by(character)) await infusions.end(id);
       await character.update({ 'system.resources': resources });
@@ -57,11 +59,13 @@ test('infusions : liste, points suivis, gestes (joueur)', async ({ gm, player },
     await expect(away).toHaveClass(/ceh-ending/);
     await expect(own).not.toHaveClass(/ceh-ending/);
     await expect(hud.locator('.ceh-infusions')).not.toContainText(`${MODULE_ID}.`);
-    // Sans action de reprise sur la fiche, le geste est grisé et dit pourquoi ; rien à réinfuser sur soi.
-    await expect(away.locator('[data-ceh-gesture="recover"]')).toHaveAttribute(
-      'aria-label',
-      /no recovery action/,
-    );
+    // L'adversaire est à plus de 5 pieds : les gestes sont grisés et disent pourquoi ; rien à réinfuser sur soi.
+    for (const gesture of ['reinfuse', 'recover']) {
+      await expect(away.locator(`[data-ceh-gesture="${gesture}"]`)).toHaveAttribute(
+        'aria-label',
+        /out of reach/,
+      );
+    }
     await expect(own.locator('[data-ceh-gesture="reinfuse"]')).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -80,6 +84,24 @@ test('infusions : liste, points suivis, gestes (joueur)', async ({ gm, player },
     );
     await expect(away.locator('.ceh-infusion-state')).toHaveText('3 pt');
     await expect(away).not.toHaveClass(/ceh-ending/);
+
+    // Le MJ permet d'agir hors de portée : les gestes s'ouvrent.
+    await gm.evaluate((socle) => game.settings.set(socle, 'infusionsInReach', false), SOCLE);
+    await openHud(player);
+    // Reprendre : les points reviennent au personnage, par l'API du socle.
+    await away.locator('[data-ceh-gesture="recover"]').click();
+    await expect(away).toHaveCount(0);
+    await expect(hud.locator('.ceh-resource[data-resource="inv"] dd')).toHaveText('5 / 6');
+    await gm.evaluate(
+      async ({ name, adversary, socle }) =>
+        void (await game.modules.get(socle).api.infusions.infuse(game.actors.getName(name), {
+          surge: 'adh',
+          points: 3,
+          into: game.actors.getName(adversary),
+        })),
+      { name: DEMO.character, adversary: DEMO.adversary, socle: SOCLE },
+    );
+    await expect(rows).toHaveCount(2);
 
     // Réinfuser : l'action du socle, qui ouvre sa fenêtre.
     await away.locator('[data-ceh-gesture="reinfuse"]').click();
@@ -121,8 +143,8 @@ test('infusions : rien sur un adversaire pour le joueur, et le réglage les coup
     await expect(gm.locator('.extended-combat-hud .ceh-infusion')).toHaveCount(1);
 
     await player.evaluate((name) => ui.ARGON.bind(game.actors.getName(name)), DEMO.adversary);
-    const name = player.locator('.extended-combat-hud .player-name');
-    await expect(name).toHaveText(DEMO.adversary);
+    // Argon n'ouvre rien à qui ne le possède pas ; aucune liste dans tous les cas.
+    await attendreRepos(player);
     await expect(player.locator('.extended-combat-hud .ceh-infusion')).toHaveCount(0);
 
     await gm.evaluate(

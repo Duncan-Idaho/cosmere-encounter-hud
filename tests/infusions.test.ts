@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { infusionReach } from '../src/infusions/range';
 import { endingIds, infusionRows, type InfusionContext } from '../src/infusions/model';
 import type { Infusion } from '../src/types/enhanced-system';
 
@@ -38,7 +39,7 @@ function context(over: Partial<InfusionContext> = {}): InfusionContext {
     investiture: { value: 4, max: 6 },
     inCombat: true,
     dead: false,
-    canRecover: true,
+    outOfReach: () => false,
     surgeName: (key) => key.toUpperCase(),
     holderName: () => null,
     holds: () => false,
@@ -130,13 +131,35 @@ describe('infusionRows', () => {
     expect(blocked({})).toEqual(['', '', '']);
     expect(blocked({ investiture: { value: 0, max: 6 } })).toEqual(['blocked.empty', '', '']);
     expect(blocked({ investiture: { value: 6, max: 6 } })).toEqual(['', 'blocked.full', '']);
-    expect(blocked({ canRecover: false })).toEqual(['', 'blocked.noRecover', '']);
+    expect(blocked({ outOfReach: () => true })).toEqual(['blocked.range', 'blocked.range', '']);
+    expect(blocked({ outOfReach: (_, gesture) => gesture === 'recover' })).toEqual([
+      '',
+      'blocked.range',
+      '',
+    ]);
     expect(blocked({ dead: true })).toEqual(['blocked.dead', 'blocked.dead', '']);
+  });
+
+  it('une infusion partagée est à portée par la plus proche de ses cibles', () => {
+    const list = [infusion('a'), infusion('b', { points: null, parent: 'a' })];
+    const [row] = rows({ infusions: list, outOfReach: ({ id }) => id === 'a' });
+    expect(row!.gestures[0]!.blocked).toBe('');
   });
 
   it('met en avant ce qui finit et avertit que l’arrêt perd les points', () => {
     const [row] = rows({ infusions: [infusion('a', { points: 1 })] });
     expect(row).toMatchObject({ ending: true, lost: 1 });
     expect(rows({ infusions: [own('b')] })[0]!.lost).toBe(0);
+  });
+});
+
+describe('infusionReach', () => {
+  it('le contact, le lien de spren pour les illusions, et le plus grand des talents', () => {
+    expect(infusionReach('grv', [], true)).toBe(5);
+    expect(infusionReach('ill', [], true)).toBe(30);
+    expect(infusionReach('ill', [], false)).toBe(5);
+    expect(infusionReach('grv', [{ feet: 20 }, { bond: 100 }], true)).toBe(20);
+    expect(infusionReach('ill', [{ bond: 100 }], true)).toBe(100);
+    expect(infusionReach('grv', [{ feet: 20, surges: ['adh'] }], true)).toBe(5);
   });
 });

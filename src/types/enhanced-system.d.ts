@@ -52,9 +52,16 @@ export interface CosmereEnhancedSystemApi {
   /** Absentes d'un socle antérieur aux infusions. */
   infusions?: {
     by(author: object): Infusion[];
+    recover(id: string): Promise<{ ok: true } | { ok: false; refused: string }>;
     end(id: string): Promise<{ ok: true } | { ok: false; refused: string }>;
   };
-  catalog?: { find(item: object): { recovers?: boolean } | null };
+  catalog?: {
+    find(item: object): {
+      infusionReach?: ({ feet: number } | { bond: number }) & { surges?: string[] };
+    } | null;
+  };
+  /** Lève une erreur sans jeton d'où mesurer ; `Infinity` entre deux scènes. */
+  positions?: { distance(a: string, b: string): number };
   data(actor: object): ActorData;
   usable(actor: object, item: object): { allowed: boolean; by: Modifier | null };
   states: {
