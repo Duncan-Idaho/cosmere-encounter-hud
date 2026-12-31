@@ -82,6 +82,8 @@
   "cosmere-encounter-hud.tooltip.reaction": "Réaction",
   "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike : 1 réaction, {focus} focalisation",
   "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike déjà payée",
+  "cosmere-encounter-hud.tooltip.stance": "Posture",
+  "cosmere-encounter-hud.tooltip.stanceHeld": "Tenue : ses effets jouent tant qu’elle n’est pas quittée",
   "cosmere-encounter-hud.warning.missingEnhancedSystem": "Encounter HUD exige Cosmere Enhanced System, qui n’est pas actif. Installez-le et activez-le : {manifest}",
   "cosmere-encounter-hud.warning.noGM": "Aucun MJ n’est connecté : ce changement en demande un.",
   "cosmere-encounter-hud.warning.immune": "Ce personnage est immunisé à cet état.",

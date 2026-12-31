@@ -82,6 +82,8 @@
   "cosmere-encounter-hud.tooltip.reaction": "Reaction",
   "cosmere-encounter-hud.tooltip.reactionCost": "Reactive Strike: 1 reaction, {focus} focus",
   "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike already paid",
+  "cosmere-encounter-hud.tooltip.stance": "Stance",
+  "cosmere-encounter-hud.tooltip.stanceHeld": "Held: its effects apply until you leave it",
   "cosmere-encounter-hud.warning.missingEnhancedSystem": "Encounter HUD requires Cosmere Enhanced System, which is not active. Install and enable it: {manifest}",
   "cosmere-encounter-hud.warning.noGM": "No GM is connected: this change needs one.",
   "cosmere-encounter-hud.warning.immune": "This character is immune to that condition.",

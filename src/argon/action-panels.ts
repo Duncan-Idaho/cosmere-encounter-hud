@@ -24,6 +24,7 @@ import {
   reactionMode,
   reactionOf,
 } from './reaction-mode';
+import { applyStance, holdsStance } from './stance';
 import { strikeFromAction, strikeWith } from './strike-flow';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { hiddenActionIds, hideAction } from './hidden-actions';
@@ -66,6 +67,12 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       const reach = mode === 'normal' ? '' : reachText(this.attack);
       if (reach) data.details?.unshift({ label: `${MODULE_ID}.tooltip.reach`, value: reach });
       data.details?.unshift(...reactionDetails(this, mode));
+      if (holdsStance(this)) {
+        data.details?.unshift({
+          label: `${MODULE_ID}.tooltip.stance`,
+          value: game.i18n!.localize(`${MODULE_ID}.tooltip.stanceHeld`),
+        });
+      }
       return data;
     }
 
@@ -90,6 +97,7 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       if (!this.element) return;
       this.element.classList.toggle('ceh-grayed', this.gray.grayed);
       applyReaction(this, this.mode);
+      applyStance(this);
     }
 
     async _renderInner() {

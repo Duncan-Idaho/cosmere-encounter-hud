@@ -10,6 +10,7 @@ interface Options {
   allowed?: string;
   speed?: Partial<Record<MovementMode, Partial<SpeedAnswer>>>;
   mode?: 'manual' | 'auto';
+  stance?: string | null;
 }
 
 const NO_FAST_TURN = ['surprised', 'unconscious'];
@@ -18,8 +19,9 @@ const NO_FAST_TURN = ['surprised', 'unconscious'];
 export const STATUS_EFFECTS = NO_FAST_TURN.map((id) => ({ id, name: `${id}-nom` }));
 
 /** Doublure de l'API du socle : réponses simples, pas ses règles. */
-export function fakeCes({ allowed, speed = {}, mode = 'manual' }: Options = {}) {
+export function fakeCes({ allowed, speed = {}, mode = 'manual', stance = null }: Options = {}) {
   return {
+    stance: vi.fn((): string | null => stance),
     data: vi.fn((actor: Actor) => {
       const barring = NO_FAST_TURN.filter((id) => actor.statuses?.has(id));
       const answer = (name: MovementMode): SpeedAnswer => ({
