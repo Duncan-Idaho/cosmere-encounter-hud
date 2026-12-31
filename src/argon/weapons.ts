@@ -19,6 +19,7 @@ import {
   reactionMode,
   reactionOf,
 } from './reaction-mode';
+import { fitButtonName } from './name';
 import { strikeFlow, type StrikeEvent } from './strike-flow';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
 import { currentTurn } from './turn-panel';
@@ -118,6 +119,14 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
       const uuid = strikeOf(this.strikeItem)?.uuid;
       if (uuid) this.element.dataset.uuid = uuid;
       this.applyGrayed();
+      this.fitName();
+    }
+
+    fitName() {
+      fitButtonName(
+        this,
+        strikeItems(this.actor as unknown as ArmedActor).map((item) => item.name),
+      );
     }
 
     async _onLeftClick(event?: StrikeEvent) {

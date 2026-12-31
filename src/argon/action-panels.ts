@@ -26,6 +26,7 @@ import {
 } from './reaction-mode';
 import { strikeFromAction, strikeWith } from './strike-flow';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
+import { fitButtonName } from './name';
 import { hiddenActionIds, hideAction } from './hidden-actions';
 import { visibleActions } from '../actions/hidden';
 
@@ -95,6 +96,15 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     async _renderInner() {
       await super._renderInner();
       this.applyGrayed();
+      this.fitName();
+    }
+
+    fitName() {
+      const { actions } = this.actor as unknown as CosmereActionActor;
+      fitButtonName(
+        this,
+        [...actions].map((action) => action.name),
+      );
     }
 
     async _onLeftClick() {
@@ -258,6 +268,8 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         }
         const more = this.more as typeof this.more;
         await more?.render();
+        // Un grand bouton a plus de place pour son nom.
+        for (const button of buttons) (button as InstanceType<typeof ActionButton>).fitName();
         // Un autre rangement a pu passer pendant le rendu : son tiroir ne doit pas rester.
         if (more !== this.more) more?.panel?.element.remove();
       }

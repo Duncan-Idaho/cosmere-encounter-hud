@@ -702,7 +702,10 @@
   background: #5bc0de;
 }
 
-/* Le nom sur deux lignes au plus, au pied du bouton. */
+/*
+ * Le nom au pied du bouton. Sur les actions et les frappes, `src/argon/name.ts` en pose la taille : la plus grande
+ * qui ne coupe aucun mot. En minuscules, comme dans le tiroir : plus lisible, et un tiers plus étroit.
+ */
 .extended-combat-hud .action-hud .cosmere-square .action-element-title,
 .extended-combat-hud .action-hud .cosmere-turn-panel .cosmere-column .action-element-title {
   display: -webkit-box;
@@ -715,6 +718,20 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.extended-combat-hud .action-hud .cosmere-square .item-button .action-element-title {
+  display: block;
+  max-height: 100%;
+  padding: 1px 2px;
+  line-height: 1.15;
+  text-transform: none;
+  overflow-wrap: normal;
+}
+
+.extended-combat-hud .features-container .feature-element .feature-element-title {
+  line-height: 1.15;
+  text-align: center;
 }
 
 .extended-combat-hud .action-hud .cosmere-square.cosmere-large .action-element-title {
