@@ -129,6 +129,8 @@ export function defineMoreButton(argon: ArgonClasses, ActionButton = defineActio
   class CosmereMoreButton extends BUTTONS.ButtonPanelButton {
     cost: ActionCost = 'act1';
     actions: CosmereAction[] = [];
+    /** Les boutons du tiroir, une fois préparé. */
+    drawerButtons: InstanceType<typeof ActionButton>[] = [];
 
     get classes() {
       return ['action-element', 'ech-blur', 'cosmere-more'];
@@ -147,9 +149,10 @@ export function defineMoreButton(argon: ArgonClasses, ActionButton = defineActio
     }
 
     async _getPanel() {
+      this.drawerButtons = this.actions.map((item) => new ActionButton({ item }));
       return new BUTTON_PANELS.ButtonPanel({
         id: `cosmere-actions-${this.cost}`,
-        buttons: this.actions.map((item) => new ActionButton({ item })),
+        buttons: this.drawerButtons,
       });
     }
   }
@@ -187,6 +190,10 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
 
       get actionCount() {
         return this.buttons.length;
+      }
+
+      get drawerButtons() {
+        return this.more?.drawerButtons ?? [];
       }
 
       get label() {

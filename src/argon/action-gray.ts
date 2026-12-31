@@ -23,12 +23,28 @@ export function actionGray(
     : state;
 }
 
+interface ButtonHolder {
+  buttons?: Iterable<unknown>;
+  /** Les boutons du tiroir +N, que `buttons` n'a pas. */
+  drawerButtons?: Iterable<unknown>;
+}
+
 /**
- * Les boutons qu'Argon tient. Pas par son `itemButtons` : en 5 et 6, il oublie pour de bon les boutons qui ne sont pas
- * encore dans la page, donc tous ceux d'un redessin en cours.
+ * Les boutons des panneaux, tiroirs +N compris, et ceux qu'Argon tient. Le relevé d'Argon ne suffit pas : son accesseur
+ * `itemButtons`, qu'il lit lui-même en 5 et 6, en oublie pour de bon les boutons hors de la page (rangés derrière +N, ou
+ * d'un redessin en cours).
  */
-export function itemButtons(argon: { _itemButtons?: Iterable<unknown> } | undefined): unknown[] {
-  return Array.from(argon?._itemButtons ?? []);
+export function itemButtons(
+  argon:
+    | { _itemButtons?: Iterable<unknown>; components?: { main?: Iterable<ButtonHolder> } }
+    | undefined,
+): unknown[] {
+  const all = new Set(argon?._itemButtons ?? []);
+  for (const panel of argon?.components?.main ?? []) {
+    for (const button of panel.buttons ?? []) all.add(button);
+    for (const button of panel.drawerButtons ?? []) all.add(button);
+  }
+  return [...all];
 }
 
 /** Redonne leur aspect aux boutons d'action et de frappe, ceux du tiroir +N compris, sans redessin. */
