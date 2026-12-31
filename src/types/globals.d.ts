@@ -26,6 +26,7 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
     'cosmere-encounter-hud.playersCanGrantPacks': boolean;
     'cosmere-encounter-hud.hiddenActions': Record<string, string[]>;
     'cosmere-encounter-hud.forceGrayed': 'none' | 'gm' | 'all';
+    'cosmere-encounter-hud.showInfusions': boolean;
   }
 
   namespace Hooks {

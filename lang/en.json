@@ -84,5 +84,21 @@
   "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike already paid",
   "cosmere-encounter-hud.warning.missingEnhancedSystem": "Encounter HUD requires Cosmere Enhanced System, which is not active. Install and enable it: {manifest}",
   "cosmere-encounter-hud.warning.noGM": "No GM is connected: this change needs one.",
-  "cosmere-encounter-hud.warning.immune": "This character is immune to that condition."
+  "cosmere-encounter-hud.warning.immune": "This character is immune to that condition.",
+  "cosmere-encounter-hud.infusions.title": "Infusions",
+  "cosmere-encounter-hud.infusions.points": "{points} pt",
+  "cosmere-encounter-hud.infusions.own": "sustained by your investiture",
+  "cosmere-encounter-hud.infusions.held": "{item} ({holder})",
+  "cosmere-encounter-hud.infusions.ends": "ends next turn",
+  "cosmere-encounter-hud.infusions.reinfuse": "Reinfuse",
+  "cosmere-encounter-hud.infusions.recover": "Recover",
+  "cosmere-encounter-hud.infusions.stop": "Stop",
+  "cosmere-encounter-hud.infusions.confirmStop": "Stop this infusion? Its points ({points}) are lost.",
+  "cosmere-encounter-hud.infusions.blocked.own": "it draws on your investiture",
+  "cosmere-encounter-hud.infusions.blocked.dead": "the character is dead",
+  "cosmere-encounter-hud.infusions.blocked.empty": "no investiture left",
+  "cosmere-encounter-hud.infusions.blocked.full": "investiture is full",
+  "cosmere-encounter-hud.infusions.blocked.noRecover": "no recovery action on the sheet",
+  "cosmere-encounter-hud.settings.showInfusions.name": "Show infusions in the HUD",
+  "cosmere-encounter-hud.settings.showInfusions.hint": "The list of infusions the character maintains, under the portrait (Cosmere Enhanced System 1.11.0 or later). Specific to your browser."
 }

@@ -7,6 +7,7 @@ import { watchOwedStrikes } from '../weapons/reaction';
 import { defineActionPanels } from './action-panels';
 import { itemButtons, refreshActionGray } from './action-gray';
 import { createDrawerPanel } from './drawer';
+import { listenInfusions, shownInfusions } from './infusions';
 import { defineMovementPanel, watchMovement } from './movement-hud';
 import { packButton } from './pack-button';
 import { restoreButton } from './hidden-actions';
@@ -46,15 +47,25 @@ export function registerArgon(coreHud: ArgonCoreHud, systemId: string): void {
 
     // Argon rafraîchit le portrait 100 ms plus tard : le HUD peut s'être fermé entre-temps, ou se
     // fermer pendant le rendu. Ses lectures de l'acteur sont alors à éviter.
+    private infusionRows: ReturnType<typeof shownInfusions> = [];
+
+    async _renderInner() {
+      await super._renderInner();
+      if (this.actor) listenInfusions(this, this.infusionRows);
+    }
+
     async getData() {
       if (!this.actor) return {};
       const { COSMERE } = CONFIG as unknown as {
         COSMERE: { injury: { types: CosmereInjuryTypes } };
       };
       const actor = cosmere(this.actor);
+      const data = await super.getData();
+      this.infusionRows = shownInfusions(this, translator);
       return {
-        ...(await super.getData()),
+        ...data,
         ...formatPortrait(actor, COSMERE.injury.types, translator),
+        infusions: this.infusionRows,
       };
     }
 

@@ -1,6 +1,7 @@
 import { registerTokenPackHook } from './actions/token-pack';
 import { watchBar } from './argon/bar';
 import { watchDrawer } from './argon/drawer';
+import { watchInfusions } from './argon/infusions';
 import { watchMacroDrop } from './argon/macro-drop';
 import { argonTooOld, encountersUnsupported, replaceModuleCheck } from './argon/module-check';
 import { registerRefreshHooks } from './argon/refresh';
@@ -35,6 +36,7 @@ Hooks.on('argonInit', (coreHud) => {
   refuseCompactStyle();
   watchBar();
   watchDrawer();
+  watchInfusions();
   watchTravel();
   watchMacroDrop();
   watchTooltipHover({ root: document, manager: () => game.tooltip!, Observer: MutationObserver });

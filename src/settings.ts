@@ -1,5 +1,6 @@
 import { PACK_SETTING } from './actions/pack';
 import { argonHud } from './argon/hud';
+import { INFUSIONS_SETTING } from './argon/infusions';
 import { ENCOUNTERS_ID, MODULE_ID } from './constants';
 import { HIDDEN_ACTIONS_SETTING } from './argon/hidden-actions';
 import type { TurnRights, UsabilityMode } from './combat/turn';
@@ -57,6 +58,19 @@ export function registerSettings(): void {
     onChange: () => {
       const hud = argonHud();
       if (hud?._actor) hud.refresh();
+    },
+  });
+
+  game.settings!.register(MODULE_ID, INFUSIONS_SETTING, {
+    name: `${MODULE_ID}.settings.${INFUSIONS_SETTING}.name`,
+    hint: `${MODULE_ID}.settings.${INFUSIONS_SETTING}.hint`,
+    scope: 'client',
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => {
+      const hud = argonHud();
+      if (hud?._actor) hud.components?.portrait?.refresh();
     },
   });
 

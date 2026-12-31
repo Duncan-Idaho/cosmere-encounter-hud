@@ -27,7 +27,34 @@ export interface ActorData {
 export type StateResult =
   { ok: true } | { ok: false; refused: 'immune' | 'absent' | 'item' | 'noGM' | 'invalid' };
 
+/** Depuis 1.11.0 : une infusion lue (`InfusionData`, plus où elle vit). */
+export interface Infusion {
+  id: string;
+  author: string;
+  surge: string;
+  target: 'self' | 'character' | 'item' | 'location';
+  /** `null` : sur soi, ou cible en plus (voir `parent`). */
+  points: number | null;
+  upkeep: {
+    every?: number | { ranks: string };
+    units?: 'rounds' | 'minutes';
+    free?: 'always' | 'held' | 'ask';
+  };
+  progress: number;
+  last: { combat: string | null; round: number | null; time: number | null } | null;
+  parent?: string;
+  location?: string;
+  effect: string;
+  carrier: { type: 'actor' | 'item'; uuid: string; name: string };
+}
+
 export interface CosmereEnhancedSystemApi {
+  /** Absentes d'un socle antérieur aux infusions. */
+  infusions?: {
+    by(author: object): Infusion[];
+    end(id: string): Promise<{ ok: true } | { ok: false; refused: string }>;
+  };
+  catalog?: { find(item: object): { recovers?: boolean } | null };
   data(actor: object): ActorData;
   usable(actor: object, item: object): { allowed: boolean; by: Modifier | null };
   states: {

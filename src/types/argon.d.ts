@@ -88,6 +88,7 @@ export interface ArgonPortraitPanel extends ArgonComponent {
   getEffects(): Promise<unknown[]>;
   /** Boutons sous le portrait ; `label` est affiché tel quel. */
   _getButtons(): Promise<ArgonButton[]>;
+  _renderInner(): Promise<void>;
 }
 
 export interface ArgonEffect extends ArgonComponent {
