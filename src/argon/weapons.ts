@@ -8,10 +8,10 @@ import { strikeReserved, useConfirmed, type StrikeMode } from '../weapons/reacti
 import { reactiveReach } from '../weapons/reactive';
 import type { ArgonCoreHud, ArgonItemButton, ArgonWeaponSet } from '../types/argon';
 import type { ArmedActor, HeldItem } from '../types/cosmere';
-import { forbiddenFor } from '../conditions/states';
+import { refusalOf } from '../conditions/states';
 import { matchesLoadout, planLoadout, slotUuid, type SetSlots } from '../weapons/loadout';
 import { ammoOf, strikeItems, strikeOf, strikeRanges, strikeTooltip } from '../weapons/strikes';
-import { actionGray } from './action-gray';
+import { actionGray, explainGray, warnGrayed, type ActionGray } from './action-gray';
 import {
   applyReaction,
   reachText,
@@ -39,6 +39,8 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     private busy = false;
     /** Bouton du choix de *Reactive Strike*, y compris à son tour. */
     reactive = false;
+    /** Le bouton *Strike* ou *Reactive Strike* a déjà jugé du droit de cliquer. */
+    judged = false;
 
     private get strikeItem() {
       return this.item as unknown as HeldItem;
@@ -50,9 +52,11 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
 
     /**
      * Une frappe vise une cible : Argon ouvre son sélecteur avant le clic (réglage `rangepicker`) et
-     * le système lit ensuite les jetons ciblés. Sans jeton, le sélecteur ne peut pas s'ouvrir.
+     * le système lit ensuite les jetons ciblés. Sans jeton, le sélecteur ne peut pas s'ouvrir ; un clic refusé ne
+     * l'ouvre pas non plus, et dit aussitôt pourquoi.
      */
     get targets() {
+      if (!this.judged && !this.gray.usable) return 0;
       return (this as unknown as { token?: unknown }).token ? 1 : 0;
     }
 
@@ -89,6 +93,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
         reach: mode === 'normal' ? '' : reachText(item),
       });
       data.details?.unshift(...reactionDetails(this, mode));
+      explainGray(data, this.gray);
       return data;
     }
 
@@ -97,14 +102,13 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     }
 
     /** Une frappe coûte une action ; hors de son tour, elle peut valoir une réaction. */
-    get gray() {
+    get gray(): ActionGray {
       if (this.mode !== 'normal') return { grayed: false, usable: true };
       const strike = strikeOf(this.strikeItem);
       const state = actionGray(this, 'act1', strike);
       // Les états : le même interdit que pour les actions.
-      return forbiddenFor(currentTurn(this)?.combatant, strike)
-        ? { ...state, grayed: true }
-        : state;
+      const refusal = refusalOf(currentTurn(this)?.combatant.actor, strike);
+      return refusal ? { ...state, grayed: true, reason: refusal.label } : state;
     }
 
     applyGrayed() {
@@ -132,7 +136,12 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
     async _onLeftClick(event?: StrikeEvent) {
       // Un bouton *Strike* ou *Reactive Strike* a déjà jugé du droit de cliquer et dit quoi payer.
       const flow = event?.cehFlow;
-      if (this.busy || (!flow && !this.gray.usable)) return;
+      if (this.busy) return;
+      const gray = this.gray;
+      if (!flow && !gray.usable) {
+        warnGrayed(gray);
+        return;
+      }
       dismissTooltip(this);
       const actor = this.actor;
       let reaction = flow?.reaction ?? null;
@@ -158,6 +167,7 @@ function defineStrikeButton(coreHud: ArgonCoreHud) {
   strikeFlow.attack = async (item, reaction) => {
     const button = new CosmereStrikeButton({ item: item as never, inActionPanel: true });
     button.reactive = !!reaction;
+    button.judged = true;
     const event = { cehFlow: { reaction } } as StrikeEvent;
     await (button as unknown as ArgonItemButton)._onPreLeftClick(event);
   };

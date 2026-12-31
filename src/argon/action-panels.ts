@@ -16,7 +16,7 @@ import { isAdversaryAttack } from '../weapons/reactive';
 import { scheduleBarFit } from './bar';
 import { STAND_UP, standUp } from '../conditions/stand-up';
 import { MODULE_ID } from '../constants';
-import { actionGray } from './action-gray';
+import { actionGray, explainGray, warnGrayed, type ActionGray } from './action-gray';
 import {
   applyReaction,
   reachText,
@@ -67,6 +67,7 @@ function defineActionButton({ MAIN }: ArgonClasses) {
       const reach = mode === 'normal' ? '' : reachText(this.attack);
       if (reach) data.details?.unshift({ label: `${MODULE_ID}.tooltip.reach`, value: reach });
       data.details?.unshift(...reactionDetails(this, mode));
+      explainGray(data, this.gray);
       return data;
     }
 
@@ -81,7 +82,7 @@ function defineActionButton({ MAIN }: ArgonClasses) {
         : 'normal';
     }
 
-    get gray() {
+    get gray(): ActionGray {
       if (this.mode !== 'normal') return { grayed: false, usable: true };
       const cost = actionCost(this.item as unknown as CosmereAction) ?? 'special';
       return actionGray(this, cost, this.item);
@@ -108,7 +109,11 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     }
 
     async _onLeftClick() {
-      if (!this.gray.usable) return;
+      const gray = this.gray;
+      if (!gray.usable) {
+        warnGrayed(gray);
+        return;
+      }
       dismissTooltip(this);
       const mode = this.mode;
       if (mode !== 'normal') {

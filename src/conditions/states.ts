@@ -12,18 +12,22 @@ const conditionsApply = (): boolean => encountersSetting('conditionsApplyToActio
 
 /**
  * Pourquoi le socle refuse cet objet à cet acteur : `requirement`, ce que l'action exige (« Se relever » debout), qu'il
- * refuse toujours ; `state`, un état qui l'interdit, selon le réglage d'Advanced Encounters. `null` : permis.
+ * refuse toujours ; `state`, un état qui l'interdit, selon le réglage d'Advanced Encounters. `label` est sa phrase, déjà
+ * traduite. `null` : permis.
  */
 export function refusalOf(
   actor: object | null | undefined,
   item: object | null | undefined,
-): 'requirement' | 'state' | null {
+): { kind: 'requirement' | 'state'; label: string } | null {
   if (!actor || !item) return null;
   const { allowed, by } = ces().usable(actor, item);
   if (allowed) return null;
+  const label = by?.label ?? '';
   // Une exigence de l'action a l'action pour source ; un état, son effet.
-  if (by?.source.uuid === (item as { uuid?: string }).uuid) return 'requirement';
-  return conditionsApply() ? 'state' : null;
+  if (by?.source.uuid === (item as { uuid?: string }).uuid) {
+    return { kind: 'requirement', label };
+  }
+  return conditionsApply() ? { kind: 'state', label } : null;
 }
 
 /** Le socle refuse-t-il cet objet au combattant ? */

@@ -548,6 +548,16 @@
   line-height: inherit;
 }
 
+/* Pourquoi le bouton est grisé : en tête de la description (taille avant l'échelle `tooltipScale`). */
+.ech-tooltip .ceh-unavailable {
+  margin: 0 0 0.75rem;
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  border-left: 3px solid #e8a04c;
+  color: #f0b56a;
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
 /* Masquer l'action : petit bouton en haut à droite (taille avant l'échelle `tooltipScale`). */
 .ech-tooltip .ceh-tooltip-hide {
   position: absolute;

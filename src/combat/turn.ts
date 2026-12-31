@@ -81,6 +81,11 @@ export interface ButtonState {
   usable: boolean;
 }
 
+export interface ActionButtonState extends ButtonState {
+  /** Grisé par le décompte : pas son tour, ou aucun groupe d'actions ou de réactions ne peut payer. */
+  short?: 'turn' | 'actions' | 'reactions';
+}
+
 export interface TurnButtonState extends ButtonState {
   /** Commencer, puis finir, puis « tour terminé ». */
   phase: 'start' | 'end' | 'done';
@@ -265,10 +270,14 @@ export function actionButtonState(
   combatant: CosmereCombatant | null | undefined,
   rights: TurnRights,
   { item, forbidden = false }: { item?: object | null; forbidden?: boolean } = {},
-): ButtonState {
+): ActionButtonState {
   if (!combat?.started || !combatant) return { grayed: false, usable: true };
   if (forbidden) return { grayed: true, usable: mayForceBarred(rights) };
   const anytime = cost === 'reaction' || cost === 'special';
-  const grayed = (!anytime && !isCurrent(combat, combatant)) || !payable(combatant, cost, item);
-  return { grayed, usable: !grayed || mayForce(rights) };
+  let short: ActionButtonState['short'];
+  if (!anytime && !isCurrent(combat, combatant)) short = 'turn';
+  else if (!payable(combatant, cost, item)) short = cost === 'reaction' ? 'reactions' : 'actions';
+  return short
+    ? { grayed: true, usable: mayForce(rights), short }
+    : { grayed: false, usable: true };
 }
