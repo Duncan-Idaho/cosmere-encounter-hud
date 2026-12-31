@@ -6,6 +6,8 @@
  */
 import { allocateColumns, barLimit, type Rect } from '../layout/bar';
 import type { ArgonActionPanel, ArgonComponent } from '../types/argon';
+import { itemButtons } from './action-gray';
+import { watchFonts } from './name';
 import type { CostPanel } from './action-panels';
 
 /** Hauteur d'un panneau et de son titre, et marge avant l'obstacle (pixels du HUD). */
@@ -104,6 +106,8 @@ async function fit(): Promise<void> {
     available,
   );
   await Promise.all(costs.map((panel, index) => panel.arrange(columns[index]!)));
+  // La police du HUD a pu arriver depuis le dessin des boutons.
+  for (const button of itemButtons(argon)) (button as { fitName?(): void }).fitName?.();
   // Argon recrée la barre à chaque rendu : la marque dit que celle-ci est rangée.
   bar.dataset.cehFitted = '';
 }
@@ -119,6 +123,7 @@ export function scheduleBarFit(delay = 50): void {
 
 export function watchBar(): void {
   globalThis.window?.addEventListener('resize', () => scheduleBarFit(200));
+  watchFonts(scheduleBarFit);
   // La barre latérale glisse : mesurer une fois en place.
   Hooks.on('collapseSidebar', () => scheduleBarFit(600));
 }

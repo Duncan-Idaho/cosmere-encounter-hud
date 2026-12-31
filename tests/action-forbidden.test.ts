@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { itemButtons, refreshActionGray } from '../src/argon/action-gray';
+import { explainGray, itemButtons, refreshActionGray } from '../src/argon/action-gray';
 import { defineActionPanels } from '../src/argon/action-panels';
 import { defineStrikePanel } from '../src/argon/weapons';
 import { fakeAction } from './fake-action';
@@ -14,7 +14,7 @@ const ALLOWED = 'breathe-stormlight';
 interface Button {
   label: string;
   visible: boolean;
-  gray: { grayed: boolean; usable: boolean };
+  gray: { grayed: boolean; usable: boolean; reason?: string };
   item?: unknown;
   _onLeftClick(): Promise<void>;
 }
@@ -23,8 +23,6 @@ interface Panel {
   _getButtons(): Promise<Button[]>;
 }
 
-const flags = { actionsAvailableGroups: [{ name: 'base', max: 3, remaining: 3 }] };
-
 interface World {
   statuses?: string[];
   usability?: 'none' | 'warn' | 'block';
@@ -32,7 +30,12 @@ interface World {
   isGM?: boolean;
   conditions?: boolean;
   started?: boolean;
+  /** Son tour est en cours. */
+  playing?: boolean;
+  remaining?: number;
 }
+
+const warn = vi.fn();
 
 function world({
   statuses = [],
@@ -41,9 +44,15 @@ function world({
   isGM = false,
   conditions = true,
   started = true,
+  playing = true,
+  remaining = 3,
 }: World) {
+  const flags = {
+    actionsAvailableGroups: [{ name: 'base', max: 3, remaining }],
+    reactionsAvailable: [{ name: 'base', max: 1, remaining: 0 }],
+  };
   const me = combatant({ actorId: 'a', statuses, flags });
-  const encounter = combat([me], { turn: 0, started });
+  const encounter = combat([me], { turn: playing ? 0 : null, started });
   const ces = fakeCes({ allowed: ALLOWED });
   const settings: Record<string, unknown> = {
     [`${AE}.checkActionUsability`]: usability,
@@ -61,7 +70,7 @@ function world({
     i18n: { localize: (key: string) => key },
     tooltip: { deactivate: vi.fn() },
   });
-  vi.stubGlobal('ui', {});
+  vi.stubGlobal('ui', { notifications: { warn } });
   return { me, ces };
 }
 
@@ -79,7 +88,10 @@ async function buttonsOf(cost: string, actions = [fakeAction()]) {
 
 const allowed = () => fakeAction({ name: 'Permise', system: { id: ALLOWED } });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
 describe('boutons d’action sous Unconscious', () => {
   it.each(['none', 'warn', 'block'] as const)('grisés, réglage %s', async (usability) => {
@@ -134,6 +146,8 @@ describe('boutons d’action sous Unconscious', () => {
       const [button] = await buttonsOf('act1', [action]);
       await button!._onLeftClick();
       expect(action.use).toHaveBeenCalledTimes(used ? 1 : 0);
+      // Refusé, il dit la phrase du socle ; forcé, les modules qui appliquent la règle avertissent.
+      expect(warn.mock.calls).toEqual(used ? [] : [['U']]);
     },
   );
 
@@ -175,6 +189,62 @@ describe('« Se relever », action du socle', () => {
     world({ statuses: ['prone'] });
     const [button] = await buttonsOf('free', [action()]);
     expect(button!.gray).toEqual({ grayed: false, usable: true });
+  });
+});
+
+describe('la raison du grisé', () => {
+  const KEY = 'cosmere-encounter-hud.unavailable';
+
+  it.each([
+    ['pas son tour', 'act1', 'act', { playing: false }, `${KEY}.turn`],
+    ['plus d’actions', 'act1', 'act', { remaining: 0 }, `${KEY}.actions`],
+    ['plus de réaction', 'reaction', 'rea', {}, `${KEY}.reactions`],
+    ['un état avant le décompte', 'act1', 'act', { statuses: ['unconscious'], remaining: 0 }, 'U'],
+  ] as [string, string, string, World, string][])('%s', async (_, cost, type, options, reason) => {
+    world(options);
+    const action = fakeAction({ cost: { type, value: 1 } });
+    const [button] = await buttonsOf(cost, [action]);
+    expect(button!.gray).toMatchObject({ grayed: true, usable: false, reason });
+    await button!._onLeftClick();
+    expect(warn.mock.calls).toEqual([[reason]]);
+    expect(action.use).not.toHaveBeenCalled();
+  });
+
+  it('ce que l’action exige, même hors combat', async () => {
+    world({ started: false });
+    const up = fakeAction({ uuid: 'up', system: { id: 'ces-stand-up' } });
+    const [button] = await buttonsOf('act1', [up]);
+    expect(button!.gray).toMatchObject({ grayed: true, reason: 'S' });
+  });
+
+  it('se lit en tête de l’infobulle, échappée ; rien pour un bouton permis', () => {
+    vi.stubGlobal('foundry', { utils: { escapeHTML: (text: string) => `[${text}]` } });
+    const data = { title: '', description: 'texte' };
+    explainGray(data, { grayed: false, usable: true });
+    expect(data.description).toBe('texte');
+    explainGray(data, { grayed: true, usable: true, reason: 'R' });
+    expect(data.description).toBe('<p class="ceh-unavailable">[R]</p>texte');
+  });
+
+  it('une frappe refusée le dit sans ouvrir le sélecteur de cibles', async () => {
+    world({ playing: false });
+    const use = vi.fn();
+    const actor = {
+      id: 'a',
+      items: [
+        fakeWeapon('sword', { equipped: true, strikeAction: { system: { id: 'strike' }, use } }),
+      ],
+      actions: [],
+    };
+    const panel = new (defineStrikePanel(asCoreHud(fakeCoreHud())))() as unknown as Panel;
+    Object.defineProperty(panel, 'actor', { value: actor });
+    const [button] = (await panel._getButtons()) as (Button & { targets: number })[];
+    Object.defineProperty(button, 'actor', { value: actor });
+    Object.defineProperty(button, 'token', { value: { id: 't' } });
+    expect(button!.targets).toBe(0);
+    await button!._onLeftClick();
+    expect(warn.mock.calls).toEqual([[`${KEY}.turn`]]);
+    expect(use).not.toHaveBeenCalled();
   });
 });
 

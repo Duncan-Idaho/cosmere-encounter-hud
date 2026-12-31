@@ -31,7 +31,9 @@ export function applyStance(button: ArgonComponent & StanceButton): void {
   const badge = document.createElement('span');
   badge.className = 'ceh-stance-badge fa-solid fa-shield-halved';
   badge.role = 'img';
-  badge.ariaLabel = game.i18n!.localize(`${MODULE_ID}.tooltip.stanceHeld`);
+  badge.ariaLabel = ['stance', 'stanceHeld']
+    .map((key) => game.i18n!.localize(`${MODULE_ID}.tooltip.${key}`))
+    .join(' ');
   element.append(badge);
 }
 

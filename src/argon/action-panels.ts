@@ -16,7 +16,7 @@ import { isAdversaryAttack } from '../weapons/reactive';
 import { scheduleBarFit } from './bar';
 import { STAND_UP, standUp } from '../conditions/stand-up';
 import { MODULE_ID } from '../constants';
-import { actionGray } from './action-gray';
+import { actionGray, explainGray, warnGrayed, type ActionGray } from './action-gray';
 import {
   applyReaction,
   reachText,
@@ -27,6 +27,7 @@ import {
 import { applyStance, holdsStance } from './stance';
 import { strikeFromAction, strikeWith } from './strike-flow';
 import { dismissTooltip, guardTooltip } from './tooltip-guard';
+import { fitButtonName } from './name';
 import { hiddenActionIds, hideAction } from './hidden-actions';
 import { visibleActions } from '../actions/hidden';
 
@@ -73,6 +74,7 @@ function defineActionButton({ MAIN }: ArgonClasses) {
           value: game.i18n!.localize(`${MODULE_ID}.tooltip.stanceHeld`),
         });
       }
+      explainGray(data, this.gray);
       return data;
     }
 
@@ -87,7 +89,7 @@ function defineActionButton({ MAIN }: ArgonClasses) {
         : 'normal';
     }
 
-    get gray() {
+    get gray(): ActionGray {
       if (this.mode !== 'normal') return { grayed: false, usable: true };
       const cost = actionCost(this.item as unknown as CosmereAction) ?? 'special';
       return actionGray(this, cost, this.item);
@@ -103,10 +105,23 @@ function defineActionButton({ MAIN }: ArgonClasses) {
     async _renderInner() {
       await super._renderInner();
       this.applyGrayed();
+      this.fitName();
+    }
+
+    fitName() {
+      const { actions } = this.actor as unknown as CosmereActionActor;
+      fitButtonName(
+        this,
+        [...actions].map((action) => action.name),
+      );
     }
 
     async _onLeftClick() {
-      if (!this.gray.usable) return;
+      const gray = this.gray;
+      if (!gray.usable) {
+        warnGrayed(gray);
+        return;
+      }
       dismissTooltip(this);
       const mode = this.mode;
       if (mode !== 'normal') {
@@ -266,6 +281,8 @@ export function defineActionPanels(argon: ArgonClasses): ArgonComponentClass[] {
         }
         const more = this.more as typeof this.more;
         await more?.render();
+        // Un grand bouton a plus de place pour son nom.
+        for (const button of buttons) (button as InstanceType<typeof ActionButton>).fitName();
         // Un autre rangement a pu passer pendant le rendu : son tiroir ne doit pas rester.
         if (more !== this.more) more?.panel?.element.remove();
       }

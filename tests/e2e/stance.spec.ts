@@ -66,7 +66,7 @@ test('la tuile de la posture tenue est marquée, même grisée, puis ne l’est 
     await expect(tile.locator('.ceh-stance-badge')).toBeVisible();
     await tile.hover();
     const tooltip = player.locator('.ech-tooltip');
-    await expect(tooltip).toContainText('Held');
+    await expect(tooltip).toContainText('held');
     await expect(tooltip).not.toContainText(`${MODULE_ID}.`);
     await player.mouse.move(800, 100);
     await expect(tooltip).toBeHidden();

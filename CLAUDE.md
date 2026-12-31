@@ -130,6 +130,7 @@ Dans `tests/e2e/` :
 | `demo.ts`, `seed.ts` | monde de démonstration : personnage (deux armes, pack d'actions de base), adversaire, boss, joueur propriétaire du personnage, scène, combat Advanced Encounters démarré |
 | `fixtures.ts` | sessions `mj` et `joueur` du kit (pages `gm` et `player`), une connexion par worker, avec le canevas ; après chaque essai, aucune erreur de console ne vient de notre module |
 | `hud.ts` | gestes sur le HUD ; `settled(page)` attend un HUD posé, `landed(page)` un jeton arrivé |
+| `titles.ts` | noms lus sur les boutons : mots coupés, texte tronqué, noms confondus (taille posée par `src/argon/name.ts`) |
 | `*.spec.ts` | essais Playwright |
 | `quench-module/` | module d'essai, lié à l'instance seulement, jamais publié : `repos.mjs` (copie du kit, à rediffuser avec lui), `remise.js` (remise à zéro), `tests.js` (Quench, Mocha / Chai) |
 | `instance.ts`, `premium.ts`, `lanceur/`, `realistic/global-setup.demo.ts` | instance propre : `demo`, `test:release` seulement |
