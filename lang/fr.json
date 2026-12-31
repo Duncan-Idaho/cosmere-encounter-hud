@@ -84,5 +84,21 @@
   "cosmere-encounter-hud.tooltip.reactionPaid": "Reactive Strike déjà payée",
   "cosmere-encounter-hud.warning.missingEnhancedSystem": "Encounter HUD exige Cosmere Enhanced System, qui n’est pas actif. Installez-le et activez-le : {manifest}",
   "cosmere-encounter-hud.warning.noGM": "Aucun MJ n’est connecté : ce changement en demande un.",
-  "cosmere-encounter-hud.warning.immune": "Ce personnage est immunisé à cet état."
+  "cosmere-encounter-hud.warning.immune": "Ce personnage est immunisé à cet état.",
+  "cosmere-encounter-hud.infusions.title": "Infusions",
+  "cosmere-encounter-hud.infusions.points": "{points} pt",
+  "cosmere-encounter-hud.infusions.own": "entretenue par ton investiture",
+  "cosmere-encounter-hud.infusions.held": "{item} ({holder})",
+  "cosmere-encounter-hud.infusions.ends": "finit au prochain tour",
+  "cosmere-encounter-hud.infusions.reinfuse": "Réinfuser",
+  "cosmere-encounter-hud.infusions.recover": "Reprendre",
+  "cosmere-encounter-hud.infusions.stop": "Arrêter",
+  "cosmere-encounter-hud.infusions.confirmStop": "Arrêter cette infusion ? Ses points ({points}) sont perdus.",
+  "cosmere-encounter-hud.infusions.blocked.own": "elle puise dans ton investiture",
+  "cosmere-encounter-hud.infusions.blocked.dead": "le personnage est mort",
+  "cosmere-encounter-hud.infusions.blocked.empty": "plus d’investiture",
+  "cosmere-encounter-hud.infusions.blocked.full": "investiture pleine",
+  "cosmere-encounter-hud.infusions.blocked.range": "hors de portée",
+  "cosmere-encounter-hud.settings.showInfusions.name": "Montrer les infusions dans le HUD",
+  "cosmere-encounter-hud.settings.showInfusions.hint": "La liste des infusions que le personnage maintient, sous le portrait (Cosmere Enhanced System 1.11.0 ou plus). Propre à votre navigateur."
 }

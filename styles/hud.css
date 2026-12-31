@@ -84,6 +84,63 @@
   font-weight: 400;
 }
 
+/* Les infusions maintenues (#166), à la taille des blessures. */
+.extended-combat-hud .ceh-infusions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extended-combat-hud .ceh-infusion {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.1rem 0.25rem 0.1rem 0.5rem;
+  border-left: 4px solid #f0c75e;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 70%);
+  font-size: 0.95rem;
+  pointer-events: auto;
+}
+
+.extended-combat-hud .ceh-infusion-text {
+  margin-right: auto;
+}
+
+.extended-combat-hud .ceh-infusion.ceh-ending {
+  border-color: #ff8c42;
+  background: rgb(120 55 0 / 85%);
+}
+
+.extended-combat-hud .ceh-infusion-ends {
+  color: #ffd166;
+  font-weight: 700;
+}
+
+.extended-combat-hud .ceh-infusion button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 40%);
+  color: #fff;
+  background: transparent;
+  cursor: pointer;
+}
+
+.extended-combat-hud .ceh-infusion button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 /*
  * Tiroir des compétences, dans celui d'Argon (`.ability-menu`, 375 px de large). Tailles avant l'échelle
  * du HUD : 0,38 à 758 px de haut, 0,5 sans échelle automatique, 0,72 à 1440 px.

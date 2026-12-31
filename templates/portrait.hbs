@@ -25,6 +25,23 @@
           {{/each}}
         </ul>
       {{/if}}
+      {{#if infusions.length}}
+        <ul class="ceh-infusions" aria-label="{{localize 'cosmere-encounter-hud.infusions.title'}}">
+          {{#each infusions}}
+            <li class="ceh-infusion{{#if ending}} ceh-ending{{/if}}" data-infusion="{{id}}">
+              <span class="ceh-infusion-text">
+                <strong>{{surge}}</strong>{{#if carrier}} · {{carrier}}{{/if}} · <span class="ceh-infusion-state">{{state}}</span>
+                {{#if ending}}<span class="ceh-infusion-ends">{{localize 'cosmere-encounter-hud.infusions.ends'}}</span>{{/if}}
+              </span>
+              {{#each gestures}}
+                <button type="button" data-ceh-gesture="{{id}}" data-tooltip-text="{{tooltip}}" aria-label="{{tooltip}}" aria-disabled="{{#if blocked}}true{{else}}false{{/if}}">
+                  <i class="fa-solid {{icon}}" inert></i>
+                </button>
+              {{/each}}
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
       <div class="effects-container"></div>
     </div>
   </div>
