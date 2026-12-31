@@ -45,7 +45,7 @@ is active, it offers that Handbook's packs instead of the system's. The Stormlig
 their unarmed attack the same identifier, so an actor equipped from one and then given the other's pack (by dropping it
 on the sheet, or with the button on a multiple selection) gets two: delete one on the sheet.
 
-On the actor of an unlinked token (the default for imported adversaries), the Cosmere system (3.1.2) leaves an action
+On the actor of an unlinked token (the default for imported adversaries), the Cosmere system (3.2.1) leaves an action
 pack closed. While this module is active it completes it, whether the pack was dropped on the sheet or added with the
 button: the actions are granted and the pack removed. A pack already stuck there stays: delete it and add it again.
 
@@ -86,8 +86,8 @@ up room when there is none. The client setting “Show infusions in the HUD” t
 ## Requirements
 
 - Foundry VTT 13 or 14 (tested on 13.351 and 14.371). On Foundry 14: Argon 5 or 6, and a version of the system that
-  supports Foundry 14 (system 3.1.2 does not)
-- `cosmere-rpg` system 3.1.2 or later
+  supports Foundry 14 (system 3.2.1 does not)
+- `cosmere-rpg` system 3.1.2 or later (tested on 3.2.1 with Foundry 13)
 - Modules: Argon (`enhancedcombathud`),
   [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) 1.4.0 or later and the
   [Cosmere Advanced Encounters fork](https://github.com/Duncan-Idaho/cosmere-advanced-encounters) 2.0.0 or later. The original Cosmere Advanced Encounters is not supported. It has the same identifier: if it

@@ -100,7 +100,7 @@ export async function grantActionPack(
 }
 
 /**
- * Les actions que les deux packs accordent, d'après leurs règles (3.1.2) : le pack Common, compris
+ * Les actions que les deux packs accordent, d'après leurs règles (3.2.1) : le pack Common, compris
  * dans le Basic. Sans l'attaque à mains nues, que des modules remplacent par la leur.
  */
 const PACK_ACTIONS = [

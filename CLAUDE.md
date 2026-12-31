@@ -10,7 +10,8 @@ Module Foundry VTT `cosmere-encounter-hud` : HUD de combat du système Cosmere R
 | Dépendance | Version | Source |
 | --- | --- | --- |
 | Foundry VTT | 13.351 et 14.371 | code non public : pas de lien |
-| Système `cosmere-rpg` | 3.1.2 en V13 ; 3.2.0 portée (`3.2.0.1`) en V14 | `the-metalworks/cosmere-rpg`, tags `release-3.1.2`, `release-3.2.0` ; la version portée est fournie par le service de bancs |
+| Système `cosmere-rpg` | 3.2.1 en V13 ; 3.2.0 portée (`3.2.0.1`) en V14 | `the-metalworks/cosmere-rpg`, tags `release-3.2.1`, `release-3.2.0` ; la version portée est fournie par le service de bancs |
+| Stormlight Handbook (contenu officiel) | 3.1.1 en V13, jamais la 3.1.0 (casse sous Windows) | contenu premium : pas de lien |
 | Argon (`enhancedcombathud`) | 4.1.2 en V13 ; 5.1.0 et 6.0.9 en V14 | `theripper93/enhancedcombathud`, tags `4.1.2`, `5.1.0`, `6.0.9` |
 | Argon D&D 5e (exemple d'extension) | 5.1.5 en V13 ; 6.1.0 en V14 | `theripper93/enhancedcombathud-dnd5e` |
 | Advanced Encounters | fork 2.0.0, exigé (#156) ; original non pris en charge | `Duncan-Idaho/cosmere-advanced-encounters` tag `release-2.0.0` |
