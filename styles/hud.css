@@ -818,14 +818,17 @@
   background: url('../assets/icons/pack.svg') center / contain no-repeat;
 }
 
-/* Bouton grisé : impossible ou déconseillé ; il reste en place et peut être forcé selon le réglage. */
-.extended-combat-hud .action-hud .action-element.ceh-grayed {
+/*
+ * Bouton grisé : impossible ou déconseillé ; il reste en place et peut être forcé selon le réglage. Dans le tiroir
+ * +N, Argon donne aux boutons la classe `feature-element`.
+ */
+.extended-combat-hud .action-hud :is(.action-element, .feature-element).ceh-grayed {
   opacity: 0.45;
   filter: grayscale(1);
 }
 
 /* Grisée, la posture tenue garde son liseré et sa pastille : seule l'image s'éteint, l'ombre passe entre les deux. */
-.extended-combat-hud .action-hud .action-element.ceh-grayed.ceh-stance {
+.extended-combat-hud .action-hud :is(.action-element, .feature-element).ceh-grayed.ceh-stance {
   box-shadow:
     inset 0 0 0 6px #ffd34d,
     inset 0 0 0 250px rgb(0 0 0 / 55%);
@@ -835,6 +838,9 @@
   opacity: 1;
 }
 
-.extended-combat-hud .action-hud .ceh-grayed.ceh-stance .action-element-title {
+.extended-combat-hud
+  .action-hud
+  .ceh-grayed.ceh-stance
+  :is(.action-element-title, .feature-element-title) {
   opacity: 0.7;
 }
