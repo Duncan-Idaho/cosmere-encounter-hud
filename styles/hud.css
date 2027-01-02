@@ -96,6 +96,7 @@
 
 .extended-combat-hud .ceh-infusion {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.3rem;
   margin: 0;
@@ -139,6 +140,33 @@
 .extended-combat-hud .ceh-infusion button[aria-disabled='true'] {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+/* Les porteurs d'une infusion partagée (#185) : une puce chacun, sous la ligne. */
+.extended-combat-hud .ceh-targets {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extended-combat-hud .ceh-targets li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 0 0 0 0.4rem;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 4px;
+}
+
+/* L'origine, sans bouton, garde la marge des deux côtés. */
+.extended-combat-hud .ceh-targets li > span:last-child {
+  padding-right: 0.4rem;
 }
 
 /*

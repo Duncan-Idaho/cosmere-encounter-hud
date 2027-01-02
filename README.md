@@ -88,6 +88,9 @@ can take back; the rest stays) and **stop** (with a confirmation when points wou
 done is greyed out and says why: no investiture, investiture full, character dead, carrier out of reach (the module's
 reach rules and settings), or an infusion on oneself. Only an owner of the character sees the list, and nothing takes
 up room when there is none. The client setting “Show infusions in the HUD” turns it off.
+A shared infusion (*Multiplicative Lightweaving*, *Group Flight*) is one line: its points are said once, its gestures act
+on all its carriers, and each carrier is listed below. Each one but the first, which holds the points, can be stopped on
+its own without losing anything.
 
 ## Requirements
 
