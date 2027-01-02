@@ -15,8 +15,18 @@ export interface BudgetState {
   actionsAvailableGroups?: unknown;
 }
 
-/** Combien de temps un déplacement suit l'ouverture de budget qui l'a rendu possible. */
+/**
+ * Combien de temps se suivent l'action dépensée, le budget qu'elle ouvre et le déplacement que ce
+ * budget rend possible.
+ */
 export const OPENING_WINDOW = 1500;
+
+/** Vrai si des actions ont été dépensées d'un état à l'autre. */
+export function actionSpent(before: BudgetState, after: BudgetState): boolean {
+  const count = (state: BudgetState) =>
+    Array.isArray(state.actionsUsed) ? state.actionsUsed.length : 0;
+  return count(after) > count(before);
+}
 
 export function cloneState(state: BudgetState): BudgetState {
   return JSON.parse(JSON.stringify(state)) as BudgetState;
