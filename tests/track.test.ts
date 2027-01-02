@@ -221,6 +221,72 @@ describe('suivi du parcours', () => {
       expect(me.get('actionsAvailableGroups')).toEqual([{ remaining: 3 }]);
     });
 
+    describe('action et budget écrits en deux temps (fork 2.0.3)', () => {
+      /** Le combattant en début de tour, connu du module. */
+      const ready = () => {
+        const me = combatant('c1');
+        me.set('remainingMovementFromLastAction', { walk: 0 });
+        me.set('actionsUsed', []);
+        me.set('actionsAvailableGroups', [{ remaining: 3 }]);
+        combats = [{ started: true, combatant: me, combatants: [me] }];
+        hooks.get('createCombatant')!(me);
+        return me;
+      };
+      const write = (me: Combatant, values: Record<string, unknown>) => {
+        for (const [key, value] of Object.entries(values)) me.set(key, value);
+        hooks.get('updateCombatant')!(me, {});
+      };
+      const spend = (me: Combatant, ...names: string[]) =>
+        write(me, {
+          actionsUsed: names,
+          actionsAvailableGroups: [{ remaining: 3 - names.length }],
+        });
+
+      it('rend l’action dépensée avant que le budget ne soit ouvert', async () => {
+        const me = ready();
+        spend(me, 'Move');
+        write(me, { remainingMovementFromLastAction: { walk: 25 } });
+        await move([step('a', 10)]);
+        me.set('remainingMovementFromLastAction', { walk: 15 });
+
+        await undo([]);
+        await settle();
+
+        expect(me.get('remainingMovementFromLastAction')).toEqual({ walk: 0 });
+        expect(me.get('actionsUsed')).toEqual([]);
+        expect(me.get('actionsAvailableGroups')).toEqual([{ remaining: 3 }]);
+      });
+
+      it('garde les actions dépensées avant celle qui a ouvert le budget', async () => {
+        const me = ready();
+        spend(me, 'Strike');
+        spend(me, 'Strike', 'Move');
+        write(me, { remainingMovementFromLastAction: { walk: 25 } });
+        await move([step('a', 10)]);
+
+        await undo([]);
+        await settle();
+
+        expect(me.get('actionsUsed')).toEqual(['Strike']);
+        expect(me.get('actionsAvailableGroups')).toEqual([{ remaining: 2 }]);
+      });
+
+      it('ne rend pas une action dépensée bien avant l’ouverture du budget', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        const me = ready();
+        spend(me, 'Strike');
+        vi.advanceTimersByTime(2_000);
+        write(me, { remainingMovementFromLastAction: { walk: 25 } });
+        await move([step('a', 10)]);
+
+        await undo([]);
+        await settle();
+
+        expect(me.get('actionsUsed')).toEqual(['Strike']);
+        vi.useRealTimers();
+      });
+    });
+
     it('ne rend rien hors du tour du combattant', async () => {
       const me = combatant('c1');
       me.set('remainingMovementFromLastAction', { walk: 15 });

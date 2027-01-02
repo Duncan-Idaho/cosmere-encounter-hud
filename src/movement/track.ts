@@ -6,6 +6,7 @@
  */
 import { ENCOUNTERS_ID, MODULE_ID, SYSTEM_ID } from '../constants';
 import {
+  actionSpent,
   budgetGrew,
   cloneState,
   OPENING_WINDOW,
@@ -97,6 +98,11 @@ export function watchTravel(): void {
   // Encounters (état d'avant, instant) : son déplacement suit de peu, il ne couvre qu'un déplacement.
   const known = new Map<string, BudgetState>();
   const opened = new Map<string, { before: BudgetState; at: number }>();
+  // La dernière action dépensée (état d'avant, instant) : depuis la 2.0.3, le fork l'écrit avant le
+  // budget qu'elle ouvre.
+  const spent = new Map<string, { before: BudgetState; at: number }>();
+  const recent = <T extends { at: number }>(entry: T | undefined): T | undefined =>
+    entry && Date.now() - entry.at < OPENING_WINDOW ? entry : undefined;
   for (const combat of combats()) {
     for (const combatant of combat.combatants) {
       if (combatant.id) known.set(combatant.id, readState(combatant));
@@ -132,8 +138,7 @@ export function watchTravel(): void {
           } else if (movementId && ownTurn) {
             const opening = combatant.id ? opened.get(combatant.id) : undefined;
             if (combatant.id) opened.delete(combatant.id);
-            const before =
-              opening && Date.now() - opening.at < OPENING_WINDOW ? opening.before : undefined;
+            const before = recent(opening)?.before;
             writeTravel(combatant, (travel) => recordTravel(travel, history, movementId, before));
           }
         }
@@ -172,10 +177,16 @@ export function watchTravel(): void {
     const before = known.get(combatant.id);
     const after = readState(combatant);
     known.set(combatant.id, after);
-    if (before && budgetGrew(before.budget, after.budget)) {
-      const earlier = opened.get(combatant.id);
-      const recent = earlier && Date.now() - earlier.at < OPENING_WINDOW;
-      opened.set(combatant.id, { before: recent ? earlier.before : before, at: Date.now() });
+    if (!before) return;
+    if (actionSpent(before, after)) spent.set(combatant.id, { before, at: Date.now() });
+    if (budgetGrew(before.budget, after.budget)) {
+      const earlier = recent(opened.get(combatant.id));
+      const paid = recent(spent.get(combatant.id));
+      spent.delete(combatant.id);
+      opened.set(combatant.id, {
+        before: earlier?.before ?? paid?.before ?? before,
+        at: Date.now(),
+      });
     }
   });
 }
