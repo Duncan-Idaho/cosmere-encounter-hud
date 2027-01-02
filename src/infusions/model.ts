@@ -37,11 +37,23 @@ export interface GestureView {
   tooltip: string;
 }
 
+/** Un des porteurs d'une infusion partagée. */
+export interface TargetView {
+  id: string;
+  label: string;
+  /** L'arrêter seul ; `null` pour l'origine, qui tient les points : le socle n'arrête pas qu'elle. */
+  stop: string | null;
+}
+
+/** Une infusion et ses cibles en plus : un seul compte de points, donc une seule ligne (#185). */
 export interface InfusionRow {
+  /** L'infusion d'origine : les gestes de la ligne agissent sur tout le groupe. */
   id: string;
   surge: string;
-  /** Le porteur ou le lieu ; vide sur soi. */
+  /** Le porteur ou le lieu, ou leur nombre ; vide sur soi. */
   carrier: string;
+  /** Vide pour une infusion à un seul porteur. */
+  targets: TargetView[];
   /** Les points restants, ou ce qui l'entretient. */
   state: string;
   ending: boolean;
@@ -105,23 +117,34 @@ function refusal(
   if (context.dead) return 'dead';
   if (gesture === 'reinfuse' && value < 1) return 'empty';
   if (gesture === 'recover' && max !== null && value >= max) return 'full';
-  // Agir sur une cible d'une infusion partagée agit sur toutes : la plus proche suffit.
-  const root = originOf(infusion, context.infusions);
-  const group = context.infusions.filter((each) => originOf(each, context.infusions) === root);
+  // Agir sur une infusion partagée agit sur toutes ses cibles : la plus proche suffit.
+  const group = context.infusions.filter((each) => originOf(each, context.infusions) === infusion);
   return group.every((each) => context.outOfReach(each, gesture)) ? 'range' : null;
 }
 
 export function infusionRows(context: InfusionContext, i18n: Translator): InfusionRow[] {
   const key = (name: string) => `${MODULE_ID}.infusions.${name}`;
   const ending = endingIds(context);
-  return context.infusions.map((infusion) => {
-    const { points } = originOf(infusion, context.infusions);
-    const own = infusion.target === 'self';
+  const groups = new Map<Infusion, Infusion[]>();
+  for (const infusion of context.infusions) {
+    const root = originOf(infusion, context.infusions);
+    const members = groups.get(root) ?? [];
+    // L'origine d'abord, où qu'elle soit dans la liste.
+    if (infusion === root) members.unshift(infusion);
+    else members.push(infusion);
+    groups.set(root, members);
+  }
+  const carrierOf = (infusion: Infusion) => {
     const holder = context.holderName(infusion);
     const name = infusion.location ?? infusion.carrier.name;
+    return holder ? i18n.format(key('held'), { item: name, holder }) : name;
+  };
+  return [...groups].map(([root, members]) => {
+    const { points } = root;
+    const shared = members.length > 1;
     const gestures = (['reinfuse', 'recover', 'stop'] as const).map((id) => {
-      const reason = refusal(id, points, infusion, context);
-      const label = i18n.localize(key(id));
+      const reason = refusal(id, points, root, context);
+      const label = i18n.localize(key(shared && id === 'stop' ? 'stopAll' : id));
       const blocked = reason ? i18n.localize(key(`blocked.${reason}`)) : '';
       return {
         id,
@@ -131,14 +154,29 @@ export function infusionRows(context: InfusionContext, i18n: Translator): Infusi
         tooltip: blocked ? `${label} : ${blocked}` : label,
       };
     });
+    const targets = !shared
+      ? []
+      : members.map((member) => {
+          const label = member.target === 'self' ? i18n.localize(key('self')) : carrierOf(member);
+          return {
+            id: member.id,
+            label,
+            stop: member === root ? null : i18n.format(key('stopOne'), { carrier: label }),
+          };
+        });
     return {
-      id: infusion.id,
-      surge: context.surgeName(infusion.surge),
-      carrier: own ? '' : holder ? i18n.format(key('held'), { item: name, holder }) : name,
+      id: root.id,
+      surge: context.surgeName(root.surge),
+      carrier: shared
+        ? i18n.format(key('carriers'), { count: members.length })
+        : root.target === 'self'
+          ? ''
+          : carrierOf(root),
+      targets,
       state: points === null ? i18n.localize(key('own')) : i18n.format(key('points'), { points }),
-      ending: ending.has(infusion.id),
-      // Une cible en plus se libère seule, sans rien perdre.
-      lost: infusion.parent ? 0 : (infusion.points ?? 0),
+      ending: ending.has(root.id),
+      // Une cible en plus dont l'origine manque se libère seule, sans rien perdre.
+      lost: root.parent ? 0 : (root.points ?? 0),
       gestures,
     };
   });

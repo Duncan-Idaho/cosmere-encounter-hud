@@ -120,9 +120,37 @@ describe('infusionRows', () => {
     ]);
   });
 
-  it('une cible en plus lit les points de l’origine', () => {
-    const list = [infusion('a', { points: 2 }), infusion('b', { points: null, parent: 'a' })];
-    expect(rows({ infusions: list })[1]!.state).toBe('points 2');
+  const carried = (id: string, name: string) =>
+    infusion(id, {
+      points: null,
+      parent: 'a',
+      carrier: { type: 'actor', uuid: `Actor.${id}`, name },
+    });
+
+  it('dit une infusion partagée en une ligne : les points une fois, ses porteurs', () => {
+    // La cible en plus avant son origine : l'ordre de la liste du socle n'est pas garanti.
+    const list = [carried('b', 'Loup'), infusion('a', { points: 2 }), carried('c', 'Ours')];
+    const shown = rows({ infusions: [...list, infusion('d')] });
+    expect(shown).toHaveLength(2);
+    expect(shown[0]).toMatchObject({ id: 'a', carrier: 'carriers 3', state: 'points 2', lost: 2 });
+    expect(shown[0]!.targets).toEqual([
+      { id: 'a', label: 'Garde', stop: null },
+      { id: 'b', label: 'Loup', stop: 'stopOne Loup' },
+      { id: 'c', label: 'Ours', stop: 'stopOne Ours' },
+    ]);
+    expect(shown[0]!.gestures.map(({ label }) => label)).toEqual([
+      'reinfuse',
+      'recover',
+      'stopAll',
+    ]);
+    expect(shown[1]).toMatchObject({ id: 'd', carrier: 'Garde', targets: [] });
+  });
+
+  it('une infusion sur soi partagée : l’auteur est nommé « sur soi »', () => {
+    const [row, ...rest] = rows({ infusions: [own('a'), carried('b', 'Loup')] });
+    expect(rest).toEqual([]);
+    expect(row).toMatchObject({ state: 'own', lost: 0 });
+    expect(row!.targets.map(({ label }) => label)).toEqual(['self', 'Loup']);
   });
 
   it('dit pourquoi un geste est impossible', () => {

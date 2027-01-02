@@ -38,6 +38,20 @@
                   <i class="fa-solid {{icon}}" inert></i>
                 </button>
               {{/each}}
+              {{#if targets.length}}
+                <ul class="ceh-targets">
+                  {{#each targets}}
+                    <li>
+                      <span>{{label}}</span>
+                      {{#if stop}}
+                        <button type="button" data-ceh-free="{{id}}" data-tooltip-text="{{stop}}" aria-label="{{stop}}">
+                          <i class="fa-solid fa-xmark" inert></i>
+                        </button>
+                      {{/if}}
+                    </li>
+                  {{/each}}
+                </ul>
+              {{/if}}
             </li>
           {{/each}}
         </ul>

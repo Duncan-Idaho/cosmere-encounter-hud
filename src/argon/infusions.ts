@@ -135,14 +135,18 @@ async function recover(id: string): Promise<void> {
   if (result && !result.ok) warnRefused(result.refused);
 }
 
-async function stop(id: string, lost: number): Promise<void> {
+/** `carriers` : ceux d'une infusion partagée, que l'arrêt touche tous ; 0 sinon. */
+async function stop(id: string, lost: number, carriers = 0): Promise<void> {
   if (lost > 0) {
     const { DialogV2 } = foundry.applications.api as unknown as {
       DialogV2: { confirm(config: object): Promise<boolean | null> };
     };
     const confirmed = await DialogV2.confirm({
       window: { title: `${MODULE_ID}.infusions.stop` },
-      content: `<p>${game.i18n!.format(`${MODULE_ID}.infusions.confirmStop`, { points: String(lost) })}</p>`,
+      content: `<p>${game.i18n!.format(
+        `${MODULE_ID}.infusions.${carriers ? 'confirmStopAll' : 'confirmStop'}`,
+        { points: String(lost), count: String(carriers) },
+      )}</p>`,
       rejectClose: false,
     });
     if (!confirmed) return;
@@ -154,16 +158,25 @@ async function stop(id: string, lost: number): Promise<void> {
 /** Les clics de la liste, posés à chaque rendu du portrait. */
 export function listenInfusions(component: ArgonComponent, rows: InfusionRow[]): void {
   for (const button of component.element.querySelectorAll<HTMLElement>('[data-ceh-gesture]')) {
-    const row = rows.find(({ id }) => id === button.closest<HTMLElement>('li')?.dataset.infusion);
+    const row = rows.find(
+      ({ id }) => id === button.closest<HTMLElement>('[data-infusion]')?.dataset.infusion,
+    );
     const gesture = row?.gestures.find(({ id }) => id === button.dataset.cehGesture);
     button.addEventListener('click', (event) => {
       // Un clic du portrait n'a rien à faire d'un geste d'infusion.
       event.stopPropagation();
       const author = component.actor as unknown as Author | null;
       if (!author || !row || !gesture || gesture.blocked) return;
-      if (gesture.id === 'stop') void stop(row.id, row.lost);
+      if (gesture.id === 'stop') void stop(row.id, row.lost, row.targets.length);
       else if (gesture.id === 'reinfuse') void reinfuse(author);
       else void recover(row.id);
+    });
+  }
+  // Une seule cible d'une infusion partagée : les points restent aux autres, rien à confirmer.
+  for (const button of component.element.querySelectorAll<HTMLElement>('[data-ceh-free]')) {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      void stop(button.dataset.cehFree!, 0);
     });
   }
 }

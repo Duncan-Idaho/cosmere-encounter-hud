@@ -162,3 +162,67 @@ test('infusions : rien sur un adversaire pour le joueur, et le réglage les coup
     );
   }
 });
+
+// Une infusion partagée (#185) : la forme que posent *Multiplicative Lightweaving* et *Group Flight* (`parent`).
+test('infusions partagées : une ligne, les points une fois, un porteur arrêté seul (joueur)', async ({
+  gm,
+  player,
+}, testInfo) => {
+  const resources = await gm.evaluate(
+    (name) => game.actors.getName(name).toObject().system.resources,
+    DEMO.character,
+  );
+  try {
+    await gm.evaluate(
+      async ({ names, socle }) => {
+        const character = game.actors.getName(names.character);
+        const { infusions } = game.modules.get(socle).api;
+        const made = await infusions.infuse(character, {
+          surge: 'grv',
+          points: 3,
+          into: game.actors.getName(names.adversary),
+        });
+        if (!made.ok) throw new Error(JSON.stringify(made));
+        for (const into of [game.actors.getName(names.boss), character]) {
+          const more = await infusions.infuse(character, {
+            surge: 'grv',
+            into,
+            parent: made.change.after.id,
+          });
+          if (!more.ok) throw new Error(JSON.stringify(more));
+        }
+      },
+      { names: DEMO, socle: SOCLE },
+    );
+    const hud = await openHud(player);
+    const row = hud.locator('.ceh-infusion');
+    const targets = row.locator('.ceh-targets li');
+    const labels = targets.locator('span');
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.ceh-infusion-state')).toHaveText('3 pt');
+    await expect(row).toContainText('3 carriers');
+    await expect(labels).toHaveText([DEMO.adversary, DEMO.boss, 'self']);
+    // L'origine tient les points : pas d'arrêt d'elle seule.
+    await expect(targets.first().locator('button')).toHaveCount(0);
+    for (const height of [758, 1440]) {
+      await player.setViewportSize({ width: Math.round((height * 16) / 9), height });
+      await openHud(player);
+      await expect(targets).toHaveCount(3);
+      await player.screenshot({ path: testInfo.outputPath(`partagee-${height}.png`) });
+    }
+
+    await targets.filter({ hasText: DEMO.boss }).locator('[data-ceh-free]').click();
+    await expect(labels).toHaveText([DEMO.adversary, 'self']);
+    await expect(row.locator('.ceh-infusion-state')).toHaveText('3 pt');
+
+    // Tout arrêter : la confirmation dit les porteurs et les points perdus une fois.
+    await row.locator('[data-ceh-gesture="stop"]').click();
+    const dialog = player.locator('.application.dialog');
+    await expect(dialog).toContainText('(2)');
+    await expect(dialog).toContainText('(3)');
+    await dialog.locator('[data-action="yes"]').click();
+    await expect(row).toHaveCount(0);
+  } finally {
+    await clear(gm, resources);
+  }
+});
